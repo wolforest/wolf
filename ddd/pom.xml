@@ -12,6 +12,12 @@
 
     <artifactId>ddd</artifactId>
     <name>ddd</name>
+    <url>https://github.com/wolforest/wolf</url>
+    <scm>
+        <connection>scm:git:https://github.com/wolforest/wolf.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/wolforest/wolf.git</developerConnection>
+        <url>https://github.com/wolforest/wolf</url>
+    </scm>
     <version>${revision}</version>
 
     <properties>

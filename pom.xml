@@ -56,7 +56,6 @@
         <module>boot</module>
         <module>starter</module>
         <module>common</module>
-        <module>principle</module>
         <module>framework</module>
         <module>mqclient</module>
         <module>wolfid</module>

@@ -23,13 +23,13 @@ public class LifecycleManager implements Lifecycle {
 
     @Override
     public void cleanup() throws Exception {
-        components.forEach(lifecycle -> {
+        for (int i = components.size() - 1; i >= 0; i--) {
             try {
-                lifecycle.cleanup();
+                components.get(i).cleanup();
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
-        });
+        }
     }
 
     @Override
@@ -45,12 +45,12 @@ public class LifecycleManager implements Lifecycle {
 
     @Override
     public void shutdown() throws Exception {
-        components.forEach(lifecycle -> {
+        for (int i = components.size() - 1; i >= 0; i--) {
             try {
-                lifecycle.shutdown();
+                components.get(i).shutdown();
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
-        });
+        }
     }
 }

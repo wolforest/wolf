@@ -1,5 +1,10 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.lang.io.buffer.pool;
 
+import cn.coderule.common.lang.io.buffer.BufferPool;
+import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.lang.io.buffer.BufferPool;
+import cn.coderule.common.lang.io.buffer.impl.HeapByteBuffer;
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -90,14 +95,11 @@ public final class HeapPool implements BufferPool {
             }
         }
         // no cell free: the pool grows, over storage that only the buffer itself owns
-        return new HeapByteBuffer(new byte[cellSize], 0, cellSize, false, true, null, null);
+        return HeapByteBuffer.allocate(cellSize);
     }
 
     @Override
     public void recycle(Buffer buffer) {
-        if (!(buffer instanceof HeapByteBuffer borrowed) || borrowed.pool != this) {
-            throw new IllegalArgumentException("the buffer was not lent by this pool");
-        }
         synchronized (this) {
             if (closed) {
                 throw new IllegalStateException("pool is closed");
@@ -105,7 +107,7 @@ public final class HeapPool implements BufferPool {
             // a cell that is not out, or that came back already, is refused instead of handed out twice
             byte[] cell = outstanding.remove(buffer);
             if (cell == null) {
-                throw new IllegalArgumentException("the buffer was returned already");
+                throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
             }
             if (zeroOnRecycle) {
                 java.util.Arrays.fill(cell, (byte) 0);

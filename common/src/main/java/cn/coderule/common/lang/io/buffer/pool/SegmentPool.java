@@ -1,46 +1,51 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.lang.io.buffer.pool;
 
-import cn.coderule.common.util.lang.ByteUtil;
-import java.nio.ByteBuffer;
+import cn.coderule.common.lang.io.buffer.BufferPool;
+import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.lang.io.buffer.BufferPool;
+import cn.coderule.common.lang.io.buffer.impl.SegmentBuffer;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.util.ArrayDeque;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * A pool of fixed size direct cells that {@link DirectByteBuffer} is handed out over.
+ * A pool of fixed size native cells that {@link SegmentBuffer} is handed out over.
  *
- * <p>The pool owns one {@code ByteBuffer} per cell for its whole lifetime: they are allocated
- * once, lent out and returned, and only {@link #close()} releases them, as far as the runtime
- * allows it. Where the pool of Netty is a global singleton whose memory comes and goes with the
- * reference count, this pool has an explicit life of its own, a leak ledger, and cells of one
- * fixed size.
+ * <p>The pool owns one long lived shared arena and carves {@code cells} cells of {@code cellSize}
+ * bytes from it. {@link #acquire()} wraps a free cell into a buffer; closing that buffer returns
+ * the cell to the pool and nothing is freed. {@link #close()} closes the arena, which frees every
+ * cell at once, whether it is out or not.
  *
- * <p>The pool fails fast: acquiring from a closed pool throws, and a pool with cells still out
- * refuses to close, so that a lost cell is seen instead of quietly leaked.
+ * <p>By default, the pool grows when its cells run out: acquire then hands out a buffer over
+ * storage of its own, whose close frees that storage instead of returning a cell to the pool.
+ * Built with {@code grow} false, it fails fast instead: acquire throws when no cell is free.
+ * Acquiring from a closed pool throws either way, and a pool with cells still out refuses to
+ * close, so that a lost cell is seen instead of quietly leaked.
  */
-public final class DirectPool implements BufferPool {
+public final class SegmentPool implements BufferPool {
 
-    /** a block of zeros, for the recycle to hand out in chunks instead of byte by byte */
-    private static final byte[] ZEROS = new byte[4096];
-
+    private final Arena arena;
+    private final int cellSize;
     /** the free cells, as a stack so that the most recently returned cell is handed out first */
-    private final ArrayDeque<ByteBuffer> free;
+    private final ArrayDeque<MemorySegment> free;
     /** the buffers that are out, mapped to their cell, compared by identity so that a cell is never counted twice */
-    private final Map<Buffer, ByteBuffer> outstanding = new IdentityHashMap<>();
+    private final Map<Buffer, MemorySegment> outstanding = new IdentityHashMap<>();
     /** whether acquire grows over storage of its own when no cell is free, instead of failing */
     private final boolean grow;
     /** whether recycle writes 0 over the cell, so that the residue never reaches the next borrower */
     private final boolean zeroOnRecycle;
-    private final int cellSize;
     private boolean closed;
 
-    /** the same as {@code DirectPool(cells, cellSize, true, false)} */
-    public DirectPool(int cells, int cellSize) {
+    /** the same as {@code SegmentPool(cells, cellSize, true, false)} */
+    public SegmentPool(int cells, int cellSize) {
         this(cells, cellSize, true, false);
     }
 
-    /** the same as {@code DirectPool(cells, cellSize, grow, false)} */
-    public DirectPool(int cells, int cellSize, boolean grow) {
+    /** the same as {@code SegmentPool(cells, cellSize, grow, false)} */
+    public SegmentPool(int cells, int cellSize, boolean grow) {
         this(cells, cellSize, grow, false);
     }
 
@@ -48,23 +53,24 @@ public final class DirectPool implements BufferPool {
      * @param cells         how many cells the pool has
      * @param cellSize      the size of every cell, in bytes
      * @param grow          what acquire does when no cell is free: true hands out a buffer over
-     *                      storage of its own, whose close releases it; false throws
+     *                      storage of its own, whose close frees that storage; false throws
      * @param zeroOnRecycle true writes 0 over a cell when it comes back, so that the residue of
      *                      the work with it never reaches the next borrower
      */
-    public DirectPool(int cells, int cellSize, boolean grow, boolean zeroOnRecycle) {
+    public SegmentPool(int cells, int cellSize, boolean grow, boolean zeroOnRecycle) {
         if (cells <= 0) {
             throw new IllegalArgumentException("cells must be positive: " + cells);
         }
         if (cellSize <= 0) {
             throw new IllegalArgumentException("cellSize must be positive: " + cellSize);
         }
+        this.arena = Arena.ofShared();
         this.cellSize = cellSize;
         this.grow = grow;
         this.zeroOnRecycle = zeroOnRecycle;
         this.free = new ArrayDeque<>(cells);
         for (int i = 0; i < cells; i++) {
-            free.push(ByteBuffer.allocateDirect(cellSize));
+            free.push(arena.allocate(cellSize));
         }
     }
 
@@ -77,7 +83,8 @@ public final class DirectPool implements BufferPool {
      * Wraps a free cell into a buffer over the whole cell: position 0, limit the cell size,
      * writable, big-endian. The content is the residue of its previous use. When no cell is
      * free, the pool grows by default: the buffer is created over storage of its own, and
-     * closing it releases that storage. A pool that does not grow throws instead.
+     * closing it frees that storage instead of returning a cell. A pool that does not grow
+     * throws instead.
      *
      * @throws IllegalStateException if the pool is closed or, without growing, no cell is free
      */
@@ -87,9 +94,9 @@ public final class DirectPool implements BufferPool {
             if (closed) {
                 throw new IllegalStateException("pool is closed");
             }
-            ByteBuffer cell = free.poll();
+            MemorySegment cell = free.poll();
             if (cell != null) {
-                Buffer buffer = DirectByteBuffer.pooled(cell, this);
+                Buffer buffer = SegmentBuffer.pooled(cell, this);
                 outstanding.put(buffer, cell);
                 return buffer;
             }
@@ -98,41 +105,29 @@ public final class DirectPool implements BufferPool {
             }
         }
         // no cell free: the pool grows, over storage that only the buffer itself owns
-        return new DirectByteBuffer(ByteBuffer.allocateDirect(cellSize), 0, cellSize, false, true, null);
+        return SegmentBuffer.allocate(cellSize);
     }
 
     @Override
     public void recycle(Buffer buffer) {
-        if (!(buffer instanceof DirectByteBuffer borrowed) || borrowed.pool != this) {
-            throw new IllegalArgumentException("the buffer was not lent by this pool");
-        }
         synchronized (this) {
             if (closed) {
                 throw new IllegalStateException("pool is closed");
             }
             // a cell that is not out, or that came back already, is refused instead of handed out twice
-            ByteBuffer cell = outstanding.remove(buffer);
+            MemorySegment cell = outstanding.remove(buffer);
             if (cell == null) {
-                throw new IllegalArgumentException("the buffer was returned already");
+                throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
             }
             if (zeroOnRecycle) {
-                int index = 0;
-                int remaining = cellSize;
-                while (remaining > 0) {
-                    int chunk = Math.min(remaining, ZEROS.length);
-                    cell.put(index, ZEROS, 0, chunk);
-                    index += chunk;
-                    remaining -= chunk;
-                }
+                cell.fill((byte) 0);
             }
             free.push(cell);
         }
     }
 
     /**
-     * Releases every free cell, as far as the runtime allows it. The JDK has no public API for
-     * releasing a direct ByteBuffer, and from JDK 25 on the helper refuses: there the Cleaner of
-     * the JVM frees the cell once it is unreachable.
+     * Closes the arena and frees every cell at once.
      *
      * @throws IllegalStateException if cells are still out; return them and close again
      */
@@ -147,14 +142,6 @@ public final class DirectPool implements BufferPool {
             }
             closed = true;
         }
-        ByteBuffer cell;
-        while ((cell = free.poll()) != null) {
-            try {
-                ByteUtil.cleanBuffer(cell);
-            } catch (UnsupportedOperationException e) {
-                // nothing to do: the cell stays reachable through this pool until both are collected
-            }
-        }
+        arena.close();
     }
-
 }

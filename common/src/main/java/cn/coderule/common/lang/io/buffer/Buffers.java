@@ -1,7 +1,14 @@
 package cn.coderule.common.lang.io.buffer;
 
+import cn.coderule.common.lang.io.buffer.impl.ByteBufBuffer;
+import cn.coderule.common.lang.io.buffer.impl.DirectByteBuffer;
+import cn.coderule.common.lang.io.buffer.impl.HeapByteBuffer;
+import cn.coderule.common.lang.io.buffer.impl.SegmentBuffer;
+import cn.coderule.common.lang.io.buffer.pool.DirectPool;
+import cn.coderule.common.lang.io.buffer.pool.SegmentPool;
+import cn.coderule.common.lang.io.buffer.pool.HeapPool;
+import cn.coderule.common.lang.io.buffer.pool.ByteBufPool;
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.nio.ByteBuffer;
 import java.util.Objects;
 
@@ -71,8 +78,7 @@ public final class Buffers {
 
     /** creates zeroed heap storage of the size, and owns it */
     public static Buffer allocate(int capacity) {
-        int size = checkCapacity(capacity);
-        return new HeapByteBuffer(new byte[size], 0, size, false, true);
+        return HeapByteBuffer.allocate(checkCapacity(capacity));
     }
 
     /**
@@ -88,10 +94,10 @@ public final class Buffers {
         }
         int size = checkCapacity(capacity);
         return switch (type) {
-            case ARRAY -> new HeapByteBuffer(new byte[size], 0, size, false, true);
-            case BUFFER -> new DirectByteBuffer(ByteBuffer.allocateDirect(size), 0, size, false, true);
+            case ARRAY -> HeapByteBuffer.allocate(size);
+            case BUFFER -> DirectByteBuffer.allocate(size);
             case SEGMENT -> SegmentBuffer.allocate(size);
-            case BYTEBUF -> new ByteBufBuffer(Unpooled.directBuffer(size), 0, size, false, true);
+            case BYTEBUF -> ByteBufBuffer.allocate(size);
         };
     }
 
@@ -101,8 +107,8 @@ public final class Buffers {
      */
     public static Buffer allocateDirect(int capacity) {
         return BufferType.SEGMENT.isSupported()
-            ? allocate(BufferType.SEGMENT, capacity)
-            : allocate(BufferType.BUFFER, capacity);
+            ? SegmentBuffer.allocate(checkCapacity(capacity))
+            : DirectByteBuffer.allocate(checkCapacity(capacity));
     }
 
     /** the whole array. The buffer does not own the array: closing it frees nothing */
@@ -115,9 +121,7 @@ public final class Buffers {
      * nothing.
      */
     public static Buffer wrap(byte[] array, int offset, int length) {
-        Objects.requireNonNull(array, "array");
-        Objects.checkFromIndexSize(offset, length, array.length);
-        return new HeapByteBuffer(array, offset, length, false, false);
+        return HeapByteBuffer.wrap(array, offset, length);
     }
 
     /**
@@ -125,14 +129,9 @@ public final class Buffers {
      * The buffer does not own the storage: closing it frees nothing, also for a direct buffer.
      */
     public static Buffer wrap(ByteBuffer buffer) {
-        Objects.requireNonNull(buffer, "buffer");
-        boolean readOnly = buffer.isReadOnly();
-        int length = buffer.remaining();
-        if (buffer.hasArray()) {
-            int offset = buffer.arrayOffset() + buffer.position();
-            return new HeapByteBuffer(buffer.array(), offset, length, false, false);
-        }
-        return new DirectByteBuffer(buffer, 0, length, readOnly, false);
+        return buffer.hasArray()
+            ? HeapByteBuffer.wrap(buffer)
+            : DirectByteBuffer.wrap(buffer);
     }
 
     /**
@@ -140,8 +139,7 @@ public final class Buffers {
      * closing it frees nothing, not even its reference count. A composite ByteBuf is refused.
      */
     public static Buffer wrap(ByteBuf byteBuf) {
-        Objects.requireNonNull(byteBuf, "byteBuf");
-        return new ByteBufBuffer(byteBuf, 0, byteBuf.capacity(), false, false);
+        return ByteBufBuffer.wrap(byteBuf);
     }
 
     /** checks the capacity of a factory call */

@@ -1,5 +1,7 @@
 package cn.coderule.common.lang.io.buffer;
 
+import cn.coderule.common.lang.io.buffer.impl.ByteBufBuffer;
+
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.CompositeByteBuf;
 import io.netty.buffer.Unpooled;

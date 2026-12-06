@@ -1,12 +1,17 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.lang.io.buffer.impl;
 
+import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.lang.io.buffer.BufferPool;
+import cn.coderule.common.lang.io.buffer.BufferType;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import java.lang.foreign.MemorySegment;
 import java.nio.BufferOverflowException;
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ReadOnlyBufferException;
+import java.util.Objects;
 
 /**
  * plan-2 standalone implementation: a Netty ByteBuf carries the content, the accessors go through
@@ -21,7 +26,7 @@ public final class ByteBufBuffer implements Buffer {
 
     private final ByteBuf byteBuf;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
-    final BufferPool pool;
+    private final BufferPool pool;
     private final int offset;
     private final int capacity;
     private final boolean readOnly;
@@ -48,9 +53,26 @@ public final class ByteBufBuffer implements Buffer {
         this.limit = capacity;
     }
 
-    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell */
-    static ByteBufBuffer pooled(ByteBuf cell, BufferPool pool) {
+    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell. For the pool implementations */
+    public static Buffer pooled(ByteBuf cell, BufferPool pool) {
         return new ByteBufBuffer(cell, 0, cell.capacity(), false, false, null, pool);
+    }
+
+    /** creates zeroed direct storage of the size through Unpooled, and owns it */
+    public static Buffer allocate(int capacity) {
+        if (capacity < 0) {
+            throw new IllegalArgumentException("negative capacity: " + capacity);
+        }
+        return new ByteBufBuffer(Unpooled.directBuffer(capacity), 0, capacity, false, true, null, null);
+    }
+
+    /**
+     * What the ByteBuf holds, over its whole capacity. The buffer does not own the ByteBuf:
+     * closing it frees nothing, not even its reference count. A composite ByteBuf is refused.
+     */
+    public static Buffer wrap(ByteBuf byteBuf) {
+        Objects.requireNonNull(byteBuf, "byteBuf");
+        return new ByteBufBuffer(byteBuf, 0, byteBuf.capacity(), false, false, null, null);
     }
 
     /** the ByteBuf this buffer reads and writes, whatever its reference count is */

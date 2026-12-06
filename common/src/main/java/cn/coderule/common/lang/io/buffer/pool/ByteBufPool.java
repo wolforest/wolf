@@ -1,11 +1,13 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.lang.io.buffer.pool;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.Unpooled;
-import java.util.Collections;
+import cn.coderule.common.lang.io.buffer.BufferPool;
+import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.lang.io.buffer.impl.ByteBufBuffer;
 import java.util.IdentityHashMap;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * A pool that borrows its memory from the pool of Netty: a thin wrapper over
@@ -36,8 +38,8 @@ public final class ByteBufPool implements BufferPool {
     private final int maxBorrowed;
     /** whether recycle writes 0 over the buffer, so that the residue never reaches the next borrower */
     private final boolean zeroOnRecycle;
-    /** the tracked buffers that are out, compared by identity; only kept when the pool is capped */
-    private final Set<ByteBuf> outstanding = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** the tracked buffers that are out, mapped to their cell, compared by identity */
+    private final Map<Buffer, ByteBuf> outstanding = new IdentityHashMap<>();
     private boolean closed;
 
     /** unbounded: acquire always succeeds, the pool of Netty grows with the load */
@@ -132,42 +134,29 @@ public final class ByteBufPool implements BufferPool {
                     throw new IllegalStateException("pool exhausted: all " + maxBorrowed + " buffers are out");
                 }
                 // over the cap: the buffer is not tracked, its close releases the memory itself
-                return new ByteBufBuffer(Unpooled.directBuffer(cellSize), 0, cellSize, false, true);
+                return ByteBufBuffer.allocate(cellSize);
             }
+            ByteBuf cell = allocator.directBuffer(cellSize);
+            Buffer buffer = ByteBufBuffer.pooled(cell, this);
+            outstanding.put(buffer, cell);
+            return buffer;
         }
-        ByteBuf cell = allocator.directBuffer(cellSize);
-        if (maxBorrowed > 0) {
-            synchronized (this) {
-                if (closed) {
-                    cell.release();
-                    throw new IllegalStateException("pool is closed");
-                }
-                outstanding.add(cell);
-            }
-        }
-        return ByteBufBuffer.pooled(cell, this);
     }
 
     @Override
     public void recycle(Buffer buffer) {
-        if (!(buffer instanceof ByteBufBuffer borrowed) || borrowed.pool != this) {
-            throw new IllegalArgumentException("the buffer was not lent by this pool");
-        }
-        // the reference count is the state of the return: zero means the buffer came back already
-        if (borrowed.byteBuf().refCnt() == 0) {
-            throw new IllegalArgumentException("the buffer was returned already");
-        }
-        ByteBuf cell = borrowed.byteBuf();
         synchronized (this) {
-            // a pool that has closed has nothing to track any more, the memory still goes back
-            if (maxBorrowed > 0) {
-                outstanding.remove(cell);
+            // a pool that has closed has nothing to track any more, the memory still goes back.
+            // a buffer that misses the tracking map is not of this pool, or came back already
+            ByteBuf cell = outstanding.remove(buffer);
+            if (cell == null) {
+                throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
             }
+            if (zeroOnRecycle) {
+                cell.setZero(0, cell.capacity());
+            }
+            cell.release();
         }
-        if (zeroOnRecycle) {
-            cell.setZero(0, cell.capacity());
-        }
-        cell.release();
     }
 
     /**

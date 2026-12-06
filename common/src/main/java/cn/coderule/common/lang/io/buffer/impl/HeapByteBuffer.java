@@ -1,11 +1,15 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.lang.io.buffer.impl;
 
+import cn.coderule.common.lang.io.buffer.BufferPool;
+import cn.coderule.common.lang.io.buffer.BufferType;
+import cn.coderule.common.lang.io.buffer.Buffer;
 import java.lang.foreign.MemorySegment;
 import java.nio.BufferOverflowException;
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ReadOnlyBufferException;
+import java.util.Objects;
 
 /**
  * plan-2 standalone implementation: a heap byte array carries the content, every accessor goes
@@ -43,9 +47,37 @@ public final class HeapByteBuffer implements Buffer {
         this.limit = capacity;
     }
 
-    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell */
-    static HeapByteBuffer pooled(byte[] cell, BufferPool pool) {
+    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell. For the pool implementations */
+    public static Buffer pooled(byte[] cell, BufferPool pool) {
         return new HeapByteBuffer(cell, 0, cell.length, false, false, null, pool);
+    }
+
+    /** creates zeroed heap storage of the size, and owns it */
+    public static Buffer allocate(int capacity) {
+        if (capacity < 0) {
+            throw new IllegalArgumentException("negative capacity: " + capacity);
+        }
+        return new HeapByteBuffer(new byte[capacity], 0, capacity, false, true, null, null);
+    }
+
+    /**
+     * length bytes of the array from offset. The buffer does not own the array: closing it frees
+     * nothing.
+     */
+    public static Buffer wrap(byte[] array, int offset, int length) {
+        Objects.requireNonNull(array, "array");
+        Objects.checkFromIndexSize(offset, length, array.length);
+        return new HeapByteBuffer(array, offset, length, false, false, null, null);
+    }
+
+    /**
+     * The heap content of the buffer, from its position to its limit. Only for a buffer with an
+     * array, see {@code hasArray}.
+     */
+    public static Buffer wrap(ByteBuffer buffer) {
+        Objects.requireNonNull(buffer, "buffer");
+        int offset = buffer.arrayOffset() + buffer.position();
+        return new HeapByteBuffer(buffer.array(), offset, buffer.remaining(), false, false, null, null);
     }
 
     @Override

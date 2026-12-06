@@ -1,4 +1,9 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.lang.io.buffer.pool;
+
+import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.lang.io.buffer.BufferPool;
+import cn.coderule.common.lang.io.buffer.BufferType;
+import cn.coderule.common.lang.io.buffer.Buffers;
 
 import org.junit.jupiter.api.Test;
 
@@ -6,10 +11,11 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class HeapPoolTest {
+public class SegmentPoolTest {
 
     private static byte[] bytes(int from, int to) {
         byte[] bytes = new byte[to - from];
@@ -21,16 +27,16 @@ public class HeapPoolTest {
 
     @Test
     public void test_acquire_hands_out_a_clean_cursor_over_a_whole_cell() {
-        try (HeapPool pool = new HeapPool(2, 8)) {
+        try (BufferPool pool = new SegmentPool(2, 8)) {
             Buffer buffer = pool.acquire();
 
-            assertEquals(BufferType.ARRAY, buffer.type(), "the pool hands out heap buffers");
+            assertEquals(BufferType.SEGMENT, buffer.type(), "the pool hands out segment buffers");
             assertEquals(8, buffer.capacity(), "capacity should be the cell size");
+            assertEquals(pool.cellSize(), buffer.capacity(), "cellSize() should name the capacity");
             assertEquals(0, buffer.position(), "position should be clean");
             assertEquals(8, buffer.limit(), "limit should be the cell size");
             assertFalse(buffer.isReadOnly(), "isReadOnly");
-            assertFalse(buffer.isDirect(), "heap cells are not direct");
-            assertTrue(buffer.hasArray(), "heap cells have an array");
+            assertTrue(buffer.isDirect(), "native cells are direct");
 
             buffer.close();
         }
@@ -38,7 +44,7 @@ public class HeapPoolTest {
 
     @Test
     public void test_close_returns_the_cell_and_the_residue_stays() {
-        HeapPool pool = new HeapPool(1, 8);
+        SegmentPool pool = new SegmentPool(1, 8);
         Buffer first = pool.acquire();
 
         first.put(bytes(0, 8));
@@ -55,8 +61,23 @@ public class HeapPoolTest {
     }
 
     @Test
+    public void test_zero_cleans_the_residue_of_the_cell() {
+        SegmentPool pool = new SegmentPool(1, 8);
+        Buffer first = pool.acquire();
+        first.put(bytes(0, 8));
+        first.close();
+
+        Buffer second = pool.acquire();
+        second.zero();
+
+        assertArrayEquals(new byte[8], second.toArray(), "zero should clean the residue of the previous use");
+        second.close();
+        pool.close();
+    }
+
+    @Test
     public void test_views_die_when_the_pooled_buffer_is_returned() {
-        try (HeapPool pool = new HeapPool(1, 8)) {
+        try (SegmentPool pool = new SegmentPool(1, 8)) {
             Buffer buffer = pool.acquire();
             Buffer slice = buffer.slice(2, 4);
             Buffer duplicate = buffer.duplicate();
@@ -77,16 +98,17 @@ public class HeapPoolTest {
 
     @Test
     public void test_an_exhausted_pool_grows_a_non_pooled_buffer() {
-        HeapPool pool = new HeapPool(1, 8);
+        SegmentPool pool = new SegmentPool(1, 8);
         Buffer pooled = pool.acquire();
         pooled.put(bytes(0, 8));
 
+        // no cell free: the buffer handed out grows over storage of its own
         Buffer grown = pool.acquire();
         assertEquals(8, grown.capacity(), "the grown buffer should carry the cell size");
         grown.put(bytes(10, 18));
         grown.close();
 
-        assertThrows(IllegalStateException.class, grown::get, "the grown storage is left to the GC, the buffer itself is closed");
+        assertThrows(IllegalStateException.class, grown::get, "the grown storage should be freed by its own close");
 
         pooled.close();
 
@@ -97,27 +119,8 @@ public class HeapPoolTest {
     }
 
     @Test
-    public void test_a_pool_that_does_not_grow_fails_fast_when_exhausted() {
-        HeapPool pool = new HeapPool(1, 8, false);
-        Buffer buffer = pool.acquire();
-
-        IllegalStateException exception = assertThrows(
-            IllegalStateException.class,
-            pool::acquire
-        );
-
-        assertEquals("pool exhausted: all 1 cells are out", exception.getMessage(), "the refusal should say why");
-
-        buffer.close();
-
-        Buffer again = assertDoesNotThrow(pool::acquire, "a returned cell should make room again");
-        again.close();
-        pool.close();
-    }
-
-    @Test
     public void test_two_cells_are_independent() {
-        try (HeapPool pool = new HeapPool(2, 4)) {
+        try (SegmentPool pool = new SegmentPool(2, 4)) {
             Buffer one = pool.acquire();
             Buffer two = pool.acquire();
 
@@ -126,6 +129,7 @@ public class HeapPoolTest {
 
             assertArrayEquals(bytes(0, 4), one.flip().toArray(), "the first cell");
             assertEquals(0x01020304, two.getInt(0), "the second cell");
+            assertNotSame(one.asSegment(), two.asSegment(), "two cells are two memories");
 
             one.close();
             two.close();
@@ -133,44 +137,8 @@ public class HeapPoolTest {
     }
 
     @Test
-    public void test_recycle_only_takes_its_own_buffers_and_only_once() {
-        HeapPool pool = new HeapPool(1, 8);
-        Buffer mine = pool.acquire();
-        Buffer foreign = Buffers.allocateDirect(8);
-        HeapPool other = new HeapPool(1, 8);
-        Buffer theirs = other.acquire();
-
-        assertThrows(
-            IllegalArgumentException.class,
-            () -> pool.recycle(foreign),
-            "a foreign buffer is refused"
-        );
-        assertThrows(
-            IllegalArgumentException.class,
-            () -> pool.recycle(theirs),
-            "a buffer of another pool is refused"
-        );
-
-        mine.close();
-
-        IllegalArgumentException twice = assertThrows(
-            IllegalArgumentException.class,
-            () -> pool.recycle(mine)
-        );
-
-        assertTrue(twice.getMessage().contains("returned already"), "a returned cell is refused twice");
-
-        Buffer again = pool.acquire();
-        again.close();
-        pool.close();
-
-        theirs.close();
-        other.close();
-    }
-
-    @Test
     public void test_the_pool_refuses_to_close_while_cells_are_out() {
-        HeapPool pool = new HeapPool(2, 8);
+        SegmentPool pool = new SegmentPool(2, 8);
         Buffer one = pool.acquire();
         Buffer two = pool.acquire();
 
@@ -193,8 +161,64 @@ public class HeapPoolTest {
     }
 
     @Test
+    public void test_a_pool_that_does_not_grow_fails_fast_when_exhausted() {
+        SegmentPool pool = new SegmentPool(1, 8, false);
+        Buffer buffer = pool.acquire();
+
+        IllegalStateException exception = assertThrows(
+            IllegalStateException.class,
+            pool::acquire
+        );
+
+        assertEquals("pool exhausted: all 1 cells are out", exception.getMessage(), "the refusal should say why");
+
+        buffer.close();
+
+        Buffer again = assertDoesNotThrow(pool::acquire, "a returned cell should make room again");
+        again.close();
+        pool.close();
+    }
+
+    @Test
+    public void test_recycle_only_takes_its_own_buffers_and_only_once() {
+        SegmentPool pool = new SegmentPool(1, 8);
+        Buffer mine = pool.acquire();
+        Buffer foreign = Buffers.allocate(8);
+        BufferPool other = new SegmentPool(1, 8);
+        Buffer theirs = other.acquire();
+
+        IllegalArgumentException notMine = assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(foreign)
+        );
+        IllegalArgumentException notTheirs = assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(theirs)
+        );
+
+        assertTrue(notMine.getMessage().contains("not lent by this pool"), "a foreign buffer is refused");
+        assertTrue(notTheirs.getMessage().contains("not lent by this pool"), "a buffer of another pool is refused");
+
+        mine.close();
+
+        IllegalArgumentException twice = assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(mine)
+        );
+
+        assertTrue(twice.getMessage().contains("returned already"), "a returned cell is refused twice");
+
+        Buffer again = pool.acquire();
+        again.close();
+        pool.close();
+
+        theirs.close();
+        other.close();
+    }
+
+    @Test
     public void test_zero_on_recycle_cleans_the_cell() {
-        HeapPool pool = new HeapPool(1, 8, true, true);
+        SegmentPool pool = new SegmentPool(1, 8, true, true);
         Buffer first = pool.acquire();
         first.put(bytes(0, 8));
         first.close();
@@ -207,7 +231,7 @@ public class HeapPoolTest {
 
     @Test
     public void test_the_pool_rejects_a_broken_configuration() {
-        assertThrows(IllegalArgumentException.class, () -> new HeapPool(0, 8), "no cells");
-        assertThrows(IllegalArgumentException.class, () -> new HeapPool(1, 0), "no size");
+        assertThrows(IllegalArgumentException.class, () -> new SegmentPool(0, 8), "no cells");
+        assertThrows(IllegalArgumentException.class, () -> new SegmentPool(1, 0), "no size");
     }
 }

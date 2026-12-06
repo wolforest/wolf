@@ -1036,6 +1036,50 @@ public class BufferTest {
     }
 
     // ------------------------------------------------------------------------
+    // zero
+    // ------------------------------------------------------------------------
+
+    @Test
+    public void test_zero_clears_the_whole_buffer_without_moving_the_cursor() {
+        for (BufferType type : BufferType.values()) {
+            Buffer buffer = owned(type, 16);
+            buffer.put(bytes(0, 16)).position(3).limit(9);
+
+            assertSame(buffer, buffer.zero(), "zero should return the buffer");
+
+            assertArrayEquals(new byte[16], buffer.slice(0, 16).toArray(), type + ": the whole buffer should be zero");
+            assertEquals(3, buffer.position(), type + ": the position should not move");
+            assertEquals(9, buffer.limit(), type + ": the limit should not move");
+        }
+    }
+
+    @Test
+    public void test_zero_of_a_slice_only_covers_the_slice() {
+        for (BufferType type : BufferType.values()) {
+            Buffer buffer = owned(type, 16);
+            buffer.put(bytes(0, 16));
+
+            buffer.slice(4, 4).zero();
+
+            assertArrayEquals(bytes(0, 4), buffer.slice(0, 4).toArray(), type + ": the bytes before the slice");
+            assertArrayEquals(new byte[4], buffer.slice(4, 4).toArray(), type + ": the slice");
+            assertArrayEquals(bytes(8, 16), buffer.slice(8, 8).toArray(), type + ": the bytes after the slice");
+        }
+    }
+
+    @Test
+    public void test_zero_is_refused_on_a_read_only_or_closed_buffer() {
+        Buffer readOnly = Buffer.allocate(4).asReadOnly();
+
+        assertThrows(ReadOnlyBufferException.class, readOnly::zero, "read-only");
+
+        Buffer closed = Buffer.allocate(4);
+        closed.close();
+
+        assertThrows(IllegalStateException.class, closed::zero, "closed");
+    }
+
+    // ------------------------------------------------------------------------
     // netty ByteBuf
     // ------------------------------------------------------------------------
 

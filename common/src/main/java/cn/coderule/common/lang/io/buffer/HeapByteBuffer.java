@@ -610,6 +610,13 @@ public final class HeapByteBuffer implements Buffer {
     }
 
     @Override
+    public Buffer zero() {
+        ensureWritable();
+        java.util.Arrays.fill(array, offset, offset + capacity, (byte) 0);
+        return this;
+    }
+
+    @Override
     public void close() {
         if (closed) {
             return;

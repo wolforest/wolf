@@ -56,6 +56,21 @@ public class SegmentPoolTest {
     }
 
     @Test
+    public void test_zero_cleans_the_residue_of_the_cell() {
+        SegmentPool pool = new SegmentPool(1, 8);
+        Buffer first = pool.acquire();
+        first.put(bytes(0, 8));
+        first.close();
+
+        Buffer second = pool.acquire();
+        second.zero();
+
+        assertArrayEquals(new byte[8], second.toArray(), "zero should clean the residue of the previous use");
+        second.close();
+        pool.close();
+    }
+
+    @Test
     public void test_views_die_when_the_pooled_buffer_is_returned() {
         try (SegmentPool pool = new SegmentPool(1, 8)) {
             Buffer buffer = pool.acquire();

@@ -1,0 +1,144 @@
+package cn.coderule.common.lang.io.buffer;
+
+import io.netty.buffer.ByteBuf;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class ByteBufPoolTest {
+
+    private static byte[] bytes(int from, int to) {
+        byte[] bytes = new byte[to - from];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) (from + i);
+        }
+        return bytes;
+    }
+
+    @Test
+    public void test_acquire_hands_out_a_clean_cursor_over_the_cell_size() {
+        try (BufferPool pool = new ByteBufPool(100)) {
+            Buffer buffer = pool.acquire();
+
+            assertEquals(BufferType.BYTEBUF, buffer.type(), "the pool hands out byte buf buffers");
+            assertEquals(pool.cellSize(), 100, "cellSize() should name the requested size");
+            assertTrue(buffer.capacity() >= pool.cellSize(), "the capacity is rounded up to a size class");
+            assertEquals(0, buffer.position(), "position should be clean");
+            assertFalse(buffer.isReadOnly(), "isReadOnly");
+            assertTrue(buffer.isDirect(), "pooled buffers are direct");
+
+            buffer.close();
+        }
+    }
+
+    @Test
+    public void test_close_returns_the_memory_and_the_residue_stays() {
+        ByteBufPool pool = new ByteBufPool(100);
+        Buffer first = pool.acquire();
+
+        ByteBuf cell = ((ByteBufBuffer) first).byteBuf();
+        first.put(bytes(0, 8));
+        first.close();
+
+        assertEquals(0, cell.refCnt(), "the recycle should have released the memory back to the pool of Netty");
+
+        Buffer second = pool.acquire();
+
+        assertEquals(0, second.position(), "the cursor should be clean again");
+        assertArrayEquals(bytes(0, 8), second.slice(0, 8).toArray(), "the memory keeps the residue of its previous use");
+        assertNotSame(cell, ((ByteBufBuffer) second).byteBuf(), "netty recycles its wrapper objects too, the memory is what comes back");
+        assertEquals(100, second.capacity(), "the capacity should be the same size class");
+
+        second.close();
+    }
+
+    @Test
+    public void test_views_die_when_the_pooled_buffer_is_returned() {
+        try (ByteBufPool pool = new ByteBufPool(100)) {
+            Buffer buffer = pool.acquire();
+            Buffer slice = buffer.slice(2, 4);
+            Buffer duplicate = buffer.duplicate();
+            Buffer readOnly = buffer.asReadOnly();
+
+            buffer.close();
+
+            for (Buffer view : new Buffer[] {slice, duplicate, readOnly}) {
+                assertThrows(IllegalStateException.class, view::get, view + " should be unusable after the return");
+            }
+        }
+    }
+
+    @Test
+    public void test_there_is_no_exhaustion() {
+        try (ByteBufPool pool = new ByteBufPool(100)) {
+            Buffer one = pool.acquire();
+            Buffer two = pool.acquire();
+            Buffer three = pool.acquire();
+
+            // unlike a pool that owns its cells, the wrapper of Netty grows without limit
+            one.put(bytes(0, 8));
+            two.put(bytes(0, 8));
+            three.put(bytes(0, 8));
+
+            assertArrayEquals(bytes(0, 8), one.flip().toArray(), "the first buffer");
+            assertArrayEquals(bytes(0, 8), two.flip().toArray(), "the second buffer");
+            assertArrayEquals(bytes(0, 8), three.flip().toArray(), "the third buffer");
+
+            one.close();
+            two.close();
+            three.close();
+        }
+    }
+
+    @Test
+    public void test_recycle_only_takes_its_own_buffers_and_only_once() {
+        ByteBufPool pool = new ByteBufPool(100);
+        Buffer mine = pool.acquire();
+        Buffer foreign = Buffer.allocate(8);
+        ByteBufPool other = new ByteBufPool(100);
+        Buffer theirs = other.acquire();
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(foreign),
+            "a foreign buffer is refused"
+        );
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(theirs),
+            "a buffer of another pool is refused"
+        );
+
+        mine.close();
+
+        IllegalArgumentException twice = assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(mine)
+        );
+
+        assertTrue(twice.getMessage().contains("returned already"), "a buffer that came back already is refused twice");
+
+        theirs.close();
+        // closing a pool that borrows from Netty frees nothing: both pools keep working
+        pool.close();
+        Buffer afterClose = pool.acquire();
+        afterClose.close();
+        other.close();
+    }
+
+    @Test
+    public void test_the_pool_rejects_a_broken_configuration() {
+        assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(0), "no size");
+        assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(-1), "negative size");
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> new ByteBufPool(null, 8),
+            "no allocator"
+        );
+    }
+}

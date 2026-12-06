@@ -11,6 +11,11 @@ package cn.coderule.common.lang.io.buffer;
  * <p>{@link #recycle(Buffer)} is the return path the borrowed buffer takes on close; it is not
  * for application code. Implementations defend it: a buffer that was not lent by the pool, or
  * that was returned already, is refused.
+ *
+ * <p>Everything else is strategy: a pool may own a fixed set of cells, see {@link SegmentPool},
+ * or borrow its memory from a global allocator, see {@link ByteBufPool}; one fails fast when it
+ * is exhausted, the other grows without limit. What the interface fixes is the lending, the
+ * returning and the shape of the buffer, not the policy.
  */
 public interface BufferPool extends AutoCloseable {
 
@@ -35,9 +40,9 @@ public interface BufferPool extends AutoCloseable {
     void recycle(Buffer buffer);
 
     /**
-     * Frees every cell at once.
-     *
-     * @throws IllegalStateException if cells are still out; return them and close again
+     * Frees what the pool owns, if anything. A pool that owns its cells frees them here and
+     * refuses while cells are still out; a pool that borrows its memory from a global allocator,
+     * such as the pool of Netty, has nothing of its own to free.
      */
     @Override
     void close();

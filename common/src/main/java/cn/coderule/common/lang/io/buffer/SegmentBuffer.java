@@ -644,6 +644,13 @@ public final class SegmentBuffer implements Buffer {
     }
 
     @Override
+    public Buffer zero() {
+        ensureWritable();
+        segment.asSlice(offset, capacity).fill((byte) 0);
+        return this;
+    }
+
+    @Override
     public void close() {
         if (closed) {
             return;

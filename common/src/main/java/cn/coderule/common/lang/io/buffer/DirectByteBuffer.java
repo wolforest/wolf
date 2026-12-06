@@ -614,6 +614,23 @@ public final class DirectByteBuffer implements Buffer {
         return this;
     }
 
+    /** a block of zeros, for zero to hand out in chunks instead of byte by byte */
+    private static final byte[] ZEROS = new byte[4096];
+
+    @Override
+    public Buffer zero() {
+        ensureWritable();
+        int index = offset;
+        int remaining = capacity;
+        while (remaining > 0) {
+            int chunk = Math.min(remaining, ZEROS.length);
+            bb.put(index, ZEROS, 0, chunk);
+            index += chunk;
+            remaining -= chunk;
+        }
+        return this;
+    }
+
     @Override
     public void close() {
         if (closed) {

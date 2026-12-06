@@ -12,10 +12,16 @@ import java.nio.ReadOnlyBufferException;
  * plan-2 standalone implementation: a Netty ByteBuf carries the content, the accessors go through
  * the ByteBuf's own methods, in both byte orders. Nothing is refused for being composite: only the
  * views that need a single ByteBuffer, {@link #asByteBuffer()} and {@link #asSegment()}, are.
+ *
+ * <p>A {@link BufferPool}, such as {@link ByteBufPool}, lends fixed size cells out as buffers:
+ * acquiring one wraps a free cell, and closing it returns the cell to the pool. The content of a
+ * pooled buffer is the residue of its previous use, not zeroed.
  */
 public final class ByteBufBuffer implements Buffer {
 
     private final ByteBuf byteBuf;
+    /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
+    final BufferPool pool;
     private final int offset;
     private final int capacity;
     private final boolean readOnly;
@@ -28,17 +34,23 @@ public final class ByteBufBuffer implements Buffer {
     private int limit;
 
     ByteBufBuffer(ByteBuf byteBuf, int offset, int capacity, boolean readOnly, boolean owner) {
-        this(byteBuf, offset, capacity, readOnly, owner, null);
+        this(byteBuf, offset, capacity, readOnly, owner, null, null);
     }
 
-    private ByteBufBuffer(ByteBuf byteBuf, int offset, int capacity, boolean readOnly, boolean owner, ByteBufBuffer root) {
+    private ByteBufBuffer(ByteBuf byteBuf, int offset, int capacity, boolean readOnly, boolean owner, ByteBufBuffer root, BufferPool pool) {
         this.byteBuf = byteBuf;
+        this.pool = pool;
         this.offset = offset;
         this.capacity = capacity;
         this.readOnly = readOnly;
         this.owner = owner;
         this.root = root;
         this.limit = capacity;
+    }
+
+    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell */
+    static ByteBufBuffer pooled(ByteBuf cell, BufferPool pool) {
+        return new ByteBufBuffer(cell, 0, cell.capacity(), false, false, null, pool);
     }
 
     /** the ByteBuf this buffer reads and writes, whatever its reference count is */
@@ -517,7 +529,7 @@ public final class ByteBufBuffer implements Buffer {
     public Buffer slice(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        ByteBufBuffer view = new ByteBufBuffer(byteBuf, offset + index, length, readOnly, false, rootOrThis());
+        ByteBufBuffer view = new ByteBufBuffer(byteBuf, offset + index, length, readOnly, false, rootOrThis(), null);
         view.order = order;
         return view;
     }
@@ -525,7 +537,7 @@ public final class ByteBufBuffer implements Buffer {
     @Override
     public Buffer duplicate() {
         ensureOpen();
-        ByteBufBuffer duplicate = new ByteBufBuffer(byteBuf, offset, capacity, readOnly, false, rootOrThis());
+        ByteBufBuffer duplicate = new ByteBufBuffer(byteBuf, offset, capacity, readOnly, false, rootOrThis(), null);
         duplicate.order = order;
         duplicate.position = position;
         duplicate.limit = limit;
@@ -538,7 +550,7 @@ public final class ByteBufBuffer implements Buffer {
         if (readOnly) {
             return this;
         }
-        ByteBufBuffer view = new ByteBufBuffer(byteBuf, offset, capacity, true, false, rootOrThis());
+        ByteBufBuffer view = new ByteBufBuffer(byteBuf, offset, capacity, true, false, rootOrThis(), null);
         view.order = order;
         view.position = position;
         view.limit = limit;
@@ -625,6 +637,13 @@ public final class ByteBufBuffer implements Buffer {
     }
 
     @Override
+    public Buffer zero() {
+        ensureWritable();
+        byteBuf.setZero(offset, capacity);
+        return this;
+    }
+
+    @Override
     public void close() {
         if (closed) {
             return;
@@ -634,7 +653,9 @@ public final class ByteBufBuffer implements Buffer {
                 return;
             }
             closed = true;
-            if (owner) {
+            if (pool != null) {
+                pool.recycle(this);
+            } else if (owner) {
                 byteBuf.release();
             }
         }
@@ -647,9 +668,13 @@ public final class ByteBufBuffer implements Buffer {
             + (readOnly ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
-    /** the owner of the storage, for the views to watch */
+    /** the buffer that controls the lifetime of the storage, for the views to watch */
     private ByteBufBuffer rootOrThis() {
-        return owner ? this : root;
+        if (owner || pool != null) {
+            // the owner, or the pooled wrapper whose return the pool is watching
+            return this;
+        }
+        return root;
     }
 
     void ensureOpenForCopies() {

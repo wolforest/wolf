@@ -432,6 +432,15 @@ public interface Buffer extends Closeable {
     Buffer compact();
 
     /**
+     * Writes 0 into every byte of the buffer, over the whole capacity. The position and the limit
+     * do not move. For a buffer of a {@link BufferPool} this is how the residue of the previous
+     * use is cleaned up, before or after the work with the buffer.
+     *
+     * @throws ReadOnlyBufferException if the buffer is read-only
+     */
+    Buffer zero();
+
+    /**
      * Releases the storage when the buffer owns it, and makes the buffer unusable. Idempotent.
      * The views of this buffer become unusable as well; closing a view only closes that view.
      * A direct ByteBuffer is released only when the runtime allows it, otherwise the JVM frees it

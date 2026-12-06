@@ -14,6 +14,8 @@ import java.nio.ReadOnlyBufferException;
 public final class HeapByteBuffer implements Buffer {
 
     private final byte[] array;
+    /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
+    final BufferPool pool;
     private final int offset;
     private final int capacity;
     private final boolean readOnly;
@@ -27,17 +29,23 @@ public final class HeapByteBuffer implements Buffer {
     private int limit;
 
     HeapByteBuffer(byte[] array, int offset, int capacity, boolean readOnly, boolean owner) {
-        this(array, offset, capacity, readOnly, owner, null);
+        this(array, offset, capacity, readOnly, owner, null, null);
     }
 
-    HeapByteBuffer(byte[] array, int offset, int capacity, boolean readOnly, boolean owner, HeapByteBuffer root) {
+    HeapByteBuffer(byte[] array, int offset, int capacity, boolean readOnly, boolean owner, HeapByteBuffer root, BufferPool pool) {
         this.array = array;
+        this.pool = pool;
         this.offset = offset;
         this.capacity = capacity;
         this.readOnly = readOnly;
         this.owner = owner;
         this.root = root;
         this.limit = capacity;
+    }
+
+    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell */
+    static HeapByteBuffer pooled(byte[] cell, BufferPool pool) {
+        return new HeapByteBuffer(cell, 0, cell.length, false, false, null, pool);
     }
 
     @Override
@@ -512,7 +520,7 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer slice(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        HeapByteBuffer view = new HeapByteBuffer(array, offset + index, length, readOnly, false, rootOrThis());
+        HeapByteBuffer view = new HeapByteBuffer(array, offset + index, length, readOnly, false, rootOrThis(), null);
         view.order = order;
         return view;
     }
@@ -520,7 +528,7 @@ public final class HeapByteBuffer implements Buffer {
     @Override
     public Buffer duplicate() {
         ensureOpen();
-        HeapByteBuffer duplicate = new HeapByteBuffer(array, offset, capacity, readOnly, false, rootOrThis());
+        HeapByteBuffer duplicate = new HeapByteBuffer(array, offset, capacity, readOnly, false, rootOrThis(), null);
         duplicate.order = order;
         duplicate.position = position;
         duplicate.limit = limit;
@@ -533,7 +541,7 @@ public final class HeapByteBuffer implements Buffer {
         if (readOnly) {
             return this;
         }
-        HeapByteBuffer view = new HeapByteBuffer(array, offset, capacity, true, false, rootOrThis());
+        HeapByteBuffer view = new HeapByteBuffer(array, offset, capacity, true, false, rootOrThis(), null);
         view.order = order;
         view.position = position;
         view.limit = limit;
@@ -566,7 +574,7 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer copy(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        HeapByteBuffer copy = new HeapByteBuffer(new byte[length], 0, length, false, true);
+        HeapByteBuffer copy = new HeapByteBuffer(new byte[length], 0, length, false, true, null, null);
         copy.order = order;
         System.arraycopy(array, offset + index, copy.array, 0, length);
         return copy;
@@ -626,6 +634,9 @@ public final class HeapByteBuffer implements Buffer {
                 return;
             }
             closed = true;
+            if (pool != null) {
+                pool.recycle(this);
+            }
             // the heap is left to the GC
         }
     }
@@ -637,9 +648,13 @@ public final class HeapByteBuffer implements Buffer {
             + (readOnly ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
-    /** the owner of the storage, for the views to watch */
+    /** the buffer that controls the lifetime of the storage, for the views to watch */
     private HeapByteBuffer rootOrThis() {
-        return owner ? this : root;
+        if (owner || pool != null) {
+            // the owner, or the pooled wrapper whose return the pool is watching
+            return this;
+        }
+        return root;
     }
 
     void ensureOpenForCopies() {

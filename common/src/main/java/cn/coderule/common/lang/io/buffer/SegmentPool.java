@@ -31,20 +31,29 @@ public final class SegmentPool implements BufferPool {
     private final Set<MemorySegment> outstanding = Collections.newSetFromMap(new IdentityHashMap<>());
     /** whether acquire grows over storage of its own when no cell is free, instead of failing */
     private final boolean grow;
+    /** whether recycle writes 0 over the cell, so that the residue never reaches the next borrower */
+    private final boolean zeroOnRecycle;
     private boolean closed;
 
-    /** the same as {@code SegmentPool(cells, cellSize, true)} */
+    /** the same as {@code SegmentPool(cells, cellSize, true, false)} */
     public SegmentPool(int cells, int cellSize) {
-        this(cells, cellSize, true);
+        this(cells, cellSize, true, false);
+    }
+
+    /** the same as {@code SegmentPool(cells, cellSize, grow, false)} */
+    public SegmentPool(int cells, int cellSize, boolean grow) {
+        this(cells, cellSize, grow, false);
     }
 
     /**
-     * @param cells    how many cells the pool has
-     * @param cellSize the size of every cell, in bytes
-     * @param grow     what acquire does when no cell is free: true hands out a buffer over
-     *                 storage of its own, whose close frees that storage; false throws
+     * @param cells         how many cells the pool has
+     * @param cellSize      the size of every cell, in bytes
+     * @param grow          what acquire does when no cell is free: true hands out a buffer over
+     *                      storage of its own, whose close frees that storage; false throws
+     * @param zeroOnRecycle true writes 0 over a cell when it comes back, so that the residue of
+     *                      the work with it never reaches the next borrower
      */
-    public SegmentPool(int cells, int cellSize, boolean grow) {
+    public SegmentPool(int cells, int cellSize, boolean grow, boolean zeroOnRecycle) {
         if (cells <= 0) {
             throw new IllegalArgumentException("cells must be positive: " + cells);
         }
@@ -54,6 +63,7 @@ public final class SegmentPool implements BufferPool {
         this.arena = Arena.ofShared();
         this.cellSize = cellSize;
         this.grow = grow;
+        this.zeroOnRecycle = zeroOnRecycle;
         this.free = new ArrayDeque<>(cells);
         for (int i = 0; i < cells; i++) {
             free.push(arena.allocate(cellSize));
@@ -103,10 +113,14 @@ public final class SegmentPool implements BufferPool {
                 throw new IllegalStateException("pool is closed");
             }
             // a cell that is not out, or that came back already, is refused instead of handed out twice
-            if (!outstanding.remove(borrowed.cell())) {
+            MemorySegment cell = borrowed.cell();
+            if (!outstanding.remove(cell)) {
                 throw new IllegalArgumentException("the cell of the buffer was returned already");
             }
-            free.push(borrowed.cell());
+            if (zeroOnRecycle) {
+                cell.fill((byte) 0);
+            }
+            free.push(cell);
         }
     }
 

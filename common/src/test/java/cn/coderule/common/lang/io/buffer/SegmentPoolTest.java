@@ -22,7 +22,7 @@ public class SegmentPoolTest {
 
     @Test
     public void test_acquire_hands_out_a_clean_cursor_over_a_whole_cell() {
-        try (SegmentPool pool = new SegmentPool(2, 8)) {
+        try (BufferPool pool = new SegmentPool(2, 8)) {
             Buffer buffer = pool.acquire();
 
             assertEquals(BufferType.SEGMENT, buffer.type(), "the pool hands out segment buffers");
@@ -135,6 +135,43 @@ public class SegmentPoolTest {
         pool.close();
 
         assertThrows(IllegalStateException.class, pool::acquire, "a closed pool should hand nothing out");
+    }
+
+    @Test
+    public void test_recycle_only_takes_its_own_buffers_and_only_once() {
+        SegmentPool pool = new SegmentPool(1, 8);
+        Buffer mine = pool.acquire();
+        Buffer foreign = Buffer.allocate(8);
+        BufferPool other = new SegmentPool(1, 8);
+        Buffer theirs = other.acquire();
+
+        IllegalArgumentException notMine = assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(foreign)
+        );
+        IllegalArgumentException notTheirs = assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(theirs)
+        );
+
+        assertTrue(notMine.getMessage().contains("not lent by this pool"), "a foreign buffer is refused");
+        assertTrue(notTheirs.getMessage().contains("not lent by this pool"), "a buffer of another pool is refused");
+
+        mine.close();
+
+        IllegalArgumentException twice = assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(mine)
+        );
+
+        assertTrue(twice.getMessage().contains("returned already"), "a returned cell is refused twice");
+
+        Buffer again = pool.acquire();
+        again.close();
+        pool.close();
+
+        theirs.close();
+        other.close();
     }
 
     @Test

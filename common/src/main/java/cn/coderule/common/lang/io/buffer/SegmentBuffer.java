@@ -14,9 +14,9 @@ import java.nio.ReadOnlyBufferException;
  * through the segment with ordered value layouts, a ByteBuffer view of the segment is kept along
  * for the copies that a ByteBuffer does better.
  *
- * <p>A {@link SegmentPool} lends fixed size cells out as buffers: acquiring one wraps a free cell,
- * and closing it returns the cell to the pool. The content of a pooled buffer is the residue of
- * its previous use, not zeroed.
+ * <p>A {@link BufferPool}, such as {@link SegmentPool}, lends fixed size cells out as buffers:
+ * acquiring one wraps a free cell, and closing it returns the cell to the pool. The content of a
+ * pooled buffer is the residue of its previous use, not zeroed.
  */
 public final class SegmentBuffer implements Buffer {
 
@@ -24,7 +24,7 @@ public final class SegmentBuffer implements Buffer {
     /** the arena that keeps the segment alive; only set on the buffer that allocated it */
     private final Arena arena;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
-    private final SegmentPool pool;
+    final BufferPool pool;
     /** a ByteBuffer view of the whole segment, for the copies and asByteBuffer */
     private final ByteBuffer nio;
     private final int offset;
@@ -38,7 +38,7 @@ public final class SegmentBuffer implements Buffer {
     private int position;
     private int limit;
 
-    private SegmentBuffer(MemorySegment segment, Arena arena, SegmentPool pool, int offset, int capacity, boolean readOnly, boolean owner, SegmentBuffer root) {
+    private SegmentBuffer(MemorySegment segment, Arena arena, BufferPool pool, int offset, int capacity, boolean readOnly, boolean owner, SegmentBuffer root) {
         this.segment = segment;
         this.arena = arena;
         this.pool = pool;
@@ -63,8 +63,13 @@ public final class SegmentBuffer implements Buffer {
     }
 
     /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell */
-    static SegmentBuffer pooled(MemorySegment cell, SegmentPool pool) {
+    static SegmentBuffer pooled(MemorySegment cell, BufferPool pool) {
         return new SegmentBuffer(cell, null, pool, 0, (int) cell.byteSize(), false, false, null);
+    }
+
+    /** the whole cell of the pool this buffer wraps, for the pool it belongs to */
+    MemorySegment cell() {
+        return segment;
     }
 
     @Override
@@ -649,7 +654,7 @@ public final class SegmentBuffer implements Buffer {
             }
             closed = true;
             if (pool != null) {
-                pool.release(segment);
+                pool.recycle(this);
             } else if (owner && arena != null) {
                 arena.close();
             }

@@ -3,6 +3,9 @@ package cn.coderule.common.lang.io.buffer;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 /**
  * A pool of fixed size native cells that {@link SegmentBuffer} is handed out over.
@@ -12,20 +15,17 @@ import java.util.ArrayDeque;
  * the cell to the pool and nothing is freed. {@link #close()} closes the arena, which frees every
  * cell at once, whether it is out or not.
  *
- * <p>The content of an acquired buffer is the residue of its previous use, never zeroed: whoever
- * acquires it has to write before it reads. The position and the limit are clean, position 0,
- * limit the cell size, and the byte order is big-endian, like any other buffer.
- *
  * <p>The pool fails fast: acquiring from an exhausted or closed pool throws, and a pool with
  * cells still out refuses to close, so that a lost cell is seen instead of quietly leaked.
  */
-public final class SegmentPool implements AutoCloseable {
+public final class SegmentPool implements BufferPool {
 
     private final Arena arena;
     private final int cellSize;
     /** the free cells, as a stack so that the most recently returned cell is handed out first */
     private final ArrayDeque<MemorySegment> free;
-    private int leased;
+    /** the cells that are out, compared by identity so that a cell is never counted twice */
+    private final Set<MemorySegment> outstanding = Collections.newSetFromMap(new IdentityHashMap<>());
     private boolean closed;
 
     /**
@@ -48,17 +48,12 @@ public final class SegmentPool implements AutoCloseable {
         }
     }
 
-    /** the size of every cell, in bytes */
+    @Override
     public int cellSize() {
         return cellSize;
     }
 
-    /**
-     * Wraps a free cell into a buffer, over the whole cell: position 0, limit the cell size,
-     * writable, big-endian. The content is the residue of its previous use.
-     *
-     * @throws IllegalStateException if the pool is closed or no cell is free
-     */
+    @Override
     public Buffer acquire() {
         MemorySegment cell;
         synchronized (this) {
@@ -67,21 +62,27 @@ public final class SegmentPool implements AutoCloseable {
             }
             cell = free.poll();
             if (cell == null) {
-                throw new IllegalStateException("pool exhausted: all " + leased + " cells are out");
+                throw new IllegalStateException("pool exhausted: all " + outstanding.size() + " cells are out");
             }
-            leased++;
+            outstanding.add(cell);
         }
         return SegmentBuffer.pooled(cell, this);
     }
 
-    /** takes the cell back; called by the buffer on close, at most once for every cell */
-    void release(MemorySegment cell) {
+    @Override
+    public void recycle(Buffer buffer) {
+        if (!(buffer instanceof SegmentBuffer borrowed) || borrowed.pool != this) {
+            throw new IllegalArgumentException("the buffer was not lent by this pool");
+        }
         synchronized (this) {
-            // once the pool is closed the arena is gone, there is nothing to return into
-            if (!closed) {
-                free.push(cell);
-                leased--;
+            if (closed) {
+                throw new IllegalStateException("pool is closed");
             }
+            // a cell that is not out, or that came back already, is refused instead of handed out twice
+            if (!outstanding.remove(borrowed.cell())) {
+                throw new IllegalArgumentException("the cell of the buffer was returned already");
+            }
+            free.push(borrowed.cell());
         }
     }
 
@@ -96,8 +97,8 @@ public final class SegmentPool implements AutoCloseable {
             if (closed) {
                 return;
             }
-            if (leased > 0) {
-                throw new IllegalStateException(leased + " cells are still out; return them before closing the pool");
+            if (!outstanding.isEmpty()) {
+                throw new IllegalStateException(outstanding.size() + " cells are still out; return them before closing the pool");
             }
             closed = true;
         }

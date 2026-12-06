@@ -92,22 +92,25 @@ public class SegmentPoolTest {
     }
 
     @Test
-    public void test_the_pool_fails_fast_when_exhausted() {
-        try (SegmentPool pool = new SegmentPool(1, 8)) {
-            Buffer buffer = pool.acquire();
+    public void test_an_exhausted_pool_grows_a_non_pooled_buffer() {
+        SegmentPool pool = new SegmentPool(1, 8);
+        Buffer pooled = pool.acquire();
+        pooled.put(bytes(0, 8));
 
-            IllegalStateException exception = assertThrows(
-                IllegalStateException.class,
-                pool::acquire
-            );
+        // no cell free: the buffer handed out grows over storage of its own
+        Buffer grown = pool.acquire();
+        assertEquals(8, grown.capacity(), "the grown buffer should carry the cell size");
+        grown.put(bytes(10, 18));
+        grown.close();
 
-            assertEquals("pool exhausted: all 1 cells are out", exception.getMessage(), "the refusal should say why");
+        assertThrows(IllegalStateException.class, grown::get, "the grown storage should be freed by its own close");
 
-            buffer.close();
+        pooled.close();
 
-            Buffer again = assertDoesNotThrow(pool::acquire, "a returned cell should make room again");
-            again.close();
-        }
+        Buffer again = pool.acquire();
+        assertArrayEquals(bytes(0, 8), again.toArray(), "the grown buffer should not have touched the pooled cell");
+        again.close();
+        pool.close();
     }
 
     @Test
@@ -150,6 +153,25 @@ public class SegmentPoolTest {
         pool.close();
 
         assertThrows(IllegalStateException.class, pool::acquire, "a closed pool should hand nothing out");
+    }
+
+    @Test
+    public void test_a_pool_that_does_not_grow_fails_fast_when_exhausted() {
+        SegmentPool pool = new SegmentPool(1, 8, false);
+        Buffer buffer = pool.acquire();
+
+        IllegalStateException exception = assertThrows(
+            IllegalStateException.class,
+            pool::acquire
+        );
+
+        assertEquals("pool exhausted: all 1 cells are out", exception.getMessage(), "the refusal should say why");
+
+        buffer.close();
+
+        Buffer again = assertDoesNotThrow(pool::acquire, "a returned cell should make room again");
+        again.close();
+        pool.close();
     }
 
     @Test

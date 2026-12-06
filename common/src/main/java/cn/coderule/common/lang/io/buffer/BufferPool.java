@@ -13,9 +13,9 @@ package cn.coderule.common.lang.io.buffer;
  * that was returned already, is refused.
  *
  * <p>Everything else is strategy: a pool may own a fixed set of cells, see {@link SegmentPool},
- * or borrow its memory from a global allocator, see {@link ByteBufPool}; one fails fast when it
- * is exhausted, the other grows without limit. What the interface fixes is the lending, the
- * returning and the shape of the buffer, not the policy.
+ * or borrow its memory from a global allocator, see {@link ByteBufPool}; one grows over its
+ * cells when they run out and grows without limit beyond them, the other never runs out. What
+ * the interface fixes is the lending, the returning and the shape of the buffer, not the policy.
  */
 public interface BufferPool extends AutoCloseable {
 
@@ -24,9 +24,10 @@ public interface BufferPool extends AutoCloseable {
 
     /**
      * Wraps a free cell into a buffer over the whole cell: position 0, limit the cell size,
-     * writable, big-endian.
+     * writable, big-endian. What happens when no cell is free is strategy: the pool may grow,
+     * handing out a buffer over storage of its own, or fail fast.
      *
-     * @throws IllegalStateException if the pool is closed or no cell is free
+     * @throws IllegalStateException if the pool is closed
      */
     Buffer acquire();
 

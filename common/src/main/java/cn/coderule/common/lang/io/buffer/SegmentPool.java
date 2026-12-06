@@ -15,8 +15,11 @@ import java.util.Set;
  * the cell to the pool and nothing is freed. {@link #close()} closes the arena, which frees every
  * cell at once, whether it is out or not.
  *
- * <p>The pool fails fast: acquiring from an exhausted or closed pool throws, and a pool with
- * cells still out refuses to close, so that a lost cell is seen instead of quietly leaked.
+ * <p>By default, the pool grows when its cells run out: acquire then hands out a buffer over
+ * storage of its own, whose close frees that storage instead of returning a cell to the pool.
+ * Built with {@code grow} false, it fails fast instead: acquire throws when no cell is free.
+ * Acquiring from a closed pool throws either way, and a pool with cells still out refuses to
+ * close, so that a lost cell is seen instead of quietly leaked.
  */
 public final class SegmentPool implements BufferPool {
 
@@ -26,14 +29,22 @@ public final class SegmentPool implements BufferPool {
     private final ArrayDeque<MemorySegment> free;
     /** the cells that are out, compared by identity so that a cell is never counted twice */
     private final Set<MemorySegment> outstanding = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** whether acquire grows over storage of its own when no cell is free, instead of failing */
+    private final boolean grow;
     private boolean closed;
 
-    /**
-     * @param cells    how many cells the pool has; acquiring more than {@code cells} buffers
-     *                 without returning them throws
-     * @param cellSize the size of every cell, in bytes
-     */
+    /** the same as {@code SegmentPool(cells, cellSize, true)} */
     public SegmentPool(int cells, int cellSize) {
+        this(cells, cellSize, true);
+    }
+
+    /**
+     * @param cells    how many cells the pool has
+     * @param cellSize the size of every cell, in bytes
+     * @param grow     what acquire does when no cell is free: true hands out a buffer over
+     *                 storage of its own, whose close frees that storage; false throws
+     */
+    public SegmentPool(int cells, int cellSize, boolean grow) {
         if (cells <= 0) {
             throw new IllegalArgumentException("cells must be positive: " + cells);
         }
@@ -42,6 +53,7 @@ public final class SegmentPool implements BufferPool {
         }
         this.arena = Arena.ofShared();
         this.cellSize = cellSize;
+        this.grow = grow;
         this.free = new ArrayDeque<>(cells);
         for (int i = 0; i < cells; i++) {
             free.push(arena.allocate(cellSize));
@@ -53,20 +65,32 @@ public final class SegmentPool implements BufferPool {
         return cellSize;
     }
 
+    /**
+     * Wraps a free cell into a buffer over the whole cell: position 0, limit the cell size,
+     * writable, big-endian. The content is the residue of its previous use. When no cell is
+     * free, the pool grows by default: the buffer is created over storage of its own, and
+     * closing it frees that storage instead of returning a cell. A pool that does not grow
+     * throws instead.
+     *
+     * @throws IllegalStateException if the pool is closed or, without growing, no cell is free
+     */
     @Override
     public Buffer acquire() {
-        MemorySegment cell;
         synchronized (this) {
             if (closed) {
                 throw new IllegalStateException("pool is closed");
             }
-            cell = free.poll();
-            if (cell == null) {
+            MemorySegment cell = free.poll();
+            if (cell != null) {
+                outstanding.add(cell);
+                return SegmentBuffer.pooled(cell, this);
+            }
+            if (!grow) {
                 throw new IllegalStateException("pool exhausted: all " + outstanding.size() + " cells are out");
             }
-            outstanding.add(cell);
         }
-        return SegmentBuffer.pooled(cell, this);
+        // no cell free: the pool grows, over storage that only the buffer itself owns
+        return SegmentBuffer.allocate(cellSize);
     }
 
     @Override

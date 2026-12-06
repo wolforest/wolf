@@ -21,21 +21,30 @@ public final class HeapPool implements BufferPool {
     private final Map<Buffer, byte[]> outstanding = new IdentityHashMap<>();
     /** whether acquire grows over storage of its own when no cell is free, instead of failing */
     private final boolean grow;
+    /** whether recycle writes 0 over the cell, so that the residue never reaches the next borrower */
+    private final boolean zeroOnRecycle;
     private final int cellSize;
     private boolean closed;
 
-    /** the same as {@code HeapPool(cells, cellSize, true)} */
+    /** the same as {@code HeapPool(cells, cellSize, true, false)} */
     public HeapPool(int cells, int cellSize) {
-        this(cells, cellSize, true);
+        this(cells, cellSize, true, false);
+    }
+
+    /** the same as {@code HeapPool(cells, cellSize, grow, false)} */
+    public HeapPool(int cells, int cellSize, boolean grow) {
+        this(cells, cellSize, grow, false);
     }
 
     /**
-     * @param cells    how many cells the pool has
-     * @param cellSize the size of every cell, in bytes
-     * @param grow     what acquire does when no cell is free: true hands out a buffer over
-     *                 storage of its own, whose close leaves it to the GC; false throws
+     * @param cells         how many cells the pool has
+     * @param cellSize      the size of every cell, in bytes
+     * @param grow          what acquire does when no cell is free: true hands out a buffer over
+     *                      storage of its own, whose close leaves it to the GC; false throws
+     * @param zeroOnRecycle true writes 0 over a cell when it comes back, so that the residue of
+     *                      the work with it never reaches the next borrower
      */
-    public HeapPool(int cells, int cellSize, boolean grow) {
+    public HeapPool(int cells, int cellSize, boolean grow, boolean zeroOnRecycle) {
         if (cells <= 0) {
             throw new IllegalArgumentException("cells must be positive: " + cells);
         }
@@ -44,6 +53,7 @@ public final class HeapPool implements BufferPool {
         }
         this.cellSize = cellSize;
         this.grow = grow;
+        this.zeroOnRecycle = zeroOnRecycle;
         this.free = new ArrayDeque<>(cells);
         for (int i = 0; i < cells; i++) {
             free.push(new byte[cellSize]);
@@ -96,6 +106,9 @@ public final class HeapPool implements BufferPool {
             byte[] cell = outstanding.remove(buffer);
             if (cell == null) {
                 throw new IllegalArgumentException("the buffer was returned already");
+            }
+            if (zeroOnRecycle) {
+                java.util.Arrays.fill(cell, (byte) 0);
             }
             free.push(cell);
         }

@@ -13,12 +13,18 @@ import java.nio.ReadOnlyBufferException;
  * plan-2 standalone implementation: a native MemorySegment carries the content, the accessors go
  * through the segment with ordered value layouts, a ByteBuffer view of the segment is kept along
  * for the copies that a ByteBuffer does better.
+ *
+ * <p>A {@link SegmentPool} lends fixed size cells out as buffers: acquiring one wraps a free cell,
+ * and closing it returns the cell to the pool. The content of a pooled buffer is the residue of
+ * its previous use, not zeroed.
  */
 public final class SegmentBuffer implements Buffer {
 
     private final MemorySegment segment;
     /** the arena that keeps the segment alive; only set on the buffer that allocated it */
     private final Arena arena;
+    /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
+    private final SegmentPool pool;
     /** a ByteBuffer view of the whole segment, for the copies and asByteBuffer */
     private final ByteBuffer nio;
     private final int offset;
@@ -32,13 +38,10 @@ public final class SegmentBuffer implements Buffer {
     private int position;
     private int limit;
 
-    SegmentBuffer(MemorySegment segment, Arena arena, int offset, int capacity, boolean readOnly, boolean owner) {
-        this(segment, arena, offset, capacity, readOnly, owner, null);
-    }
-
-    private SegmentBuffer(MemorySegment segment, Arena arena, int offset, int capacity, boolean readOnly, boolean owner, SegmentBuffer root) {
+    private SegmentBuffer(MemorySegment segment, Arena arena, SegmentPool pool, int offset, int capacity, boolean readOnly, boolean owner, SegmentBuffer root) {
         this.segment = segment;
         this.arena = arena;
+        this.pool = pool;
         this.nio = segment.asByteBuffer();
         this.nio.order(ByteOrder.BIG_ENDIAN);
         this.offset = offset;
@@ -51,8 +54,17 @@ public final class SegmentBuffer implements Buffer {
 
     /** creates zeroed native storage of the size, and owns it */
     static SegmentBuffer allocate(int size) {
-        Arena arena = Arena.ofShared();
-        return new SegmentBuffer(arena.allocate(size), arena, 0, size, false, true);
+        return new SegmentBuffer(Arena.ofShared(), size);
+    }
+
+    /** the storage is allocated inside the arena, which keeps it alive */
+    private SegmentBuffer(Arena arena, int size) {
+        this(arena.allocate(size), arena, null, 0, size, false, true, null);
+    }
+
+    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell */
+    static SegmentBuffer pooled(MemorySegment cell, SegmentPool pool) {
+        return new SegmentBuffer(cell, null, pool, 0, (int) cell.byteSize(), false, false, null);
     }
 
     @Override
@@ -526,7 +538,7 @@ public final class SegmentBuffer implements Buffer {
     public Buffer slice(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        SegmentBuffer view = new SegmentBuffer(segment.asSlice(offset + index, (long) length), null, 0, length, readOnly, false, rootOrThis());
+        SegmentBuffer view = new SegmentBuffer(segment.asSlice(offset + index, (long) length), null, null, 0, length, readOnly, false, rootOrThis());
         view.order = order;
         return view;
     }
@@ -534,7 +546,7 @@ public final class SegmentBuffer implements Buffer {
     @Override
     public Buffer duplicate() {
         ensureOpen();
-        SegmentBuffer duplicate = new SegmentBuffer(segment, null, offset, capacity, readOnly, false, rootOrThis());
+        SegmentBuffer duplicate = new SegmentBuffer(segment, null, null, offset, capacity, readOnly, false, rootOrThis());
         duplicate.order = order;
         duplicate.position = position;
         duplicate.limit = limit;
@@ -547,7 +559,7 @@ public final class SegmentBuffer implements Buffer {
         if (readOnly) {
             return this;
         }
-        SegmentBuffer view = new SegmentBuffer(segment, null, offset, capacity, true, false, rootOrThis());
+        SegmentBuffer view = new SegmentBuffer(segment, null, null, offset, capacity, true, false, rootOrThis());
         view.order = order;
         view.position = position;
         view.limit = limit;
@@ -636,7 +648,9 @@ public final class SegmentBuffer implements Buffer {
                 return;
             }
             closed = true;
-            if (owner && arena != null) {
+            if (pool != null) {
+                pool.release(segment);
+            } else if (owner && arena != null) {
                 arena.close();
             }
         }
@@ -649,9 +663,13 @@ public final class SegmentBuffer implements Buffer {
             + (readOnly ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
-    /** the owner of the storage, for the views to watch */
+    /** the buffer that controls the lifetime of the storage, for the views to watch */
     private SegmentBuffer rootOrThis() {
-        return owner ? this : root;
+        if (owner || pool != null) {
+            // the owner, or the pooled wrapper whose return the pool is watching
+            return this;
+        }
+        return root;
     }
 
     void ensureOpenForCopies() {

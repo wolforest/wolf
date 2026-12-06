@@ -1,0 +1,145 @@
+package cn.coderule.common.lang.io.buffer;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class SegmentPoolTest {
+
+    private static byte[] bytes(int from, int to) {
+        byte[] bytes = new byte[to - from];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) (from + i);
+        }
+        return bytes;
+    }
+
+    @Test
+    public void test_acquire_hands_out_a_clean_cursor_over_a_whole_cell() {
+        try (SegmentPool pool = new SegmentPool(2, 8)) {
+            Buffer buffer = pool.acquire();
+
+            assertEquals(BufferType.SEGMENT, buffer.type(), "the pool hands out segment buffers");
+            assertEquals(8, buffer.capacity(), "capacity should be the cell size");
+            assertEquals(pool.cellSize(), buffer.capacity(), "cellSize() should name the capacity");
+            assertEquals(0, buffer.position(), "position should be clean");
+            assertEquals(8, buffer.limit(), "limit should be the cell size");
+            assertFalse(buffer.isReadOnly(), "isReadOnly");
+            assertTrue(buffer.isDirect(), "native cells are direct");
+
+            buffer.close();
+        }
+    }
+
+    @Test
+    public void test_close_returns_the_cell_and_the_residue_stays() {
+        SegmentPool pool = new SegmentPool(1, 8);
+        Buffer first = pool.acquire();
+
+        first.put(bytes(0, 8));
+        first.close();
+        first.close();
+
+        Buffer second = pool.acquire();
+
+        assertEquals(0, second.position(), "the cursor should be clean again");
+        assertArrayEquals(bytes(0, 8), second.toArray(), "the cell keeps the residue of its previous use");
+
+        second.close();
+        pool.close();
+    }
+
+    @Test
+    public void test_views_die_when_the_pooled_buffer_is_returned() {
+        try (SegmentPool pool = new SegmentPool(1, 8)) {
+            Buffer buffer = pool.acquire();
+            Buffer slice = buffer.slice(2, 4);
+            Buffer duplicate = buffer.duplicate();
+            Buffer readOnly = buffer.asReadOnly();
+
+            buffer.close();
+
+            for (Buffer view : new Buffer[] {slice, duplicate, readOnly}) {
+                assertThrows(IllegalStateException.class, view::get, view + " should be unusable after the return");
+            }
+
+            Buffer next = pool.acquire();
+            next.put(0, (byte) 9);
+            assertEquals(9, next.get(0), "the returned cell should be usable again through the next buffer");
+            next.close();
+        }
+    }
+
+    @Test
+    public void test_the_pool_fails_fast_when_exhausted() {
+        try (SegmentPool pool = new SegmentPool(1, 8)) {
+            Buffer buffer = pool.acquire();
+
+            IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                pool::acquire
+            );
+
+            assertEquals("pool exhausted: all 1 cells are out", exception.getMessage(), "the refusal should say why");
+
+            buffer.close();
+
+            Buffer again = assertDoesNotThrow(pool::acquire, "a returned cell should make room again");
+            again.close();
+        }
+    }
+
+    @Test
+    public void test_two_cells_are_independent() {
+        try (SegmentPool pool = new SegmentPool(2, 4)) {
+            Buffer one = pool.acquire();
+            Buffer two = pool.acquire();
+
+            one.put(bytes(0, 4));
+            two.putInt(0, 0x01020304);
+
+            assertArrayEquals(bytes(0, 4), one.flip().toArray(), "the first cell");
+            assertEquals(0x01020304, two.getInt(0), "the second cell");
+            assertNotSame(one.asSegment(), two.asSegment(), "two cells are two memories");
+
+            one.close();
+            two.close();
+        }
+    }
+
+    @Test
+    public void test_the_pool_refuses_to_close_while_cells_are_out() {
+        SegmentPool pool = new SegmentPool(2, 8);
+        Buffer one = pool.acquire();
+        Buffer two = pool.acquire();
+
+        IllegalStateException exception = assertThrows(
+            IllegalStateException.class,
+            pool::close
+        );
+
+        assertEquals("2 cells are still out; return them before closing the pool", exception.getMessage(), "the leak should be named");
+
+        one.close();
+
+        assertThrows(IllegalStateException.class, pool::close, "one cell is still out");
+
+        two.close();
+        pool.close();
+        pool.close();
+
+        assertThrows(IllegalStateException.class, pool::acquire, "a closed pool should hand nothing out");
+    }
+
+    @Test
+    public void test_the_pool_rejects_a_broken_configuration() {
+        assertThrows(IllegalArgumentException.class, () -> new SegmentPool(0, 8), "no cells");
+        assertThrows(IllegalArgumentException.class, () -> new SegmentPool(1, 0), "no size");
+    }
+}

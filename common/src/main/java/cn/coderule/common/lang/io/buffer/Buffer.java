@@ -85,7 +85,9 @@ public interface Buffer extends Closeable {
      * final foreign memory API, else a direct ByteBuffer.
      */
     static Buffer allocateDirect(int capacity) {
-        return BufferType.SEGMENT.isSupported() ? allocate(BufferType.SEGMENT, capacity) : allocate(BufferType.BUFFER, capacity);
+        return BufferType.SEGMENT.isSupported()
+            ? allocate(BufferType.SEGMENT, capacity)
+            : allocate(BufferType.BUFFER, capacity);
     }
 
     /** the whole array. The buffer does not own the array: closing it frees nothing */

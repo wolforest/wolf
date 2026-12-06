@@ -4,6 +4,7 @@ import io.netty.buffer.ByteBuf;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -132,6 +133,51 @@ public class ByteBufPoolTest {
     }
 
     @Test
+    public void test_a_bounded_pool_that_grows_hands_out_non_pooled_buffers_past_the_cap() {
+        ByteBufPool pool = new ByteBufPool(100, 1, true);
+        Buffer tracked = pool.acquire();
+        ByteBuf trackedCell = ((ByteBufBuffer) tracked).byteBuf();
+
+        // the cap is reached: the buffer grows over storage the pool does not track
+        Buffer grown = pool.acquire();
+        assertEquals(BufferType.BYTEBUF, grown.type(), "the grown buffer is a byte buf buffer too");
+        assertEquals(100, grown.capacity(), "the grown buffer is unpooled, so the capacity is exact");
+        assertNotSame(trackedCell, ((ByteBufBuffer) grown).byteBuf(), "the grown buffer has storage of its own");
+
+        grown.close();
+
+        assertEquals(0, ((ByteBufBuffer) grown).byteBuf().refCnt(), "the grown storage should be freed by its own close");
+        IllegalArgumentException refused = assertThrows(
+            IllegalArgumentException.class,
+            () -> pool.recycle(grown)
+        );
+        assertTrue(refused.getMessage().contains("not lent by this pool"), "the pool does not track the grown buffer");
+
+        tracked.close();
+
+        assertEquals(0, trackedCell.refCnt(), "the tracked cell should go back to the pool of Netty");
+        assertEquals(1, ((ByteBufBuffer) pool.acquire()).byteBuf().refCnt(), "the pool should keep working");
+    }
+
+    @Test
+    public void test_a_bounded_pool_that_does_not_grow_fails_fast_past_the_cap() {
+        ByteBufPool pool = new ByteBufPool(100, 1, false);
+        Buffer tracked = pool.acquire();
+
+        IllegalStateException exception = assertThrows(
+            IllegalStateException.class,
+            pool::acquire
+        );
+
+        assertEquals("pool exhausted: all 1 buffers are out", exception.getMessage(), "the refusal should say why");
+
+        tracked.close();
+
+        Buffer again = assertDoesNotThrow(pool::acquire, "a returned buffer should make room again");
+        again.close();
+    }
+
+    @Test
     public void test_the_pool_rejects_a_broken_configuration() {
         assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(0), "no size");
         assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(-1), "negative size");
@@ -139,6 +185,14 @@ public class ByteBufPoolTest {
             IllegalArgumentException.class,
             () -> new ByteBufPool(null, 8),
             "no allocator"
+        );
+        assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(null, 8, 1, true), "no allocator");
+        assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(null, 8, 1, true), "no allocator");
+        assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(null, 8, -1, true), "negative cap");
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> new ByteBufPool(null, 8, 0, false),
+            "a pool that does not grow needs a cap"
         );
     }
 }

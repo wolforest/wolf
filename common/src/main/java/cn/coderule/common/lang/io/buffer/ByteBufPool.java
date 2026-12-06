@@ -2,6 +2,10 @@ package cn.coderule.common.lang.io.buffer;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
+import io.netty.buffer.Unpooled;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 /**
  * A pool that borrows its memory from the pool of Netty: a thin wrapper over
@@ -18,30 +22,68 @@ import io.netty.buffer.PooledByteBufAllocator;
  * ledger for the recycling quality of Netty. Tuning the pool, its leak detection included, is the
  * business of Netty, see the {@code io.netty.allocator} and {@code io.netty.leakDetection} system
  * properties.
+ *
+ * <p>Unbounded by default, the pool can also be built with a cap: once that many buffers are out,
+ * acquire grows over buffers the pool does not track, or fails fast, whichever was chosen.
  */
 public final class ByteBufPool implements BufferPool {
 
     private final PooledByteBufAllocator allocator;
     private final int cellSize;
+    /** whether acquire grows over buffers the pool does not track once the cap is reached */
+    private final boolean grow;
+    /** at most this many tracked buffers are out at once; 0 means unbounded */
+    private final int maxBorrowed;
+    /** the tracked buffers that are out, compared by identity; only kept when the pool is capped */
+    private final Set<ByteBuf> outstanding = Collections.newSetFromMap(new IdentityHashMap<>());
+    private boolean closed;
 
-    /**
-     * @param cellSize the size every acquired buffer asks the allocator for; the capacity of the
-     *                 buffer may be rounded up to a size class
-     */
+    /** unbounded: acquire always succeeds, the pool of Netty grows with the load */
     public ByteBufPool(int cellSize) {
-        this(PooledByteBufAllocator.DEFAULT, cellSize);
+        this(PooledByteBufAllocator.DEFAULT, cellSize, 0, true);
     }
 
-    /** the same, through an allocator of the caller's choosing */
+    /**
+     * @param cellSize    the size every acquired buffer asks the allocator for; the capacity of
+     *                    the buffer may be rounded up to a size class
+     * @param maxBorrowed at most this many tracked buffers are out at once; 0 means unbounded
+     * @param grow        what acquire does once the cap is reached: true hands out a buffer the
+     *                    pool does not track, whose close releases it; false throws
+     */
+    public ByteBufPool(int cellSize, int maxBorrowed, boolean grow) {
+        this(PooledByteBufAllocator.DEFAULT, cellSize, maxBorrowed, grow);
+    }
+
+    /**
+     * @param cellSize    the size every acquired buffer asks the allocator for; the capacity of
+     *                    the buffer may be rounded up to a size class
+     */
     public ByteBufPool(PooledByteBufAllocator allocator, int cellSize) {
+        this(allocator, cellSize, 0, true);
+    }
+
+    /**
+     * @param maxBorrowed at most this many tracked buffers are out at once; 0 means unbounded
+     * @param grow        what acquire does once the cap is reached: true hands out a buffer the
+     *                    pool does not track, whose close releases it; false throws
+     */
+    public ByteBufPool(PooledByteBufAllocator allocator, int cellSize, int maxBorrowed, boolean grow) {
         if (allocator == null) {
             throw new IllegalArgumentException("allocator must be set");
         }
         if (cellSize <= 0) {
             throw new IllegalArgumentException("cellSize must be positive: " + cellSize);
         }
+        if (maxBorrowed < 0) {
+            throw new IllegalArgumentException("maxBorrowed must not be negative: " + maxBorrowed);
+        }
+        if (!grow && maxBorrowed == 0) {
+            throw new IllegalArgumentException("a pool that does not grow needs a positive maxBorrowed");
+        }
         this.allocator = allocator;
         this.cellSize = cellSize;
+        this.maxBorrowed = maxBorrowed;
+        this.grow = grow;
     }
 
     @Override
@@ -49,9 +91,39 @@ public final class ByteBufPool implements BufferPool {
         return cellSize;
     }
 
+    /**
+     * Allocates a direct buffer of the cell size through the allocator, and lends it out. Once
+     * the cap is reached, the pool grows over buffers it does not track, or fails fast, whichever
+     * was chosen.
+     *
+     * @throws IllegalStateException if the pool is capped and does not grow, and the cap is
+     *                               reached
+     */
     @Override
     public Buffer acquire() {
-        return ByteBufBuffer.pooled(allocator.directBuffer(cellSize), this);
+        synchronized (this) {
+            if (closed) {
+                throw new IllegalStateException("pool is closed");
+            }
+            if (maxBorrowed > 0 && outstanding.size() >= maxBorrowed) {
+                if (!grow) {
+                    throw new IllegalStateException("pool exhausted: all " + maxBorrowed + " buffers are out");
+                }
+                // over the cap: the buffer is not tracked, its close releases the memory itself
+                return new ByteBufBuffer(Unpooled.directBuffer(cellSize), 0, cellSize, false, true);
+            }
+        }
+        ByteBuf cell = allocator.directBuffer(cellSize);
+        if (maxBorrowed > 0) {
+            synchronized (this) {
+                if (closed) {
+                    cell.release();
+                    throw new IllegalStateException("pool is closed");
+                }
+                outstanding.add(cell);
+            }
+        }
+        return ByteBufBuffer.pooled(cell, this);
     }
 
     @Override
@@ -62,6 +134,12 @@ public final class ByteBufPool implements BufferPool {
         // the reference count is the state of the return: zero means the buffer came back already
         if (borrowed.byteBuf().refCnt() == 0) {
             throw new IllegalArgumentException("the buffer was returned already");
+        }
+        synchronized (this) {
+            // a pool that has closed has nothing to track any more, the memory still goes back
+            if (maxBorrowed > 0) {
+                outstanding.remove(borrowed.byteBuf());
+            }
         }
         borrowed.byteBuf().release();
     }

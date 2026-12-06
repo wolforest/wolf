@@ -178,6 +178,18 @@ public class ByteBufPoolTest {
     }
 
     @Test
+    public void test_zero_on_recycle_cleans_the_memory() {
+        ByteBufPool pool = new ByteBufPool(100, 0, true, true);
+        Buffer first = pool.acquire();
+        first.put(bytes(0, 8));
+        first.close();
+
+        Buffer second = pool.acquire();
+        assertArrayEquals(new byte[8], second.slice(0, 8).toArray(), "the memory should come back zeroed");
+        second.close();
+    }
+
+    @Test
     public void test_the_pool_rejects_a_broken_configuration() {
         assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(0), "no size");
         assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(-1), "negative size");

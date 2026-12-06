@@ -34,13 +34,15 @@ public final class ByteBufPool implements BufferPool {
     private final boolean grow;
     /** at most this many tracked buffers are out at once; 0 means unbounded */
     private final int maxBorrowed;
+    /** whether recycle writes 0 over the buffer, so that the residue never reaches the next borrower */
+    private final boolean zeroOnRecycle;
     /** the tracked buffers that are out, compared by identity; only kept when the pool is capped */
     private final Set<ByteBuf> outstanding = Collections.newSetFromMap(new IdentityHashMap<>());
     private boolean closed;
 
     /** unbounded: acquire always succeeds, the pool of Netty grows with the load */
     public ByteBufPool(int cellSize) {
-        this(PooledByteBufAllocator.DEFAULT, cellSize, 0, true);
+        this(PooledByteBufAllocator.DEFAULT, cellSize, 0, true, false);
     }
 
     /**
@@ -51,23 +53,42 @@ public final class ByteBufPool implements BufferPool {
      *                    pool does not track, whose close releases it; false throws
      */
     public ByteBufPool(int cellSize, int maxBorrowed, boolean grow) {
-        this(PooledByteBufAllocator.DEFAULT, cellSize, maxBorrowed, grow);
+        this(PooledByteBufAllocator.DEFAULT, cellSize, maxBorrowed, grow, false);
     }
 
     /**
-     * @param cellSize    the size every acquired buffer asks the allocator for; the capacity of
-     *                    the buffer may be rounded up to a size class
+     * @param cellSize      the size every acquired buffer asks the allocator for; the capacity of
+     *                      the buffer may be rounded up to a size class
+     * @param maxBorrowed   at most this many tracked buffers are out at once; 0 means unbounded
+     * @param grow          what acquire does once the cap is reached: true hands out a buffer the
+     *                      pool does not track, whose close releases it; false throws
+     * @param zeroOnRecycle true writes 0 over the buffer when it comes back, before the memory
+     *                      goes back to the pool of Netty, so that the residue of the work with
+     *                      it never reaches the next borrower
      */
+    public ByteBufPool(int cellSize, int maxBorrowed, boolean grow, boolean zeroOnRecycle) {
+        this(PooledByteBufAllocator.DEFAULT, cellSize, maxBorrowed, grow, zeroOnRecycle);
+    }
+
+    /** the same, through an allocator of the caller's choosing */
     public ByteBufPool(PooledByteBufAllocator allocator, int cellSize) {
-        this(allocator, cellSize, 0, true);
+        this(allocator, cellSize, 0, true, false);
+    }
+
+    /** the same, through an allocator of the caller's choosing */
+    public ByteBufPool(PooledByteBufAllocator allocator, int cellSize, int maxBorrowed, boolean grow) {
+        this(allocator, cellSize, maxBorrowed, grow, false);
     }
 
     /**
-     * @param maxBorrowed at most this many tracked buffers are out at once; 0 means unbounded
-     * @param grow        what acquire does once the cap is reached: true hands out a buffer the
-     *                    pool does not track, whose close releases it; false throws
+     * @param maxBorrowed   at most this many tracked buffers are out at once; 0 means unbounded
+     * @param grow          what acquire does once the cap is reached: true hands out a buffer the
+     *                      pool does not track, whose close releases it; false throws
+     * @param zeroOnRecycle true writes 0 over the buffer when it comes back, before the memory
+     *                      goes back to the pool of Netty, so that the residue of the work with
+     *                      it never reaches the next borrower
      */
-    public ByteBufPool(PooledByteBufAllocator allocator, int cellSize, int maxBorrowed, boolean grow) {
+    public ByteBufPool(PooledByteBufAllocator allocator, int cellSize, int maxBorrowed, boolean grow, boolean zeroOnRecycle) {
         if (allocator == null) {
             throw new IllegalArgumentException("allocator must be set");
         }
@@ -84,6 +105,7 @@ public final class ByteBufPool implements BufferPool {
         this.cellSize = cellSize;
         this.maxBorrowed = maxBorrowed;
         this.grow = grow;
+        this.zeroOnRecycle = zeroOnRecycle;
     }
 
     @Override
@@ -135,13 +157,17 @@ public final class ByteBufPool implements BufferPool {
         if (borrowed.byteBuf().refCnt() == 0) {
             throw new IllegalArgumentException("the buffer was returned already");
         }
+        ByteBuf cell = borrowed.byteBuf();
         synchronized (this) {
             // a pool that has closed has nothing to track any more, the memory still goes back
             if (maxBorrowed > 0) {
-                outstanding.remove(borrowed.byteBuf());
+                outstanding.remove(cell);
             }
         }
-        borrowed.byteBuf().release();
+        if (zeroOnRecycle) {
+            cell.setZero(0, cell.capacity());
+        }
+        cell.release();
     }
 
     /**

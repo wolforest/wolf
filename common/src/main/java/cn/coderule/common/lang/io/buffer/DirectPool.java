@@ -20,27 +20,39 @@ import java.util.Map;
  */
 public final class DirectPool implements BufferPool {
 
+    /** a block of zeros, for the recycle to hand out in chunks instead of byte by byte */
+    private static final byte[] ZEROS = new byte[4096];
+
     /** the free cells, as a stack so that the most recently returned cell is handed out first */
     private final ArrayDeque<ByteBuffer> free;
     /** the buffers that are out, mapped to their cell, compared by identity so that a cell is never counted twice */
     private final Map<Buffer, ByteBuffer> outstanding = new IdentityHashMap<>();
     /** whether acquire grows over storage of its own when no cell is free, instead of failing */
     private final boolean grow;
+    /** whether recycle writes 0 over the cell, so that the residue never reaches the next borrower */
+    private final boolean zeroOnRecycle;
     private final int cellSize;
     private boolean closed;
 
-    /** the same as {@code DirectPool(cells, cellSize, true)} */
+    /** the same as {@code DirectPool(cells, cellSize, true, false)} */
     public DirectPool(int cells, int cellSize) {
-        this(cells, cellSize, true);
+        this(cells, cellSize, true, false);
+    }
+
+    /** the same as {@code DirectPool(cells, cellSize, grow, false)} */
+    public DirectPool(int cells, int cellSize, boolean grow) {
+        this(cells, cellSize, grow, false);
     }
 
     /**
-     * @param cells    how many cells the pool has
-     * @param cellSize the size of every cell, in bytes
-     * @param grow     what acquire does when no cell is free: true hands out a buffer over
-     *                 storage of its own, whose close releases it; false throws
+     * @param cells         how many cells the pool has
+     * @param cellSize      the size of every cell, in bytes
+     * @param grow          what acquire does when no cell is free: true hands out a buffer over
+     *                      storage of its own, whose close releases it; false throws
+     * @param zeroOnRecycle true writes 0 over a cell when it comes back, so that the residue of
+     *                      the work with it never reaches the next borrower
      */
-    public DirectPool(int cells, int cellSize, boolean grow) {
+    public DirectPool(int cells, int cellSize, boolean grow, boolean zeroOnRecycle) {
         if (cells <= 0) {
             throw new IllegalArgumentException("cells must be positive: " + cells);
         }
@@ -49,6 +61,7 @@ public final class DirectPool implements BufferPool {
         }
         this.cellSize = cellSize;
         this.grow = grow;
+        this.zeroOnRecycle = zeroOnRecycle;
         this.free = new ArrayDeque<>(cells);
         for (int i = 0; i < cells; i++) {
             free.push(ByteBuffer.allocateDirect(cellSize));
@@ -101,6 +114,16 @@ public final class DirectPool implements BufferPool {
             ByteBuffer cell = outstanding.remove(buffer);
             if (cell == null) {
                 throw new IllegalArgumentException("the buffer was returned already");
+            }
+            if (zeroOnRecycle) {
+                int index = 0;
+                int remaining = cellSize;
+                while (remaining > 0) {
+                    int chunk = Math.min(remaining, ZEROS.length);
+                    cell.put(index, ZEROS, 0, chunk);
+                    index += chunk;
+                    remaining -= chunk;
+                }
             }
             free.push(cell);
         }

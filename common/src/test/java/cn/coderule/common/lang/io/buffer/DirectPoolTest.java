@@ -196,6 +196,19 @@ public class DirectPoolTest {
     }
 
     @Test
+    public void test_zero_on_recycle_cleans_the_cell() {
+        DirectPool pool = new DirectPool(1, 8, true, true);
+        Buffer first = pool.acquire();
+        first.put(bytes(0, 8));
+        first.close();
+
+        Buffer second = pool.acquire();
+        assertArrayEquals(new byte[8], second.toArray(), "the cell should come back zeroed");
+        second.close();
+        pool.close();
+    }
+
+    @Test
     public void test_the_pool_rejects_a_broken_configuration() {
         assertThrows(IllegalArgumentException.class, () -> new DirectPool(0, 8), "no cells");
         assertThrows(IllegalArgumentException.class, () -> new DirectPool(1, 0), "no size");

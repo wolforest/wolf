@@ -1,5 +1,9 @@
 package cn.coderule.common.lang.io.buffer;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.CompositeByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.util.IllegalReferenceCountException;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.BufferOverflowException;
@@ -20,9 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class BufferTest {
 
-    /** a buffer of the type that owns its storage, SEGMENT included: the JDK gate is not for tests */
+    /** a buffer of the type that owns its storage, SEGMENT and BYTEBUF included */
     private static Buffer owned(BufferType type, int capacity) {
-        return new Buffer(type, Buffer.newStorage(type, capacity), 0, capacity, false, true);
+        return Buffer.allocate(type, capacity);
     }
 
     /** the bytes from, from included to to excluded */
@@ -95,7 +99,7 @@ public class BufferTest {
         for (BufferType type : BufferType.values()) {
             IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> Buffer.of(type, -1)
+                () -> Buffer.allocate(type, -1)
             );
 
             assertEquals("negative capacity: -1", exception.getMessage(), type + ": message");
@@ -106,7 +110,7 @@ public class BufferTest {
     public void test_create_rejects_a_null_type() {
         NullPointerException exception = assertThrows(
             NullPointerException.class,
-            () -> Buffer.of(null, 8)
+            () -> Buffer.allocate(null, 8)
         );
 
         assertEquals("type", exception.getMessage(), "the null type should be named");
@@ -115,13 +119,13 @@ public class BufferTest {
     @Test
     public void test_segment_is_offered_only_where_the_foreign_api_is_final() {
         if (BufferType.SEGMENT.isSupported()) {
-            assertEquals(BufferType.SEGMENT, Buffer.of(BufferType.SEGMENT, 8).type(), "SEGMENT should be offered where it is supported");
+            assertEquals(BufferType.SEGMENT, Buffer.allocate(BufferType.SEGMENT, 8).type(), "SEGMENT should be offered where it is supported");
             return;
         }
 
         UnsupportedOperationException exception = assertThrows(
             UnsupportedOperationException.class,
-            () -> Buffer.of(BufferType.SEGMENT, 8)
+            () -> Buffer.allocate(BufferType.SEGMENT, 8)
         );
 
         assertEquals("type SEGMENT is not supported on JDK " + Runtime.version().feature(), exception.getMessage(), "the JDK should be named");
@@ -1029,6 +1033,129 @@ public class BufferTest {
 
         assertThrows(IllegalStateException.class, () -> byteBuffer.get(0), "a ByteBuffer view of a closed segment should fail");
         assertThrows(IllegalStateException.class, () -> segment.get(ValueLayout.JAVA_BYTE, 0), "a segment view of a closed segment should fail");
+    }
+
+    // ------------------------------------------------------------------------
+    // netty ByteBuf
+    // ------------------------------------------------------------------------
+
+    @Test
+    public void test_wrap_of_a_byte_buf_shares_the_content() {
+        ByteBuf byteBuf = Unpooled.buffer(8);
+        Buffer buffer = Buffer.wrap(byteBuf);
+
+        assertEquals(BufferType.BYTEBUF, buffer.type(), "type");
+        assertEquals(8, buffer.capacity(), "capacity should be the capacity of the ByteBuf");
+        assertFalse(buffer.isDirect(), "Unpooled.buffer is on the heap");
+        assertFalse(buffer.isReadOnly(), "isReadOnly");
+        assertContent(new byte[8], buffer, "a fresh ByteBuf should be zeroed");
+        assertEquals(byteBuf, ((ByteBufBuffer) buffer).byteBuf(), "the buffer should be readable through byteBuf()");
+
+        buffer.put(bytes(0, 8)).flip();
+        for (int i = 0; i < 8; i++) {
+            assertEquals((byte) i, byteBuf.getByte(i), "a write through the buffer should reach the ByteBuf");
+        }
+
+        byteBuf.setByte(3, (byte) -1);
+        assertEquals((byte) -1, buffer.get(3), "a write to the ByteBuf should reach the buffer");
+    }
+
+    @Test
+    public void test_close_of_a_wrapped_byte_buf_touches_nothing() {
+        ByteBuf byteBuf = Unpooled.buffer(8);
+        byteBuf.setByte(2, (byte) 7);
+        Buffer buffer = Buffer.wrap(byteBuf);
+        Buffer slice = buffer.slice(2, 4);
+
+        buffer.close();
+
+        assertThrows(IllegalStateException.class, buffer::get, "the closed buffer should be unusable");
+        assertEquals(1, byteBuf.refCnt(), "the reference count should not be touched");
+        assertArrayEquals(new byte[] {7, 0, 0, 0}, slice.toArray(), "a view should still work");
+        assertEquals(7, byteBuf.getByte(2), "the ByteBuf should still work");
+
+        ByteBuf again = Unpooled.buffer(8);
+        again.setByte(5, (byte) 9);
+        Buffer.wrap(again).close();
+        Buffer view = Buffer.wrap(again);
+
+        assertEquals(9, view.get(5), "wrapping the ByteBuf again should see the same bytes");
+        assertEquals(1, again.refCnt(), "the reference count should not be touched");
+    }
+
+    @Test
+    public void test_allocated_byte_buf_is_released_on_close() {
+        Buffer buffer = Buffer.allocate(BufferType.BYTEBUF, 8);
+        ByteBuf byteBuf = ((ByteBufBuffer) buffer).byteBuf();
+
+        assertEquals(1, byteBuf.refCnt(), "allocate should hold one reference");
+        assertTrue(byteBuf.isDirect(), "allocate(BYTEBUF) should be direct: the heap case is ARRAY");
+        assertContent(new byte[8], buffer, "a fresh ByteBuf should be zeroed");
+
+        buffer.put(bytes(0, 8));
+        buffer.close();
+
+        assertEquals(0, byteBuf.refCnt(), "close should release the reference");
+        assertThrows(IllegalStateException.class, buffer::get, "the closed buffer should be unusable");
+        assertThrows(IllegalReferenceCountException.class, () -> byteBuf.getByte(0), "a released ByteBuf should be unusable");
+
+        buffer.close();
+        assertEquals(0, byteBuf.refCnt(), "close should stay idempotent");
+    }
+
+    @Test
+    public void test_views_of_a_byte_buf_share_the_storage() {
+        Buffer buffer = Buffer.allocate(BufferType.BYTEBUF, 16);
+        buffer.put(bytes(0, 16));
+        ByteBuf byteBuf = ((ByteBufBuffer) buffer).byteBuf();
+
+        Buffer slice = buffer.slice(4, 6);
+        assertEquals(BufferType.BYTEBUF, slice.type(), "slice should stay a ByteBufBuffer");
+        assertArrayEquals(bytes(4, 10), slice.toArray(), "slice content");
+        slice.put(0, (byte) -1);
+
+        assertEquals((byte) -1, buffer.get(4), "a write through the slice should reach the buffer");
+        assertEquals((byte) -1, byteBuf.getByte(4), "a write through the slice should reach the ByteBuf");
+
+        Buffer readOnly = buffer.asReadOnly();
+        assertTrue(readOnly.asByteBuffer().isReadOnly(), "the ByteBuffer view of a read-only buffer should be read-only");
+        assertTrue(readOnly.asSegment().isReadOnly(), "the segment of a read-only buffer should be read-only");
+
+        Buffer copy = buffer.flip().copy();
+        assertEquals(BufferType.BYTEBUF, copy.type(), "copy should stay a ByteBufBuffer");
+        assertNotSame(((ByteBufBuffer) copy).byteBuf(), byteBuf, "copy should hold a ByteBuf of its own");
+    }
+
+    @Test
+    public void test_a_composite_byte_buf_works_natively() {
+        CompositeByteBuf composite = Unpooled.compositeBuffer();
+        composite.addComponent(true, Unpooled.wrappedBuffer(bytes(0, 4)));
+        composite.addComponent(true, Unpooled.wrappedBuffer(bytes(4, 8)));
+
+        Buffer buffer = Buffer.wrap(composite);
+
+        assertEquals(8, buffer.capacity(), "capacity should be the capacity of the composite");
+        buffer.put(0, bytes(0, 8), 1, 4);
+        buffer.put(4, bytes(0, 8), 1, 4);
+
+        byte[] written = new byte[] {1, 2, 3, 4, 1, 2, 3, 4};
+        assertArrayEquals(written, contentOf(composite), "a write through the buffer should reach the composite");
+        assertArrayEquals(written, buffer.toArray(), "the content should read back across the components");
+        assertArrayEquals(new byte[] {1, 2, 3, 4}, buffer.slice(4, 4).toArray(), "a slice across the components");
+
+        UnsupportedOperationException exception = assertThrows(
+            UnsupportedOperationException.class,
+            buffer::asByteBuffer
+        );
+
+        assertTrue(exception.getMessage().contains("composite"), "only the single-ByteBuffer views are refused");
+    }
+
+    /** the whole readable content of the composite */
+    private static byte[] contentOf(CompositeByteBuf composite) {
+        byte[] content = new byte[composite.readableBytes()];
+        composite.getBytes(0, content, 0, content.length);
+        return content;
     }
 
     // ------------------------------------------------------------------------

@@ -1,16 +1,13 @@
 package cn.coderule.common.lang.io.buffer;
 
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.io.Closeable;
 import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ReadOnlyBufferException;
-import java.util.Objects;
 
 /**
- * A byte buffer with an interface modelled on {@link ByteBuffer}, over heap or off-heap storage.
+ * A byte buffer with an interface modeled on {@link ByteBuffer}, over heap or off-heap storage.
  *
  * <p>Taken from ByteBuffer: position and limit with the relative accessors, the absolute
  * accessors, the bulk copies, the {@link #slice(int, int)} and {@link #asReadOnly()} views, the
@@ -22,15 +19,16 @@ import java.util.Objects;
  * be read from several threads, each one through its own instance, as long as nobody writes to it.
  * The relative accessors, and the methods that move the position or the limit, are not thread safe.
  *
- * <p>The instances are created by the static factories, one for every kind of storage:
+ * <p>The instances are created by the static factories of {@link Buffers}, one for every kind of
+ * storage:
  * <ul>
- *   <li>{@link #allocate(int)} on the heap, as a {@link HeapByteBuffer};</li>
- *   <li>{@link #allocateDirect(int)} off the heap: a {@link SegmentBuffer} where the runtime has
- *       the final foreign memory API, else a {@link DirectByteBuffer};</li>
- *   <li>{@link #allocate(BufferType, int)} for a type of the caller's choice;</li>
- *   <li>{@link #wrap(byte[])} and {@link #wrap(byte[], int, int)} around a byte array,
- *       {@link #wrap(ByteBuffer)} around what remains in a ByteBuffer, {@link #wrap(ByteBuf)}
- *       around what a Netty ByteBuf holds.</li>
+ *   <li>{@link Buffers#allocate(int)} on the heap, as a {@link HeapByteBuffer};</li>
+ *   <li>{@link Buffers#allocateDirect(int)} off the heap: a {@link SegmentBuffer} where the
+ *       runtime has the final foreign memory API, else a {@link DirectByteBuffer};</li>
+ *   <li>{@link Buffers#allocate(BufferType, int)} for a type of the caller's choice;</li>
+ *   <li>{@link Buffers#wrap(byte[])} and {@link Buffers#wrap(byte[], int, int)} around a byte
+ *       array, {@link Buffers#wrap(ByteBuffer)} around what remains in a ByteBuffer,
+ *       {@link Buffers#wrap(io.netty.buffer.ByteBuf)} around what a Netty ByteBuf holds.</li>
  * </ul>
  *
  * <p>Where it differs from ByteBuffer:
@@ -45,97 +43,10 @@ import java.util.Objects;
  *       {@link HeapByteBuffer}, even when a ByteBuf of another type happens to have an array.</li>
  * </ul>
  *
- * <p>Every implementation is self contained: it carries its storage, reaches it in the way that
+ * <p>Every implementation is self-contained: it carries its storage, reaches it in the way that
  * suits it and shares nothing with the others.
  */
 public interface Buffer extends Closeable {
-
-    // ------------------------------------------------------------------------
-    // create
-    // ------------------------------------------------------------------------
-
-    /** creates zeroed heap storage of the size, and owns it */
-    static Buffer allocate(int capacity) {
-        int size = checkCapacity(capacity);
-        return new HeapByteBuffer(new byte[size], 0, size, false, true);
-    }
-
-    /**
-     * Creates zeroed storage of the type, and owns it.
-     *
-     * @throws UnsupportedOperationException if the type is not supported on this JDK
-     */
-    static Buffer allocate(BufferType type, int capacity) {
-        Objects.requireNonNull(type, "type");
-        if (!type.isSupported()) {
-            throw new UnsupportedOperationException(
-                "type " + type + " is not supported on JDK " + Runtime.version().feature());
-        }
-        int size = checkCapacity(capacity);
-        return switch (type) {
-            case ARRAY -> new HeapByteBuffer(new byte[size], 0, size, false, true);
-            case BUFFER -> new DirectByteBuffer(ByteBuffer.allocateDirect(size), 0, size, false, true);
-            case SEGMENT -> SegmentBuffer.allocate(size);
-            case BYTEBUF -> new ByteBufBuffer(Unpooled.directBuffer(size), 0, size, false, true);
-        };
-    }
-
-    /**
-     * Creates zeroed off-heap storage, and owns it: a native segment where the runtime has the
-     * final foreign memory API, else a direct ByteBuffer.
-     */
-    static Buffer allocateDirect(int capacity) {
-        return BufferType.SEGMENT.isSupported()
-            ? allocate(BufferType.SEGMENT, capacity)
-            : allocate(BufferType.BUFFER, capacity);
-    }
-
-    /** the whole array. The buffer does not own the array: closing it frees nothing */
-    static Buffer wrap(byte[] array) {
-        return wrap(array, 0, array.length);
-    }
-
-    /**
-     * length bytes of the array from offset. The buffer does not own the array: closing it frees
-     * nothing.
-     */
-    static Buffer wrap(byte[] array, int offset, int length) {
-        Objects.requireNonNull(array, "array");
-        Objects.checkFromIndexSize(offset, length, array.length);
-        return new HeapByteBuffer(array, offset, length, false, false);
-    }
-
-    /**
-     * What remains in the buffer, from its position to its limit; both are left as they are.
-     * The buffer does not own the storage: closing it frees nothing, also for a direct buffer.
-     */
-    static Buffer wrap(ByteBuffer buffer) {
-        Objects.requireNonNull(buffer, "buffer");
-        boolean readOnly = buffer.isReadOnly();
-        int length = buffer.remaining();
-        if (buffer.hasArray()) {
-            int offset = buffer.arrayOffset() + buffer.position();
-            return new HeapByteBuffer(buffer.array(), offset, length, false, false);
-        }
-        return new DirectByteBuffer(buffer, 0, length, readOnly, false);
-    }
-
-    /**
-     * What the ByteBuf holds, over its whole capacity. The buffer does not own the ByteBuf:
-     * closing it frees nothing, not even its reference count. A composite ByteBuf is refused.
-     */
-    static Buffer wrap(ByteBuf byteBuf) {
-        Objects.requireNonNull(byteBuf, "byteBuf");
-        return new ByteBufBuffer(byteBuf, 0, byteBuf.capacity(), false, false);
-    }
-
-    /** checks the capacity of a factory call */
-    private static int checkCapacity(int capacity) {
-        if (capacity < 0) {
-            throw new IllegalArgumentException("negative capacity: " + capacity);
-        }
-        return capacity;
-    }
 
     // ------------------------------------------------------------------------
     // properties
@@ -418,7 +329,7 @@ public interface Buffer extends Closeable {
 
     ByteOrder order();
 
-    /** the byte order of multi-byte values, in this buffer only */
+    /** the byte order of multibyte values, in this buffer only */
     Buffer order(ByteOrder order);
 
     // ------------------------------------------------------------------------

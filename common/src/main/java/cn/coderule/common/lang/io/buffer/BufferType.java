@@ -18,7 +18,7 @@ public enum BufferType {
 
     /**
      * @return false only for {@link #SEGMENT} on a JDK where the foreign memory API is still a
-     *         preview, so that {@link Buffer#allocate(BufferType, int)} does not offer it there
+     *         preview, so that {@link Buffers#allocate(BufferType, int)} does not offer it there
      */
     public boolean isSupported() {
         return this != SEGMENT || Runtime.version().feature() >= FINAL_FOREIGN_API;

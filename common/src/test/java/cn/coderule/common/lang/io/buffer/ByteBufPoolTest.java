@@ -100,7 +100,7 @@ public class ByteBufPoolTest {
     public void test_recycle_only_takes_its_own_buffers_and_only_once() {
         ByteBufPool pool = new ByteBufPool(100);
         Buffer mine = pool.acquire();
-        Buffer foreign = Buffer.allocate(8);
+        Buffer foreign = Buffers.allocate(8);
         ByteBufPool other = new ByteBufPool(100);
         Buffer theirs = other.acquire();
 

@@ -139,7 +139,7 @@ public class DirectPoolTest {
     public void test_recycle_only_takes_its_own_buffers_and_only_once() {
         DirectPool pool = new DirectPool(1, 8);
         Buffer mine = pool.acquire();
-        Buffer foreign = Buffer.allocate(8);
+        Buffer foreign = Buffers.allocate(8);
         DirectPool other = new DirectPool(1, 8);
         Buffer theirs = other.acquire();
 

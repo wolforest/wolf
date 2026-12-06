@@ -26,7 +26,7 @@ public class BufferTest {
 
     /** a buffer of the type that owns its storage, SEGMENT and BYTEBUF included */
     private static Buffer owned(BufferType type, int capacity) {
-        return Buffer.allocate(type, capacity);
+        return Buffers.allocate(type, capacity);
     }
 
     /** the bytes from, from included to to excluded */
@@ -56,7 +56,7 @@ public class BufferTest {
 
     @Test
     public void test_allocate_creates_zeroed_heap_storage() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
 
         assertEquals(BufferType.ARRAY, buffer.type(), "allocate should use the heap");
         assertEquals(8, buffer.capacity(), "allocate should honor the capacity");
@@ -71,7 +71,7 @@ public class BufferTest {
 
     @Test
     public void test_allocate_direct_follows_the_jdk() {
-        Buffer buffer = Buffer.allocateDirect(8);
+        Buffer buffer = Buffers.allocateDirect(8);
 
         BufferType expected = BufferType.SEGMENT.isSupported() ? BufferType.SEGMENT : BufferType.BUFFER;
         assertEquals(expected, buffer.type(), "allocateDirect should use a segment where the runtime has it, else a direct ByteBuffer");
@@ -99,7 +99,7 @@ public class BufferTest {
         for (BufferType type : BufferType.values()) {
             IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> Buffer.allocate(type, -1)
+                () -> Buffers.allocate(type, -1)
             );
 
             assertEquals("negative capacity: -1", exception.getMessage(), type + ": message");
@@ -110,7 +110,7 @@ public class BufferTest {
     public void test_create_rejects_a_null_type() {
         NullPointerException exception = assertThrows(
             NullPointerException.class,
-            () -> Buffer.allocate(null, 8)
+            () -> Buffers.allocate(null, 8)
         );
 
         assertEquals("type", exception.getMessage(), "the null type should be named");
@@ -119,13 +119,13 @@ public class BufferTest {
     @Test
     public void test_segment_is_offered_only_where_the_foreign_api_is_final() {
         if (BufferType.SEGMENT.isSupported()) {
-            assertEquals(BufferType.SEGMENT, Buffer.allocate(BufferType.SEGMENT, 8).type(), "SEGMENT should be offered where it is supported");
+            assertEquals(BufferType.SEGMENT, Buffers.allocate(BufferType.SEGMENT, 8).type(), "SEGMENT should be offered where it is supported");
             return;
         }
 
         UnsupportedOperationException exception = assertThrows(
             UnsupportedOperationException.class,
-            () -> Buffer.allocate(BufferType.SEGMENT, 8)
+            () -> Buffers.allocate(BufferType.SEGMENT, 8)
         );
 
         assertEquals("type SEGMENT is not supported on JDK " + Runtime.version().feature(), exception.getMessage(), "the JDK should be named");
@@ -161,7 +161,7 @@ public class BufferTest {
 
     @Test
     public void test_absolute_accessors_reject_an_index_out_of_range() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
 
         assertThrows(IndexOutOfBoundsException.class, () -> buffer.get(-1), "a negative index should be refused");
         assertThrows(IndexOutOfBoundsException.class, () -> buffer.get(8), "the capacity should be the bound");
@@ -206,7 +206,7 @@ public class BufferTest {
 
     @Test
     public void test_relative_accessors_fail_on_underflow_and_overflow() {
-        Buffer buffer = Buffer.allocate(3);
+        Buffer buffer = Buffers.allocate(3);
 
         assertThrows(BufferOverflowException.class, () -> buffer.putInt(1), "a value should fit between position and limit");
         assertEquals(0, buffer.position(), "a refused write should not move the position");
@@ -227,7 +227,7 @@ public class BufferTest {
 
     @Test
     public void test_relative_accessors_follow_the_limit_and_absolute_ones_the_capacity() {
-        Buffer buffer = Buffer.allocate(16).limit(3);
+        Buffer buffer = Buffers.allocate(16).limit(3);
 
         buffer.put((byte) 1).put((byte) 2).put((byte) 3);
 
@@ -268,7 +268,7 @@ public class BufferTest {
 
     @Test
     public void test_bulk_accessors_reject_a_range_beyond_the_array() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
         byte[] small = new byte[3];
 
         assertThrows(IndexOutOfBoundsException.class, () -> buffer.put(small, 1, 3), "the source range should be within the array");
@@ -311,7 +311,7 @@ public class BufferTest {
 
     @Test
     public void test_put_from_a_byte_buffer_fails_on_overflow() {
-        Buffer buffer = Buffer.allocate(3);
+        Buffer buffer = Buffers.allocate(3);
         ByteBuffer source = ByteBuffer.allocate(4);
 
         assertThrows(BufferOverflowException.class, () -> buffer.put(source), "the bytes should fit between position and limit");
@@ -351,7 +351,7 @@ public class BufferTest {
 
     @Test
     public void test_get_into_a_byte_buffer_fails_on_underflow_and_a_read_only_target() {
-        Buffer buffer = Buffer.allocate(3).put(bytes(0, 3)).flip();
+        Buffer buffer = Buffers.allocate(3).put(bytes(0, 3)).flip();
         ByteBuffer tooSmall = ByteBuffer.allocate(4);
 
         assertThrows(BufferUnderflowException.class, () -> buffer.get(tooSmall), "the bytes should fit in the target");
@@ -392,7 +392,7 @@ public class BufferTest {
 
     @Test
     public void test_put_into_itself_is_refused() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
 
         IllegalArgumentException exception = assertThrows(
             IllegalArgumentException.class,
@@ -405,8 +405,8 @@ public class BufferTest {
 
     @Test
     public void test_put_into_a_full_buffer_leaves_both_positions_alone() {
-        Buffer source = Buffer.allocate(8).put(bytes(0, 8)).flip();
-        Buffer target = Buffer.allocate(4);
+        Buffer source = Buffers.allocate(8).put(bytes(0, 8)).flip();
+        Buffer target = Buffers.allocate(4);
 
         assertThrows(BufferOverflowException.class, () -> target.put(source), "the bytes should fit between position and limit");
         assertEquals(0, source.position(), "the position of the source should not move");
@@ -436,7 +436,7 @@ public class BufferTest {
 
     @Test
     public void test_position_and_limit_are_validated() {
-        Buffer buffer = Buffer.allocate(4);
+        Buffer buffer = Buffers.allocate(4);
 
         assertThrows(IllegalArgumentException.class, () -> buffer.position(-1), "a negative position should be refused");
         assertThrows(IllegalArgumentException.class, () -> buffer.position(5), "a position beyond the limit should be refused");
@@ -454,7 +454,7 @@ public class BufferTest {
 
     @Test
     public void test_clear_flip_and_rewind() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
 
         buffer.put(bytes(0, 3));
         buffer.flip();
@@ -494,8 +494,8 @@ public class BufferTest {
 
     @Test
     public void test_compact_moves_nothing_when_nothing_is_in_the_way() {
-        Buffer atTheStart = Buffer.allocate(8).put(bytes(0, 8)).flip();
-        Buffer atTheEnd = Buffer.allocate(8).put(bytes(0, 8));
+        Buffer atTheStart = Buffers.allocate(8).put(bytes(0, 8)).flip();
+        Buffer atTheEnd = Buffers.allocate(8).put(bytes(0, 8));
 
         atTheStart.compact();
 
@@ -531,7 +531,7 @@ public class BufferTest {
 
     @Test
     public void test_order_switches_the_multi_byte_values() {
-        Buffer little = Buffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN);
+        Buffer little = Buffers.allocate(8).order(ByteOrder.LITTLE_ENDIAN);
 
         little.putInt(0, 0x01020304);
 
@@ -558,7 +558,7 @@ public class BufferTest {
 
     @Test
     public void test_views_keep_the_order_of_the_buffer() {
-        Buffer buffer = Buffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN);
+        Buffer buffer = Buffers.allocate(16).order(ByteOrder.LITTLE_ENDIAN);
 
         assertEquals(ByteOrder.LITTLE_ENDIAN, buffer.slice(4, 4).order(), "slice should keep the order");
         assertEquals(ByteOrder.LITTLE_ENDIAN, buffer.duplicate().order(), "duplicate should keep the order");
@@ -575,7 +575,7 @@ public class BufferTest {
 
     @Test
     public void test_order_rejects_null() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
 
         NullPointerException exception = assertThrows(
             NullPointerException.class,
@@ -616,7 +616,7 @@ public class BufferTest {
 
     @Test
     public void test_slice_rejects_a_range_out_of_the_buffer() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
 
         assertThrows(IndexOutOfBoundsException.class, () -> buffer.slice(-1, 2), "a negative index should be refused");
         assertThrows(IndexOutOfBoundsException.class, () -> buffer.slice(7, 2), "the range should end within the buffer");
@@ -689,7 +689,7 @@ public class BufferTest {
 
     @Test
     public void test_views_of_a_read_only_buffer_are_read_only() {
-        Buffer buffer = Buffer.allocate(16).asReadOnly();
+        Buffer buffer = Buffers.allocate(16).asReadOnly();
 
         assertTrue(buffer.slice(0, 4).isReadOnly(), "slice should be read-only");
         assertTrue(buffer.duplicate().isReadOnly(), "duplicate should be read-only");
@@ -699,8 +699,8 @@ public class BufferTest {
 
     @Test
     public void test_read_only_buffer_can_be_copied_from_and_out() {
-        Buffer source = Buffer.allocate(8).put(bytes(0, 8)).flip().asReadOnly();
-        Buffer target = Buffer.allocate(8);
+        Buffer source = Buffers.allocate(8).put(bytes(0, 8)).flip().asReadOnly();
+        Buffer target = Buffers.allocate(8);
 
         target.put(source);
 
@@ -806,7 +806,7 @@ public class BufferTest {
 
     @Test
     public void test_to_array_returns_what_remains() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
 
         buffer.put(bytes(2, 6)).flip();
         buffer.position(1);
@@ -822,7 +822,7 @@ public class BufferTest {
     @Test
     public void test_array_is_the_whole_backing_array() {
         byte[] array = bytes(0, 10);
-        Buffer buffer = Buffer.wrap(array, 3, 4);
+        Buffer buffer = Buffers.wrap(array, 3, 4);
 
         assertSame(array, buffer.array(), "array should be the array that was wrapped");
         assertEquals(3, buffer.arrayOffset(), "arrayOffset should be where the content starts");
@@ -849,7 +849,7 @@ public class BufferTest {
 
     @Test
     public void test_array_is_refused_on_a_read_only_buffer() {
-        Buffer buffer = Buffer.wrap(bytes(0, 4)).asReadOnly();
+        Buffer buffer = Buffers.wrap(bytes(0, 4)).asReadOnly();
 
         assertThrows(ReadOnlyBufferException.class, buffer::array, "array");
         assertThrows(ReadOnlyBufferException.class, buffer::arrayOffset, "arrayOffset");
@@ -863,7 +863,7 @@ public class BufferTest {
     public void test_wrap_shares_the_array() {
         byte[] array = new byte[8];
 
-        Buffer buffer = Buffer.wrap(array);
+        Buffer buffer = Buffers.wrap(array);
 
         assertEquals(BufferType.ARRAY, buffer.type(), "type");
         assertEquals(8, buffer.capacity(), "capacity");
@@ -878,10 +878,10 @@ public class BufferTest {
 
     @Test
     public void test_wrap_rejects_null_and_a_range_beyond_the_array() {
-        assertThrows(IndexOutOfBoundsException.class, () -> Buffer.wrap(new byte[3], 1, 3), "the range should end within the array");
-        assertThrows(IndexOutOfBoundsException.class, () -> Buffer.wrap(new byte[3], -1, 1), "a negative offset should be refused");
-        assertThrows(NullPointerException.class, () -> Buffer.wrap((byte[]) null), "a null array should be refused");
-        assertThrows(NullPointerException.class, () -> Buffer.wrap((ByteBuffer) null), "a null ByteBuffer should be refused");
+        assertThrows(IndexOutOfBoundsException.class, () -> Buffers.wrap(new byte[3], 1, 3), "the range should end within the array");
+        assertThrows(IndexOutOfBoundsException.class, () -> Buffers.wrap(new byte[3], -1, 1), "a negative offset should be refused");
+        assertThrows(NullPointerException.class, () -> Buffers.wrap((byte[]) null), "a null array should be refused");
+        assertThrows(NullPointerException.class, () -> Buffers.wrap((ByteBuffer) null), "a null ByteBuffer should be refused");
     }
 
     @Test
@@ -889,7 +889,7 @@ public class BufferTest {
         ByteBuffer heap = ByteBuffer.wrap(bytes(0, 8));
         heap.position(2).limit(6);
 
-        Buffer buffer = Buffer.wrap(heap);
+        Buffer buffer = Buffers.wrap(heap);
 
         assertEquals(BufferType.ARRAY, buffer.type(), "type");
         assertFalse(buffer.isDirect(), "isDirect");
@@ -909,7 +909,7 @@ public class BufferTest {
         direct.put(bytes(0, 8));
         direct.position(1).limit(7);
 
-        Buffer buffer = Buffer.wrap(direct);
+        Buffer buffer = Buffers.wrap(direct);
 
         assertEquals(BufferType.BUFFER, buffer.type(), "type");
         assertTrue(buffer.isDirect(), "isDirect");
@@ -925,14 +925,14 @@ public class BufferTest {
 
     @Test
     public void test_wrap_of_a_read_only_byte_buffer() {
-        Buffer heap = Buffer.wrap(ByteBuffer.wrap(bytes(0, 4)).asReadOnlyBuffer());
+        Buffer heap = Buffers.wrap(ByteBuffer.wrap(bytes(0, 4)).asReadOnlyBuffer());
 
         assertTrue(heap.isReadOnly(), "a read-only ByteBuffer should give a read-only buffer");
         assertFalse(heap.isDirect(), "a heap ByteBuffer without an accessible array is still on the heap");
         assertArrayEquals(bytes(0, 4), heap.toArray(), "content");
         assertThrows(UnsupportedOperationException.class, heap::array, "there is no array to get at");
 
-        Buffer direct = Buffer.wrap(ByteBuffer.allocateDirect(4).put(bytes(0, 4)).flip().asReadOnlyBuffer());
+        Buffer direct = Buffers.wrap(ByteBuffer.allocateDirect(4).put(bytes(0, 4)).flip().asReadOnlyBuffer());
 
         assertEquals(BufferType.BUFFER, direct.type(), "type");
         assertTrue(direct.isReadOnly(), "a read-only ByteBuffer should give a read-only buffer");
@@ -972,8 +972,8 @@ public class BufferTest {
                 assertThrows(IllegalStateException.class, closed::copy, name + ": copy");
                 assertThrows(IllegalStateException.class, closed::toArray, name + ": toArray");
                 assertThrows(IllegalStateException.class, () -> closed.order(ByteOrder.BIG_ENDIAN), name + ": order");
-                assertThrows(IllegalStateException.class, () -> Buffer.allocate(1).put(0, closed), name + ": put from a closed buffer");
-                assertThrows(IllegalStateException.class, () -> Buffer.allocate(1).put(closed), name + ": relative put from a closed buffer");
+                assertThrows(IllegalStateException.class, () -> Buffers.allocate(1).put(0, closed), name + ": put from a closed buffer");
+                assertThrows(IllegalStateException.class, () -> Buffers.allocate(1).put(closed), name + ": relative put from a closed buffer");
 
                 closed.close();
             }
@@ -1003,7 +1003,7 @@ public class BufferTest {
     @Test
     public void test_close_of_a_wrapped_buffer_frees_nothing() {
         byte[] array = bytes(0, 8);
-        Buffer buffer = Buffer.wrap(array);
+        Buffer buffer = Buffers.wrap(array);
         Buffer slice = buffer.slice(2, 4);
 
         buffer.close();
@@ -1018,9 +1018,9 @@ public class BufferTest {
         ByteBuffer direct = ByteBuffer.allocateDirect(8).put(bytes(0, 8));
         direct.position(0);
 
-        Buffer.wrap(direct).close();
+        Buffers.wrap(direct).close();
 
-        assertArrayEquals(bytes(0, 8), Buffer.wrap(direct).toArray(), "the storage is not owned, so wrapping the ByteBuffer again should see the same bytes");
+        assertArrayEquals(bytes(0, 8), Buffers.wrap(direct).toArray(), "the storage is not owned, so wrapping the ByteBuffer again should see the same bytes");
     }
 
     @Test
@@ -1069,11 +1069,11 @@ public class BufferTest {
 
     @Test
     public void test_zero_is_refused_on_a_read_only_or_closed_buffer() {
-        Buffer readOnly = Buffer.allocate(4).asReadOnly();
+        Buffer readOnly = Buffers.allocate(4).asReadOnly();
 
         assertThrows(ReadOnlyBufferException.class, readOnly::zero, "read-only");
 
-        Buffer closed = Buffer.allocate(4);
+        Buffer closed = Buffers.allocate(4);
         closed.close();
 
         assertThrows(IllegalStateException.class, closed::zero, "closed");
@@ -1086,7 +1086,7 @@ public class BufferTest {
     @Test
     public void test_wrap_of_a_byte_buf_shares_the_content() {
         ByteBuf byteBuf = Unpooled.buffer(8);
-        Buffer buffer = Buffer.wrap(byteBuf);
+        Buffer buffer = Buffers.wrap(byteBuf);
 
         assertEquals(BufferType.BYTEBUF, buffer.type(), "type");
         assertEquals(8, buffer.capacity(), "capacity should be the capacity of the ByteBuf");
@@ -1108,7 +1108,7 @@ public class BufferTest {
     public void test_close_of_a_wrapped_byte_buf_touches_nothing() {
         ByteBuf byteBuf = Unpooled.buffer(8);
         byteBuf.setByte(2, (byte) 7);
-        Buffer buffer = Buffer.wrap(byteBuf);
+        Buffer buffer = Buffers.wrap(byteBuf);
         Buffer slice = buffer.slice(2, 4);
 
         buffer.close();
@@ -1120,8 +1120,8 @@ public class BufferTest {
 
         ByteBuf again = Unpooled.buffer(8);
         again.setByte(5, (byte) 9);
-        Buffer.wrap(again).close();
-        Buffer view = Buffer.wrap(again);
+        Buffers.wrap(again).close();
+        Buffer view = Buffers.wrap(again);
 
         assertEquals(9, view.get(5), "wrapping the ByteBuf again should see the same bytes");
         assertEquals(1, again.refCnt(), "the reference count should not be touched");
@@ -1129,7 +1129,7 @@ public class BufferTest {
 
     @Test
     public void test_allocated_byte_buf_is_released_on_close() {
-        Buffer buffer = Buffer.allocate(BufferType.BYTEBUF, 8);
+        Buffer buffer = Buffers.allocate(BufferType.BYTEBUF, 8);
         ByteBuf byteBuf = ((ByteBufBuffer) buffer).byteBuf();
 
         assertEquals(1, byteBuf.refCnt(), "allocate should hold one reference");
@@ -1149,7 +1149,7 @@ public class BufferTest {
 
     @Test
     public void test_views_of_a_byte_buf_share_the_storage() {
-        Buffer buffer = Buffer.allocate(BufferType.BYTEBUF, 16);
+        Buffer buffer = Buffers.allocate(BufferType.BYTEBUF, 16);
         buffer.put(bytes(0, 16));
         ByteBuf byteBuf = ((ByteBufBuffer) buffer).byteBuf();
 
@@ -1176,7 +1176,7 @@ public class BufferTest {
         composite.addComponent(true, Unpooled.wrappedBuffer(bytes(0, 4)));
         composite.addComponent(true, Unpooled.wrappedBuffer(bytes(4, 8)));
 
-        Buffer buffer = Buffer.wrap(composite);
+        Buffer buffer = Buffers.wrap(composite);
 
         assertEquals(8, buffer.capacity(), "capacity should be the capacity of the composite");
         buffer.put(0, bytes(0, 8), 1, 4);
@@ -1208,7 +1208,7 @@ public class BufferTest {
 
     @Test
     public void test_to_string_describes_the_buffer() {
-        Buffer buffer = Buffer.allocate(8);
+        Buffer buffer = Buffers.allocate(8);
         buffer.position(2).limit(6);
 
         assertEquals("Buffer[type=ARRAY, offset=0, capacity=8, position=2, limit=6]", buffer.toString(), "a plain buffer");
@@ -1225,8 +1225,8 @@ public class BufferTest {
 
     @Test
     public void test_buffers_are_compared_by_identity() {
-        Buffer one = Buffer.allocate(4).put(bytes(0, 4)).flip();
-        Buffer two = Buffer.allocate(4).put(bytes(0, 4)).flip();
+        Buffer one = Buffers.allocate(4).put(bytes(0, 4)).flip();
+        Buffer two = Buffers.allocate(4).put(bytes(0, 4)).flip();
 
         assertNotSame(one, two, "two buffers are two objects");
         assertNotEquals(one, two, "there is no content based equals");

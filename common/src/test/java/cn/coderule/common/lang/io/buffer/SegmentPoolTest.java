@@ -178,7 +178,7 @@ public class SegmentPoolTest {
     public void test_recycle_only_takes_its_own_buffers_and_only_once() {
         SegmentPool pool = new SegmentPool(1, 8);
         Buffer mine = pool.acquire();
-        Buffer foreign = Buffer.allocate(8);
+        Buffer foreign = Buffers.allocate(8);
         BufferPool other = new SegmentPool(1, 8);
         Buffer theirs = other.acquire();
 

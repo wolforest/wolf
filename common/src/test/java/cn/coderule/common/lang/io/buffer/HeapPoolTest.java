@@ -136,7 +136,7 @@ public class HeapPoolTest {
     public void test_recycle_only_takes_its_own_buffers_and_only_once() {
         HeapPool pool = new HeapPool(1, 8);
         Buffer mine = pool.acquire();
-        Buffer foreign = Buffer.allocateDirect(8);
+        Buffer foreign = Buffers.allocateDirect(8);
         HeapPool other = new HeapPool(1, 8);
         Buffer theirs = other.acquire();
 

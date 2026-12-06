@@ -18,6 +18,8 @@ public final class DirectByteBuffer implements Buffer {
     private final ByteBuffer bb;
     /** the buffer that was allocated by this buffer, only the owner releases it */
     private final ByteBuffer allocated;
+    /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
+    final BufferPool pool;
     private final int offset;
     private final int capacity;
     private final boolean readOnly;
@@ -30,9 +32,14 @@ public final class DirectByteBuffer implements Buffer {
 
     /** storage of the caller, foreign or allocated */
     DirectByteBuffer(ByteBuffer buffer, int offset, int capacity, boolean readOnly, boolean owner) {
+        this(buffer, offset, capacity, readOnly, owner, null);
+    }
+
+    DirectByteBuffer(ByteBuffer buffer, int offset, int capacity, boolean readOnly, boolean owner, BufferPool pool) {
         this.bb = owner ? buffer.duplicate() : buffer.slice();
         this.bb.order(ByteOrder.BIG_ENDIAN);
         this.allocated = owner ? buffer : null;
+        this.pool = pool;
         this.offset = offset;
         this.capacity = capacity;
         this.readOnly = readOnly;
@@ -41,16 +48,22 @@ public final class DirectByteBuffer implements Buffer {
         this.limit = capacity;
     }
 
-    private DirectByteBuffer(DirectByteBuffer source, int offset, int capacity, boolean readOnly, DirectByteBuffer root) {
+    private DirectByteBuffer(DirectByteBuffer source, int offset, int capacity, boolean readOnly, DirectByteBuffer root, BufferPool pool) {
         this.bb = source.bb.duplicate();
         this.bb.order(source.order());
         this.allocated = null;
+        this.pool = pool;
         this.offset = offset;
         this.capacity = capacity;
         this.readOnly = readOnly;
         this.owner = false;
         this.root = root;
         this.limit = capacity;
+    }
+
+    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell */
+    static DirectByteBuffer pooled(ByteBuffer cell, BufferPool pool) {
+        return new DirectByteBuffer(cell, 0, cell.capacity(), false, false, pool);
     }
 
     @Override
@@ -519,13 +532,13 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer slice(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        return new DirectByteBuffer(this, offset + index, length, readOnly, rootOrThis());
+        return new DirectByteBuffer(this, offset + index, length, readOnly, rootOrThis(), null);
     }
 
     @Override
     public Buffer duplicate() {
         ensureOpen();
-        DirectByteBuffer duplicate = new DirectByteBuffer(this, offset, capacity, readOnly, rootOrThis());
+        DirectByteBuffer duplicate = new DirectByteBuffer(this, offset, capacity, readOnly, rootOrThis(), null);
         duplicate.position = position;
         duplicate.limit = limit;
         return duplicate;
@@ -537,7 +550,7 @@ public final class DirectByteBuffer implements Buffer {
         if (readOnly) {
             return this;
         }
-        DirectByteBuffer view = new DirectByteBuffer(this, offset, capacity, true, rootOrThis());
+        DirectByteBuffer view = new DirectByteBuffer(this, offset, capacity, true, rootOrThis(), null);
         view.position = position;
         view.limit = limit;
         return view;
@@ -571,7 +584,7 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer copy(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        DirectByteBuffer copy = new DirectByteBuffer(ByteBuffer.allocateDirect(length), 0, length, false, true);
+        DirectByteBuffer copy = new DirectByteBuffer(ByteBuffer.allocateDirect(length), 0, length, false, true, null);
         copy.order(bb.order());
         copy.bb.put(0, bb, offset + index, length);
         return copy;
@@ -641,7 +654,9 @@ public final class DirectByteBuffer implements Buffer {
                 return;
             }
             closed = true;
-            if (owner && allocated != null) {
+            if (pool != null) {
+                pool.recycle(this);
+            } else if (owner && allocated != null) {
                 free();
             }
         }
@@ -667,9 +682,13 @@ public final class DirectByteBuffer implements Buffer {
             + (readOnly ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
-    /** the owner of the storage, for the views to watch */
+    /** the buffer that controls the lifetime of the storage, for the views to watch */
     private DirectByteBuffer rootOrThis() {
-        return owner ? this : root;
+        if (owner || pool != null) {
+            // the owner, or the pooled wrapper whose return the pool is watching
+            return this;
+        }
+        return root;
     }
 
     void ensureOpenForCopies() {

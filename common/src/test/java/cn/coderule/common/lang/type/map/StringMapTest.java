@@ -5,8 +5,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,18 +19,28 @@ public class StringMapTest {
                 "k2", "v2"
         );
 
-        assertEquals(2, map.getMap().size(), "StringMap.of should hold all pairs");
+        assertEquals(2, map.size(), "StringMap.of should hold all pairs");
         assertEquals("v1", map.get("k1"), "StringMap.of should map k1");
         assertEquals("v2", map.get("k2"), "StringMap.of should map k2");
     }
 
     @Test
-    public void test_of_returns_shared_empty_instance() {
+    public void test_of_returns_new_empty_instance() {
         StringMap empty = StringMap.of();
 
-        assertSame(empty, StringMap.of(), "StringMap.of() should reuse the shared empty instance");
-        assertSame(empty, StringMap.of((String[]) null), "StringMap.of(null) should reuse the shared empty instance");
-        assertTrue(empty.getMap().isEmpty(), "empty StringMap should be empty");
+        assertTrue(empty.isEmpty(), "StringMap.of() should be empty");
+        assertEquals(0, empty.size(), "empty StringMap should have no entries");
+    }
+
+    @Test
+    public void test_of_returns_independent_instances() {
+        StringMap first = StringMap.of();
+        StringMap second = StringMap.of((String[]) null);
+
+        first.put("k1", "v1");
+
+        assertTrue(second.isEmpty(), "each of() call should return an independent instance");
+        assertEquals("v1", first.get("k1"));
     }
 
     @Test
@@ -80,24 +90,37 @@ public class StringMapTest {
     }
 
     @Test
-    public void test_constructor_wraps_given_map() {
+    public void test_constructor_copies_given_map() {
         Map<String, String> source = new HashMap<>();
         source.put("k1", "v1");
 
         StringMap map = new StringMap(source);
 
-        assertSame(source, map.getMap(), "constructor should wrap the given map directly");
-        assertEquals("v1", map.get("k1"), "wrapped map content should be visible");
+        assertEquals("v1", map.get("k1"), "constructor should copy the source content");
     }
 
     @Test
-    public void test_empty_instance_is_immutable() {
+    public void test_constructor_result_is_independent_from_source() {
+        Map<String, String> source = new HashMap<>();
+        source.put("k1", "v1");
+
+        StringMap map = new StringMap(source);
+        source.put("k2", "v2");
+        map.put("k3", "v3");
+
+        assertEquals(2, source.size(), "source should only contain its own changes");
+        assertFalse(source.containsKey("k3"), "changes to the StringMap should not affect the source");
+        assertFalse(map.containsKey("k2"), "changes to the source should not affect the StringMap");
+        assertEquals("v1", map.get("k1"));
+        assertEquals("v3", map.get("k3"));
+    }
+
+    @Test
+    public void test_empty_instance_supports_put() {
         StringMap empty = StringMap.of();
 
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> empty.put("k1", "v1"),
-                "EMPTY is backed by Map.of and is read-only"
-        );
+        empty.put("k1", "v1");
+
+        assertEquals("v1", empty.get("k1"), "empty StringMap is a regular HashMap and accepts puts");
     }
 }

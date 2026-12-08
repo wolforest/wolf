@@ -19,8 +19,13 @@ public class ByteUtil {
             return;
         }
 
-
-        PlatformDependent.freeDirectBuffer(buffer);
+        try {
+            PlatformDependent.freeDirectBuffer(buffer);
+        } catch (UnsupportedOperationException e) {
+            // JDK 25 disabled sun.misc.Unsafe memory-access methods,
+            // Netty's CleanerJava25 then rejects buffers not allocated by Netty itself.
+            // fallback: drop the reference and let the GC cleaner unmap it.
+        }
     }
 
     public static long directBufferAddress(ByteBuffer buffer) {

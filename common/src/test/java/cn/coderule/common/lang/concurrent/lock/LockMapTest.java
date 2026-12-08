@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.type.map;
+package cn.coderule.common.lang.concurrent.lock;
 
 import org.junit.jupiter.api.Test;
 

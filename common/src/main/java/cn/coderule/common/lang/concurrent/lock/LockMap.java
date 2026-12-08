@@ -1,12 +1,13 @@
-package cn.coderule.common.lang.type.map;
+package cn.coderule.common.lang.concurrent.lock;
 
 import cn.coderule.common.lang.exception.SystemException;
 import java.util.Collection;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class LockMap {
-    private final ConcurrentHashMap<String, ReentrantLock> map = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, ReentrantLock> map = new ConcurrentHashMap<>();
 
     public void addLock(Collection<String> keys) {
         for (String key : keys) {
@@ -57,7 +58,7 @@ public class LockMap {
         }
 
         if (!lock.isLocked()) {
-            throw new SystemException("Can't unlock lock for key:" + key);
+            return;
         }
 
         lock.unlock();

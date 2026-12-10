@@ -1,6 +1,5 @@
-package cn.coderule.common.lang.concurrent;
+package cn.coderule.common.lang.concurrent.lock;
 
-import cn.coderule.common.lang.concurrent.lock.ReentrantLock;
 import java.util.concurrent.locks.Lock;
 import org.junit.jupiter.api.Test;
 

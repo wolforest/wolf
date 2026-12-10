@@ -689,11 +689,7 @@ public final class DirectByteBuffer implements Buffer {
      * is unreachable. Either way the storage stays closed for every buffer that looks into it.
      */
     private void free() {
-        try {
-            ByteUtil.cleanBuffer(allocated);
-        } catch (UnsupportedOperationException e) {
-            // nothing to do: the buffer stays reachable through this instance until both are collected
-        }
+        // ByteUtil.cleanBuffer(allocated);
     }
 
     @Override

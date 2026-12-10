@@ -6,8 +6,7 @@ import io.netty.buffer.Unpooled;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.Buffer;
 import cn.coderule.common.lang.io.buffer.impl.ByteBufBuffer;
-import java.util.IdentityHashMap;
-import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A pool that borrows its memory from the pool of Netty: a thin wrapper over
@@ -38,8 +37,8 @@ public final class ByteBufPool implements BufferPool {
     private final int maxBorrowed;
     /** whether recycle writes 0 over the buffer, so that the residue never reaches the next borrower */
     private final boolean zeroOnRecycle;
-    /** the tracked buffers that are out, mapped to their cell, compared by identity */
-    private final Map<Buffer, ByteBuf> outstanding = new IdentityHashMap<>();
+    /** how many tracked buffers are out; the cap that acquire checks, updated without a lock */
+    private final AtomicInteger borrowed = new AtomicInteger();
     private boolean closed;
 
     /** unbounded: acquire always succeeds, the pool of Netty grows with the load */
@@ -125,38 +124,42 @@ public final class ByteBufPool implements BufferPool {
      */
     @Override
     public Buffer acquire() {
-        synchronized (this) {
-            if (closed) {
-                throw new IllegalStateException("pool is closed");
-            }
-            if (maxBorrowed > 0 && outstanding.size() >= maxBorrowed) {
-                if (!grow) {
-                    throw new IllegalStateException("pool exhausted: all " + maxBorrowed + " buffers are out");
+        if (maxBorrowed > 0) {
+            int seen = borrowed.get();
+            while (true) {
+                if (seen >= maxBorrowed) {
+                    if (!grow) {
+                        throw new IllegalStateException("pool exhausted: all " + maxBorrowed + " buffers are out");
+                    }
+                    // over the cap: the buffer is not tracked, its close releases the memory itself
+                    return ByteBufBuffer.allocate(cellSize);
                 }
-                // over the cap: the buffer is not tracked, its close releases the memory itself
-                return ByteBufBuffer.allocate(cellSize);
+                if (borrowed.compareAndSet(seen, seen + 1)) {
+                    break;
+                }
+                seen = borrowed.get();
             }
-            ByteBuf cell = allocator.directBuffer(cellSize);
-            Buffer buffer = ByteBufBuffer.pooled(cell, this);
-            outstanding.put(buffer, cell);
-            return buffer;
         }
+        // outside any lock: the allocator of Netty is thread safe on its own
+        ByteBuf cell = allocator.directBuffer(cellSize);
+        return ByteBufBuffer.pooled(cell, this);
     }
 
     @Override
     public void recycle(Buffer buffer) {
-        synchronized (this) {
-            // a pool that has closed has nothing to track any more, the memory still goes back.
-            // a buffer that misses the tracking map is not of this pool, or came back already
-            ByteBuf cell = outstanding.remove(buffer);
-            if (cell == null) {
-                throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
-            }
-            if (zeroOnRecycle) {
-                cell.setZero(0, cell.capacity());
-            }
-            cell.release();
+        if (!(buffer instanceof ByteBufBuffer pooled)) {
+            throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
         }
+        // claims the return once: a foreign buffer, or one that came back already, is refused
+        if (!pooled.takeBack(this)) {
+            throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
+        }
+        ByteBuf cell = pooled.byteBuf();
+        if (zeroOnRecycle) {
+            cell.setZero(0, cell.capacity());
+        }
+        borrowed.decrementAndGet();
+        cell.release();
     }
 
     /**

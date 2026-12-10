@@ -1,0 +1,95 @@
+package cn.coderule.common.lang.io.buffer;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.EnumMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/**
+ * cross-type copies: put(Buffer) and put(int, Buffer, srcIndex, length) for every
+ * dst/src type pair, through the absolute bulk paths without a temporary array.
+ */
+class CrossTypeCopyTest {
+
+    private static final BufferType[] TYPES = {
+        BufferType.ARRAY, BufferType.BUFFER, BufferType.SEGMENT, BufferType.BYTEBUF
+    };
+
+    private static Buffer allocate(BufferType type, int size) {
+        return Buffers.allocate(type, size);
+    }
+
+    private static Buffer filled(BufferType type, int size) {
+        Buffer src = allocate(type, size);
+        for (int i = 0; i < size; i++) {
+            src.put(i, (byte) i);
+        }
+        return src;
+    }
+
+    private final Map<BufferType, Buffer> sources = new EnumMap<>(BufferType.class);
+
+    private Buffer source(BufferType type, int size) {
+        return sources.computeIfAbsent(type, t -> filled(t, size));
+    }
+
+    @Test
+    void test_relative_put_across_every_type_pair() {
+        int size = 16;
+        for (BufferType dstType : TYPES) {
+            for (BufferType srcType : TYPES) {
+                Buffer src = source(srcType, size);
+                Buffer dst = allocate(dstType, size);
+
+                src.position(4);
+                dst.put(src);
+
+                assertEquals(size - 4, dst.position(), dstType + " <- " + srcType + " dst position");
+                assertEquals(size, src.position(), dstType + " <- " + srcType + " src position");
+                for (int i = 0; i < size - 4; i++) {
+                    assertEquals((byte) (i + 4), dst.get(i),
+                        dstType + " <- " + srcType + " content at " + i);
+                }
+                dst.close();
+            }
+        }
+    }
+
+    @Test
+    void test_absolute_put_across_every_type_pair() {
+        int size = 16;
+        for (BufferType dstType : TYPES) {
+            for (BufferType srcType : TYPES) {
+                Buffer src = source(srcType, size);
+                Buffer dst = allocate(dstType, size);
+
+                dst.put(3, src, 5, 7);
+
+                assertEquals(0, dst.position(), dstType + " <- " + srcType + " dst position");
+                assertEquals(0, src.position(), dstType + " <- " + srcType + " src position");
+                for (int i = 0; i < 7; i++) {
+                    assertEquals((byte) (i + 5), dst.get(3 + i),
+                        dstType + " <- " + srcType + " content at " + (3 + i));
+                }
+                dst.close();
+            }
+        }
+    }
+
+    @Test
+    void test_relative_get_into_byte_buffer_across_types() {
+        for (BufferType srcType : TYPES) {
+            Buffer src = source(srcType, 16);
+            java.nio.ByteBuffer nio = java.nio.ByteBuffer.allocate(8);
+
+            src.position(2);
+            src.get(nio);
+
+            assertEquals(10, src.position(), srcType + " src position");
+            for (int i = 0; i < 8; i++) {
+                assertEquals((byte) (i + 2), nio.get(i), srcType + " content at " + i);
+            }
+        }
+    }
+}

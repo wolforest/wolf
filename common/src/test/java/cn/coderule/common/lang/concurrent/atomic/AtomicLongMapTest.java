@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class AtomicMapTest {
+public class AtomicLongMapTest {
 
     @Test
     public void test_addKeys_initializes_with_default_value() {

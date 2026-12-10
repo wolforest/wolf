@@ -6,15 +6,15 @@
  * facade      Buffers (static factories: allocate, allocateDirect, wrap, pool)
  * vocabulary  BufferType (enum: ARRAY, BUFFER, SEGMENT, BYTEBUF)
  *
- * impl/       HeapByteBuffer     ◀── pool/HeapPool      (byte[] cells, the heap is left to the GC)
- *             DirectByteBuffer   ◀── pool/DirectPool    (direct ByteBuffer cells, released on close)
- *             SegmentBuffer      ◀── pool/SegmentPool   (native cells, an arena of the pool)
- *             ByteBufBuffer      ◀── pool/ByteBufPool   (Netty ByteBuf cells, borrowed from Netty)
+ * impl/
+ *   HeapByteBuffer     ◀── pool/HeapPool      (byte[] cells, the heap is left to the GC)
+ *   DirectByteBuffer   ◀── pool/DirectPool    (direct ByteBuffer cells, released on close)
+ *   SegmentBuffer      ◀── pool/SegmentPool   (native cells, an arena of the pool)
+ *   ByteBufBuffer      ◀── pool/ByteBufPool   (Netty ByteBuf cells, borrowed from Netty)
  * </pre>
  *
  * <p>Work with {@link Buffer} and {@link BufferPool}; create through {@link Buffers}. The
- * implementations and the pools are package private on purpose: every one of them is self
- * contained, reaches its storage in the way that suits it, and is created only through the
- * facades.
+ * implementations and the pools are package private on purpose: every one of them is self-contained,
+ * reaches its storage in the way that suits it, and is created only through the facades.
  */
 package cn.coderule.common.lang.io.buffer;

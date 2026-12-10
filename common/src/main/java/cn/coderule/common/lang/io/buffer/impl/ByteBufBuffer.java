@@ -361,7 +361,7 @@ public final class ByteBufBuffer implements Buffer {
             byteBuf.setBytes(offset + position, source.array, source.offset + src.position(), length);
         } else if (src instanceof DirectByteBuffer source) {
             ByteBuffer sourceView = source.bb.duplicate();
-            sourceView.position(source.offset + src.position()).limit(source.offset + src.position() + length);
+            sourceView.position(src.position()).limit(src.position() + length);
             byteBuf.setBytes(offset + position, sourceView);
         } else if (src instanceof SegmentBuffer source) {
             ByteBuffer sourceView = source.nio().duplicate();
@@ -567,7 +567,7 @@ public final class ByteBufBuffer implements Buffer {
             byteBuf.setBytes(offset + index, source.array, source.offset + srcIndex, length);
         } else if (src instanceof DirectByteBuffer source) {
             ByteBuffer sourceView = source.bb.duplicate();
-            sourceView.position(source.offset + srcIndex).limit(source.offset + srcIndex + length);
+            sourceView.position(srcIndex).limit(srcIndex + length);
             byteBuf.setBytes(offset + index, sourceView);
         } else if (src instanceof SegmentBuffer source) {
             ByteBuffer sourceView = source.nio().duplicate();

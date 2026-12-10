@@ -350,7 +350,7 @@ public final class HeapByteBuffer implements Buffer {
         }
         // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
         if (src instanceof DirectByteBuffer source) {
-            source.bb.get(source.offset + src.position(), array, offset + position, length);
+            source.bb.get(src.position(), array, offset + position, length);
         } else if (src instanceof SegmentBuffer source) {
             source.nio().get(source.offset + src.position(), array, offset + position, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
@@ -547,7 +547,7 @@ public final class HeapByteBuffer implements Buffer {
         }
         // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
         if (src instanceof DirectByteBuffer source) {
-            source.bb.get(source.offset + srcIndex, array, offset + index, length);
+            source.bb.get(srcIndex, array, offset + index, length);
         } else if (src instanceof SegmentBuffer source) {
             source.nio().get(source.offset + srcIndex, array, offset + index, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {

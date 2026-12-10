@@ -17,58 +17,65 @@ import java.util.Objects;
  */
 public final class DirectByteBuffer implements Buffer {
 
-    /** the buffer this one reads and writes; one per instance, so that the order is its own */
+    /**
+     * the storage of this buffer: the channel every access goes through, the buffer the owner
+     * releases and the cell a pooled wrapper returns to its pool. One per instance, so that the
+     * order is its own.
+     */
     final ByteBuffer bb;
-    /** the buffer that was allocated by this buffer, only the owner releases it */
-    private final ByteBuffer allocated;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
     final BufferPool pool;
-    /** the cell the pool lent out; only set on a pooled wrapper */
-    private final ByteBuffer cell;
-    final int offset;
-    private final int capacity;
-    private final boolean readOnly;
-    private final boolean owner;
-    /** the buffer that owns the storage; null when this buffer is the owner or the storage is foreign */
+    /**
+     * the buffer that controls the lifetime of the storage: this buffer when it owns the storage
+     * or was lent by a pool, the controller when it is a view, null when the storage is foreign.
+     */
     private final DirectByteBuffer root;
     private volatile boolean closed;
     private int position;
     private int limit;
 
-    /** storage of the caller, foreign or allocated */
-    DirectByteBuffer(ByteBuffer buffer, int offset, int capacity, boolean readOnly, boolean owner) {
-        this(buffer, offset, capacity, readOnly, owner, null);
-    }
-
-    DirectByteBuffer(ByteBuffer buffer, int offset, int capacity, boolean readOnly, boolean owner, BufferPool pool) {
-        // bb's own position and limit are never used: every access is absolute through offset,
-        // and read()/asByteBuffer() work on their own duplicates. the owner keeps the buffer as-is
-        // instead of duplicating it, and a view slices it relative to the current position.
-        this.bb = owner ? buffer : buffer.slice();
+    /** storage of the caller: foreign, or lent by a pool */
+    DirectByteBuffer(ByteBuffer buffer, BufferPool pool) {
+        // the pooled wrapper controls the lifetime of the storage, so it points root at itself;
+        // a buffer over foreign storage points it nowhere.
+        this.root = pool != null ? this : null;
+        // bb is the window of this buffer: position 0 is the first byte of the window, the limit
+        // is its end, and every access is absolute. The pooled wrapper keeps the buffer as-is, so
+        // that it also serves as the cell it returns to the pool; a buffer over foreign storage
+        // slices it, which makes the window start at the current position of the caller buffer
+        // and keeps its read-only state.
+        this.bb = root == this ? buffer : buffer.slice();
         this.bb.order(ByteOrder.BIG_ENDIAN);
-        this.allocated = owner ? buffer : null;
-        this.cell = pool != null ? buffer : null;
         this.pool = pool;
-        this.offset = offset;
-        this.capacity = capacity;
-        this.readOnly = readOnly;
-        this.owner = owner;
-        this.root = null;
-        this.limit = capacity;
+        this.limit = this.bb.capacity();
     }
 
-    private DirectByteBuffer(DirectByteBuffer source, int offset, int capacity, boolean readOnly, DirectByteBuffer root, BufferPool pool) {
-        this.bb = source.bb.duplicate();
-        this.bb.order(source.order());
-        this.allocated = null;
-        this.cell = null;
+    /** a buffer over the whole storage it owns: closing it frees the storage */
+    private DirectByteBuffer(ByteBuffer owned) {
+        this.root = this;
+        this.bb = owned;
+        this.bb.order(ByteOrder.BIG_ENDIAN);
+        this.pool = null;
+        this.limit = this.bb.capacity();
+    }
+
+    /** a view over a slice of a source buffer; created through {@link #newView} */
+    private DirectByteBuffer(ByteBuffer view, DirectByteBuffer root, BufferPool pool) {
+        this.bb = view;
         this.pool = pool;
-        this.offset = offset;
-        this.capacity = capacity;
-        this.readOnly = readOnly;
-        this.owner = false;
         this.root = root;
-        this.limit = capacity;
+        this.limit = view.capacity();
+    }
+
+    /**
+     * Creates a view of this buffer: the slice is the window of the view, so that its indexes
+     * start at zero, and it inherits the byte order and the read-only state of this buffer. A
+     * view never owns the storage; it watches {@code root} so that an access after the storage
+     * closed fails instead of reaching freed memory.
+     */
+    private DirectByteBuffer newView(int index, int length, BufferPool pool) {
+        return new DirectByteBuffer(
+            bb.slice(index, length).order(order()), root, pool);
     }
 
     /** creates zeroed direct storage of the size, and owns it */
@@ -76,7 +83,7 @@ public final class DirectByteBuffer implements Buffer {
         if (capacity < 0) {
             throw new IllegalArgumentException("negative capacity: " + capacity);
         }
-        return new DirectByteBuffer(ByteBuffer.allocateDirect(capacity), 0, capacity, false, true, null);
+        return new DirectByteBuffer(ByteBuffer.allocateDirect(capacity));
     }
 
     /**
@@ -85,12 +92,12 @@ public final class DirectByteBuffer implements Buffer {
      */
     public static Buffer wrap(ByteBuffer buffer) {
         Objects.requireNonNull(buffer, "buffer");
-        return new DirectByteBuffer(buffer, 0, buffer.remaining(), buffer.isReadOnly(), false, null);
+        return new DirectByteBuffer(buffer, null);
     }
 
     /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell */
     public static Buffer pooled(ByteBuffer cell, BufferPool pool) {
-        return new DirectByteBuffer(cell, 0, cell.capacity(), false, false, pool);
+        return new DirectByteBuffer(cell, pool);
     }
 
     @Override
@@ -101,7 +108,7 @@ public final class DirectByteBuffer implements Buffer {
     @Override
     public int capacity() {
         ensureOpen();
-        return capacity;
+        return bb.capacity();
     }
 
     @Override
@@ -111,7 +118,7 @@ public final class DirectByteBuffer implements Buffer {
 
     @Override
     public boolean isReadOnly() {
-        return readOnly;
+        return bb.isReadOnly();
     }
 
     @Override
@@ -156,7 +163,7 @@ public final class DirectByteBuffer implements Buffer {
     @Override
     public Buffer limit(int newLimit) {
         ensureOpen();
-        if (newLimit < 0 || newLimit > capacity) {
+        if (newLimit < 0 || newLimit > bb.capacity()) {
             throw new IllegalArgumentException("limit " + newLimit + " is out of range");
         }
         limit = newLimit;
@@ -182,7 +189,7 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer clear() {
         ensureOpen();
         position = 0;
-        limit = capacity;
+        limit = bb.capacity();
         return this;
     }
 
@@ -206,79 +213,79 @@ public final class DirectByteBuffer implements Buffer {
     @Override
     public byte get() {
         int index = next(1);
-        return bb.get(offset + index);
+        return bb.get(index);
     }
 
     @Override
     public Buffer put(byte value) {
         int index = nextWritable(1);
-        bb.put(offset + index, value);
+        bb.put(index, value);
         return this;
     }
 
     @Override
     public char getChar() {
-        return bb.getChar(offset + next(2));
+        return bb.getChar(next(2));
     }
 
     @Override
     public Buffer putChar(char value) {
-        bb.putChar(offset + nextWritable(2), value);
+        bb.putChar(nextWritable(2), value);
         return this;
     }
 
     @Override
     public short getShort() {
-        return bb.getShort(offset + next(2));
+        return bb.getShort(next(2));
     }
 
     @Override
     public Buffer putShort(short value) {
-        bb.putShort(offset + nextWritable(2), value);
+        bb.putShort(nextWritable(2), value);
         return this;
     }
 
     @Override
     public int getInt() {
-        return bb.getInt(offset + next(4));
+        return bb.getInt(next(4));
     }
 
     @Override
     public Buffer putInt(int value) {
-        bb.putInt(offset + nextWritable(4), value);
+        bb.putInt(nextWritable(4), value);
         return this;
     }
 
     @Override
     public long getLong() {
-        return bb.getLong(offset + next(8));
+        return bb.getLong(next(8));
     }
 
     @Override
     public Buffer putLong(long value) {
-        bb.putLong(offset + nextWritable(8), value);
+        bb.putLong(nextWritable(8), value);
         return this;
     }
 
     @Override
     public float getFloat() {
-        return bb.getFloat(offset + next(4));
+        return bb.getFloat(next(4));
     }
 
     @Override
     public Buffer putFloat(float value) {
-        bb.putFloat(offset + nextWritable(4), value);
+        bb.putFloat(nextWritable(4), value);
         return this;
     }
 
     @Override
     public double getDouble() {
-        return bb.getDouble(offset + next(8));
+        return bb.getDouble(next(8));
     }
 
     @Override
     public Buffer putDouble(double value) {
-        bb.putDouble(offset + nextWritable(8), value);
+        bb.putDouble(nextWritable(8), value);
         return this;
     }
 
@@ -291,7 +298,7 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer get(byte[] dst, int dstOffset, int length) {
         java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
         int index = next(length);
-        bb.get(offset + index, dst, dstOffset, length);
+        bb.get(index, dst, dstOffset, length);
         return this;
     }
 
@@ -318,7 +325,7 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer put(byte[] src, int srcOffset, int length) {
         java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
         int index = nextWritable(length);
-        bb.put(offset + index, src, srcOffset, length);
+        bb.put(index, src, srcOffset, length);
         return this;
     }
 
@@ -330,7 +337,7 @@ public final class DirectByteBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        bb.put(offset + position, src, src.position(), length);
+        bb.put(position, src, src.position(), length);
         position += length;
         src.position(src.position() + length);
         return this;
@@ -350,22 +357,22 @@ public final class DirectByteBuffer implements Buffer {
         if (src instanceof DirectByteBuffer source) {
             source.ensureOpenForCopies();
             // fast path: ByteBuffer to ByteBuffer, even when the ranges overlap
-            bb.put(offset + position, source.bb, source.offset + source.position, length);
+            bb.put(position, source.bb, source.position, length);
             position += length;
             source.position += length;
             return this;
         }
         // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
         if (src instanceof HeapByteBuffer source) {
-            bb.put(offset + position, source.array, source.offset + src.position(), length);
+            bb.put(position, source.array, source.offset + src.position(), length);
         } else if (src instanceof SegmentBuffer source) {
-            bb.put(offset + position, source.nio(), source.offset + src.position(), length);
+            bb.put(position, source.nio(), source.offset + src.position(), length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
-            bb.put(offset + position, source.nioBufferOrNull(), src.position(), length);
+            bb.put(position, source.nioBufferOrNull(), src.position(), length);
         } else {
             byte[] tmp = new byte[length];
             src.get(tmp);
-            bb.put(offset + position, tmp, 0, length);
+            bb.put(position, tmp, 0, length);
         }
         src.position(src.position() + length);
         position += length;
@@ -378,14 +385,14 @@ public final class DirectByteBuffer implements Buffer {
     public byte get(int index) {
         ensureOpen();
         checkIndex(index, 1);
-        return bb.get(offset + index);
+        return bb.get(index);
     }
 
     @Override
     public Buffer put(int index, byte value) {
         ensureWritable();
         checkIndex(index, 1);
-        bb.put(offset + index, value);
+        bb.put(index, value);
         return this;
     }
 
@@ -393,14 +400,14 @@ public final class DirectByteBuffer implements Buffer {
     public char getChar(int index) {
         ensureOpen();
         checkIndex(index, 2);
-        return bb.getChar(offset + index);
+        return bb.getChar(index);
     }
 
     @Override
     public Buffer putChar(int index, char value) {
         ensureWritable();
         checkIndex(index, 2);
-        bb.putChar(offset + index, value);
+        bb.putChar(index, value);
         return this;
     }
 
@@ -408,14 +415,14 @@ public final class DirectByteBuffer implements Buffer {
     public short getShort(int index) {
         ensureOpen();
         checkIndex(index, 2);
-        return bb.getShort(offset + index);
+        return bb.getShort(index);
     }
 
     @Override
     public Buffer putShort(int index, short value) {
         ensureWritable();
         checkIndex(index, 2);
-        bb.putShort(offset + index, value);
+        bb.putShort(index, value);
         return this;
     }
 
@@ -423,14 +430,14 @@ public final class DirectByteBuffer implements Buffer {
     public int getInt(int index) {
         ensureOpen();
         checkIndex(index, 4);
-        return bb.getInt(offset + index);
+        return bb.getInt(index);
     }
 
     @Override
     public Buffer putInt(int index, int value) {
         ensureWritable();
         checkIndex(index, 4);
-        bb.putInt(offset + index, value);
+        bb.putInt(index, value);
         return this;
     }
 
@@ -438,14 +445,14 @@ public final class DirectByteBuffer implements Buffer {
     public long getLong(int index) {
         ensureOpen();
         checkIndex(index, 8);
-        return bb.getLong(offset + index);
+        return bb.getLong(index);
     }
 
     @Override
     public Buffer putLong(int index, long value) {
         ensureWritable();
         checkIndex(index, 8);
-        bb.putLong(offset + index, value);
+        bb.putLong(index, value);
         return this;
     }
 
@@ -453,14 +460,14 @@ public final class DirectByteBuffer implements Buffer {
     public float getFloat(int index) {
         ensureOpen();
         checkIndex(index, 4);
-        return bb.getFloat(offset + index);
+        return bb.getFloat(index);
     }
 
     @Override
     public Buffer putFloat(int index, float value) {
         ensureWritable();
         checkIndex(index, 4);
-        bb.putFloat(offset + index, value);
+        bb.putFloat(index, value);
         return this;
     }
 
@@ -468,14 +475,14 @@ public final class DirectByteBuffer implements Buffer {
     public double getDouble(int index) {
         ensureOpen();
         checkIndex(index, 8);
-        return bb.getDouble(offset + index);
+        return bb.getDouble(index);
     }
 
     @Override
     public Buffer putDouble(int index, double value) {
         ensureWritable();
         checkIndex(index, 8);
-        bb.putDouble(offset + index, value);
+        bb.putDouble(index, value);
         return this;
     }
 
@@ -489,7 +496,7 @@ public final class DirectByteBuffer implements Buffer {
         ensureOpen();
         checkIndex(index, length);
         java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
-        bb.get(offset + index, dst, dstOffset, length);
+        bb.get(index, dst, dstOffset, length);
         return this;
     }
 
@@ -518,7 +525,7 @@ public final class DirectByteBuffer implements Buffer {
         ensureWritable();
         checkIndex(index, length);
         java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
-        bb.put(offset + index, src, srcOffset, length);
+        bb.put(index, src, srcOffset, length);
         return this;
     }
 
@@ -532,7 +539,7 @@ public final class DirectByteBuffer implements Buffer {
         ensureWritable();
         checkIndex(index, length);
         java.util.Objects.checkFromIndexSize(srcIndex, length, src.limit());
-        bb.put(offset + index, src, srcIndex, length);
+        bb.put(index, src, srcIndex, length);
         return this;
     }
 
@@ -549,20 +556,20 @@ public final class DirectByteBuffer implements Buffer {
         if (src instanceof DirectByteBuffer source) {
             source.ensureOpenForCopies();
             // fast path: ByteBuffer to ByteBuffer, even when the ranges overlap
-            bb.put(offset + index, source.bb, source.offset + srcIndex, length);
+            bb.put(index, source.bb, srcIndex, length);
             return this;
         }
         // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
         if (src instanceof HeapByteBuffer source) {
-            bb.put(offset + index, source.array, source.offset + srcIndex, length);
+            bb.put(index, source.array, source.offset + srcIndex, length);
         } else if (src instanceof SegmentBuffer source) {
-            bb.put(offset + index, source.nio(), source.offset + srcIndex, length);
+            bb.put(index, source.nio(), source.offset + srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
-            bb.put(offset + index, source.nioBufferOrNull(), srcIndex, length);
+            bb.put(index, source.nioBufferOrNull(), srcIndex, length);
         } else {
             byte[] tmp = new byte[length];
             src.get(srcIndex, tmp, 0, length);
-            bb.put(offset + index, tmp, 0, length);
+            bb.put(index, tmp, 0, length);
         }
         return this;
     }
@@ -578,13 +585,13 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer slice(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        return new DirectByteBuffer(this, offset + index, length, readOnly, rootOrThis(), null);
+        return newView(index, length, null);
     }
 
     @Override
     public Buffer duplicate() {
         ensureOpen();
-        DirectByteBuffer duplicate = new DirectByteBuffer(this, offset, capacity, readOnly, rootOrThis(), null);
+        DirectByteBuffer duplicate = newView(0, bb.capacity(), null);
         duplicate.position = position;
         duplicate.limit = limit;
         return duplicate;
@@ -593,30 +600,31 @@ public final class DirectByteBuffer implements Buffer {
     @Override
     public Buffer asReadOnly() {
         ensureOpen();
-        if (readOnly) {
+        if (bb.isReadOnly()) {
             return this;
         }
-        DirectByteBuffer view = new DirectByteBuffer(this, offset, capacity, true, rootOrThis(), null);
-        view.position = position;
-        view.limit = limit;
-        return view;
+        // wrapping the storage makes the view read-only, which is the only state this buffer lacks
+        ByteBuffer view = bb.asReadOnlyBuffer().order(order());
+        DirectByteBuffer readOnly = new DirectByteBuffer(view, root, null);
+        readOnly.position = position;
+        readOnly.limit = limit;
+        return readOnly;
     }
 
     @Override
     public ByteBuffer asByteBuffer() {
         ensureOpen();
         ByteBuffer view = bb.duplicate();
-        view.position(offset).limit(offset + capacity);
-        ByteBuffer slice = readOnly ? view.asReadOnlyBuffer().slice() : view.slice();
-        // a derived ByteBuffer is always big-endian
-        return slice.order(bb.order());
+        view.position(0).limit(bb.capacity());
+        // a slice of a read-only buffer is read-only, and a derived ByteBuffer is big-endian
+        return view.slice().order(bb.order());
     }
 
     @Override
     public MemorySegment asSegment() {
         ensureOpen();
-        MemorySegment segment = MemorySegment.ofBuffer(bb).asSlice(offset, capacity);
-        return readOnly ? segment.asReadOnly() : segment;
+        // the segment of a read-only buffer is read-only
+        return MemorySegment.ofBuffer(bb);
     }
 
     // ---- copy ----
@@ -630,9 +638,9 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer copy(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        DirectByteBuffer copy = new DirectByteBuffer(ByteBuffer.allocateDirect(length), 0, length, false, true, null);
+        DirectByteBuffer copy = new DirectByteBuffer(ByteBuffer.allocateDirect(length));
         copy.order(bb.order());
-        copy.bb.put(0, bb, offset + index, length);
+        copy.bb.put(0, bb, index, length);
         return copy;
     }
 
@@ -640,7 +648,7 @@ public final class DirectByteBuffer implements Buffer {
     public byte[] toArray() {
         ensureOpen();
         byte[] result = new byte[limit - position];
-        bb.get(offset + position, result, 0, result.length);
+        bb.get(position, result, 0, result.length);
         return result;
     }
 
@@ -666,10 +674,10 @@ public final class DirectByteBuffer implements Buffer {
         int length = limit - position;
         if (position > 0 && length > 0) {
             // even from a buffer into itself, as if through a temporary
-            bb.put(offset, bb, offset + position, length);
+            bb.put(0, bb, position, length);
         }
         position = length;
-        limit = capacity;
+        limit = bb.capacity();
         return this;
     }
 
@@ -679,8 +687,8 @@ public final class DirectByteBuffer implements Buffer {
     @Override
     public Buffer zero() {
         ensureWritable();
-        int index = offset;
-        int remaining = capacity;
+        int index = 0;
+        int remaining = bb.capacity();
         while (remaining > 0) {
             int chunk = Math.min(remaining, ZEROS.length);
             bb.put(index, ZEROS, 0, chunk);
@@ -702,10 +710,13 @@ public final class DirectByteBuffer implements Buffer {
             closed = true;
         }
         // outside the monitor: the pool bookkeeping and the free attempt do not close races
-        if (pool != null) {
-            pool.recycle(this);
-        } else if (owner && allocated != null) {
-            free();
+        if (root == this) {
+            // this buffer controls the storage: it frees it, or returns its cell to the pool
+            if (pool != null) {
+                pool.recycle(this);
+            } else {
+                free();
+            }
         }
     }
 
@@ -727,7 +738,7 @@ public final class DirectByteBuffer implements Buffer {
 
     /** internal protocol of the pools: the cell of a pooled buffer, null for anything else */
     public ByteBuffer pooledCell() {
-        return cell;
+        return pool != null ? bb : null;
     }
 
     /**
@@ -736,23 +747,14 @@ public final class DirectByteBuffer implements Buffer {
      * is unreachable. Either way the storage stays closed for every buffer that looks into it.
      */
     private void free() {
-        // ByteUtil.cleanBuffer(allocated);
+        // ByteUtil.cleanBuffer(bb);
     }
 
     @Override
     public String toString() {
-        return "Buffer[type=" + type() + ", offset=" + offset + ", capacity=" + capacity
+        return "Buffer[type=" + type() + ", capacity=" + bb.capacity()
             + ", position=" + position + ", limit=" + limit
-            + (readOnly ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
-    }
-
-    /** the buffer that controls the lifetime of the storage, for the views to watch */
-    private DirectByteBuffer rootOrThis() {
-        if (owner || pool != null) {
-            // the owner, or the pooled wrapper whose return the pool is watching
-            return this;
-        }
-        return root;
+            + (bb.isReadOnly() ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
     void ensureOpenForCopies() {
@@ -763,23 +765,24 @@ public final class DirectByteBuffer implements Buffer {
         if (closed) {
             throw new IllegalStateException("Buffer is closed");
         }
-        DirectByteBuffer ownerBuffer = root;
-        if (ownerBuffer != null) {
-            ownerBuffer.ensureOpen();
+        DirectByteBuffer controller = root;
+        // a controller points root at itself; a view watches the controller of the storage
+        if (controller != null && controller != this) {
+            controller.ensureOpen();
         }
     }
 
     private void ensureWritable() {
         ensureOpen();
-        if (readOnly) {
+        if (bb.isReadOnly()) {
             throw new ReadOnlyBufferException();
         }
     }
 
     private void checkIndex(int index, int bytes) {
-        if (index < 0 || bytes < 0 || bytes > capacity - index) {
+        if (index < 0 || bytes < 0 || bytes > bb.capacity() - index) {
             throw new IndexOutOfBoundsException(
-                "index " + index + ", " + bytes + " bytes, capacity " + capacity);
+                "index " + index + ", " + bytes + " bytes, capacity " + bb.capacity());
         }
     }
 
@@ -809,7 +812,7 @@ public final class DirectByteBuffer implements Buffer {
     private void read(int index, ByteBuffer dst, int dstIndex, int length) {
         // ByteBuffer has no absolute bulk get, so both sides are addressed through a duplicate
         ByteBuffer source = bb.duplicate();
-        source.limit(offset + index + length).position(offset + index);
+        source.limit(index + length).position(index);
         ByteBuffer target = dst.duplicate();
         target.limit(dstIndex + length).position(dstIndex);
         target.put(source);

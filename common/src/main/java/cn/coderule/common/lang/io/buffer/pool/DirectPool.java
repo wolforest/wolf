@@ -6,8 +6,6 @@ import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.Buffer;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
-import java.util.IdentityHashMap;
-import java.util.Map;
 
 /**
  * A pool of fixed size direct cells that {@link DirectByteBuffer} is handed out over.
@@ -28,8 +26,8 @@ public final class DirectPool implements BufferPool {
 
     /** the free cells, as a stack so that the most recently returned cell is handed out first */
     private final ArrayDeque<ByteBuffer> free;
-    /** the buffers that are out, mapped to their cell, compared by identity so that a cell is never counted twice */
-    private final Map<Buffer, ByteBuffer> outstanding = new IdentityHashMap<>();
+    /** how many cells are out; the leak ledger that {@link #close()} checks */
+    private int borrowed;
     /** whether acquire grows over storage of its own when no cell is free, instead of failing */
     private final boolean grow;
     /** whether recycle writes 0 over the cell, so that the residue never reaches the next borrower */
@@ -92,12 +90,11 @@ public final class DirectPool implements BufferPool {
             }
             ByteBuffer cell = free.poll();
             if (cell != null) {
-                Buffer buffer = DirectByteBuffer.pooled(cell, this);
-                outstanding.put(buffer, cell);
-                return buffer;
+                borrowed++;
+                return DirectByteBuffer.pooled(cell, this);
             }
             if (!grow) {
-                throw new IllegalStateException("pool exhausted: all " + outstanding.size() + " cells are out");
+                throw new IllegalStateException("pool exhausted: all " + borrowed + " cells are out");
             }
         }
         // no cell free: the pool grows, over storage that only the buffer itself owns
@@ -106,13 +103,16 @@ public final class DirectPool implements BufferPool {
 
     @Override
     public void recycle(Buffer buffer) {
+        if (!(buffer instanceof DirectByteBuffer pooled)) {
+            throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
+        }
+        ByteBuffer cell = pooled.pooledCell();
         synchronized (this) {
             if (closed) {
                 throw new IllegalStateException("pool is closed");
             }
-            // a cell that is not out, or that came back already, is refused instead of handed out twice
-            ByteBuffer cell = outstanding.remove(buffer);
-            if (cell == null) {
+            // claims the return once: a foreign buffer, or one that came back already, is refused
+            if (!pooled.takeBack(this)) {
                 throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
             }
             if (zeroOnRecycle) {
@@ -125,6 +125,7 @@ public final class DirectPool implements BufferPool {
                     remaining -= chunk;
                 }
             }
+            borrowed--;
             free.push(cell);
         }
     }
@@ -142,8 +143,8 @@ public final class DirectPool implements BufferPool {
             if (closed) {
                 return;
             }
-            if (!outstanding.isEmpty()) {
-                throw new IllegalStateException(outstanding.size() + " cells are still out; return them before closing the pool");
+            if (borrowed != 0) {
+                throw new IllegalStateException(borrowed + " cells are still out; return them before closing the pool");
             }
             closed = true;
         }

@@ -99,6 +99,8 @@ public final class HeapPool implements BufferPool {
             throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
         }
         byte[] cell = pooled.pooledCell();
+        assert cell != null;
+
         synchronized (this) {
             if (closed) {
                 throw new IllegalStateException("pool is closed");
@@ -116,7 +118,7 @@ public final class HeapPool implements BufferPool {
     }
 
     /**
-     * Lets go of every free cell, leaving the heap to the GC.
+     * Let's go of every free cell, leaving the heap to the GC.
      *
      * @throws IllegalStateException if cells are still out; return them and close again
      */

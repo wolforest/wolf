@@ -1213,13 +1213,13 @@ public class BufferTest {
         Buffer buffer = Buffers.allocate(8);
         buffer.position(2).limit(6);
 
-        assertEquals("Buffer[type=ARRAY, offset=0, capacity=8, position=2, limit=6]", buffer.toString(), "a plain buffer");
+        assertEquals("Buffer[type=ARRAY, capacity=8, position=2, limit=6]", buffer.toString(), "a plain buffer");
 
         Buffer readOnly = buffer.slice(2, 2).asReadOnly();
         readOnly.close();
 
         assertEquals(
-            "Buffer[type=ARRAY, offset=2, capacity=2, position=0, limit=2, read-only, closed]",
+            "Buffer[type=ARRAY, capacity=2, position=0, limit=2, read-only, closed]",
             readOnly.toString(),
             "a closed read-only view"
         );

@@ -70,7 +70,7 @@ public final class DirectByteBuffer implements Buffer {
     /**
      * Creates a view of this buffer: the slice is the window of the view, so that its indexes
      * start at zero, and it inherits the byte order and the read-only state of this buffer. A
-     * view never owns the storage; it watches {@code root} so that an access after the storage
+     * view never owns the storage; it watches {@code root} so that access after the storage
      * closed fails instead of reaching freed memory.
      */
     private DirectByteBuffer newView(int index, int length, BufferPool pool) {
@@ -354,25 +354,26 @@ public final class DirectByteBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        if (src instanceof DirectByteBuffer source) {
-            source.ensureOpenForCopies();
-            // fast path: ByteBuffer to ByteBuffer, even when the ranges overlap
-            bb.put(position, source.bb, source.position, length);
-            position += length;
-            source.position += length;
-            return this;
-        }
-        // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
-        if (src instanceof HeapByteBuffer source) {
-            bb.put(position, source.array, source.offset + src.position(), length);
-        } else if (src instanceof SegmentBuffer source) {
-            bb.put(position, source.nio(), source.offset + src.position(), length);
-        } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
-            bb.put(position, source.nioBufferOrNull(), src.position(), length);
-        } else {
-            byte[] tmp = new byte[length];
-            src.get(tmp);
-            bb.put(position, tmp, 0, length);
+        switch (src) {
+            case DirectByteBuffer source -> {
+                source.ensureOpenForCopies();
+                // fast path: ByteBuffer to ByteBuffer, even when the ranges overlap
+                bb.put(position, source.bb, source.position, length);
+                position += length;
+                source.position += length;
+                return this;
+            }
+
+            // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
+            case HeapByteBuffer source -> bb.put(position, source.bb, src.position(), length);
+            case SegmentBuffer source -> bb.put(position, source.nio(), src.position(), length);
+            case ByteBufBuffer source when source.nioBufferOrNull() != null ->
+                bb.put(position, source.nioBufferOrNull(), src.position(), length);
+            default -> {
+                byte[] tmp = new byte[length];
+                src.get(tmp);
+                bb.put(position, tmp, 0, length);
+            }
         }
         src.position(src.position() + length);
         position += length;
@@ -561,9 +562,9 @@ public final class DirectByteBuffer implements Buffer {
         }
         // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
         if (src instanceof HeapByteBuffer source) {
-            bb.put(index, source.array, source.offset + srcIndex, length);
+            bb.put(index, source.bb, srcIndex, length);
         } else if (src instanceof SegmentBuffer source) {
-            bb.put(index, source.nio(), source.offset + srcIndex, length);
+            bb.put(index, source.nio(), srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
             bb.put(index, source.nioBufferOrNull(), srcIndex, length);
         } else {

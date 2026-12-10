@@ -1,8 +1,9 @@
 package cn.coderule.common.lang.io.buffer.impl;
 
+import cn.coderule.common.lang.io.buffer.Buffer;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.BufferType;
-import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.lang.io.buffer.pool.SegmentPool;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
@@ -11,11 +12,16 @@ import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ReadOnlyBufferException;
+import java.util.Objects;
 
 /**
  * plan-2 standalone implementation: a native MemorySegment carries the content, the accessors go
  * through the segment with ordered value layouts, a ByteBuffer view of the segment is kept along
  * for the copies that a ByteBuffer does better.
+ *
+ * <p>The segment of the buffer is its window: index 0 is the first byte of the window, the size
+ * of the segment is its capacity, and a view is a slice of the segment. The read-only state is
+ * the segment's own.
  *
  * <p>A {@link BufferPool}, such as {@link SegmentPool}, lends fixed size cells out as buffers:
  * acquiring one wraps a free cell, and closing it returns the cell to the pool. The content of a
@@ -28,14 +34,13 @@ public final class SegmentBuffer implements Buffer {
     private final Arena arena;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
     private final BufferPool pool;
-    /** a ByteBuffer view of the whole segment, for the copies and asByteBuffer; owner buffers
-     *  create it eagerly, pooled buffers and views on first use */
+    /** a ByteBuffer view of the segment, for the copies and asByteBuffer; created lazily, but
+     *  eagerly on the owner buffer, where allocating and closing in the same op wins */
     private volatile ByteBuffer nio;
-    final int offset;
-    private final int capacity;
-    private final boolean readOnly;
-    private final boolean owner;
-    /** the buffer that owns the storage; null when this buffer is the owner or the storage is foreign */
+    /**
+     * the buffer that controls the lifetime of the storage: this buffer when it owns the storage
+     * or was lent by a pool, the controller when it is a view, null when the storage is foreign.
+     */
     private final SegmentBuffer root;
     private volatile boolean closed;
     private ByteOrder order = ByteOrder.BIG_ENDIAN;
@@ -55,16 +60,24 @@ public final class SegmentBuffer implements Buffer {
     private int position;
     private int limit;
 
-    private SegmentBuffer(MemorySegment segment, Arena arena, BufferPool pool, int offset, int capacity, boolean readOnly, boolean owner, SegmentBuffer root) {
+    /** storage of the caller: allocated inside the arena (owner), or lent by a pool */
+    private SegmentBuffer(MemorySegment segment, Arena arena, BufferPool pool) {
         this.segment = segment;
         this.arena = arena;
         this.pool = pool;
-        this.offset = offset;
-        this.capacity = capacity;
-        this.readOnly = readOnly;
-        this.owner = owner;
+        // the owner and the pooled wrapper control the lifetime of the storage, so they point
+        // root at themselves; the storage of a view is controlled by the creator
+        this.root = arena != null || pool != null ? this : null;
+        this.limit = (int) segment.byteSize();
+    }
+
+    /** a view over a slice of a controller segment; created through {@link #newView} */
+    private SegmentBuffer(MemorySegment window, SegmentBuffer root) {
+        this.segment = window;
+        this.arena = null;
+        this.pool = null;
         this.root = root;
-        this.limit = capacity;
+        this.limit = (int) window.byteSize();
     }
 
     /**
@@ -77,19 +90,18 @@ public final class SegmentBuffer implements Buffer {
      * and views create it lazily on first use.
      */
     public static Buffer allocate(int size) {
-        SegmentBuffer buffer = new SegmentBuffer(Arena.ofConfined(), size);
+        if (size < 0) {
+            throw new IllegalArgumentException("negative size: " + size);
+        }
+        Arena arena = Arena.ofConfined();
+        SegmentBuffer buffer = new SegmentBuffer(arena.allocate(size), arena, null);
         buffer.nio = buffer.segment.asByteBuffer().order(buffer.order);
         return buffer;
     }
 
-    /** the storage is allocated inside the arena, which keeps it alive */
-    private SegmentBuffer(Arena arena, int size) {
-        this(arena.allocate(size), arena, null, 0, size, false, true, null);
-    }
-
     /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell. For the pool implementations */
     public static Buffer pooled(MemorySegment cell, BufferPool pool) {
-        return new SegmentBuffer(cell, null, pool, 0, (int) cell.byteSize(), false, false, null);
+        return new SegmentBuffer(cell, null, pool);
     }
 
     @Override
@@ -100,7 +112,7 @@ public final class SegmentBuffer implements Buffer {
     @Override
     public int capacity() {
         ensureOpen();
-        return capacity;
+        return (int) segment.byteSize();
     }
 
     @Override
@@ -110,7 +122,7 @@ public final class SegmentBuffer implements Buffer {
 
     @Override
     public boolean isReadOnly() {
-        return readOnly;
+        return segment.isReadOnly();
     }
 
     @Override
@@ -155,7 +167,7 @@ public final class SegmentBuffer implements Buffer {
     @Override
     public Buffer limit(int newLimit) {
         ensureOpen();
-        if (newLimit < 0 || newLimit > capacity) {
+        if (newLimit < 0 || newLimit > capacity()) {
             throw new IllegalArgumentException("limit " + newLimit + " is out of range");
         }
         limit = newLimit;
@@ -181,7 +193,7 @@ public final class SegmentBuffer implements Buffer {
     public Buffer clear() {
         ensureOpen();
         position = 0;
-        limit = capacity;
+        limit = capacity();
         return this;
     }
 
@@ -205,13 +217,13 @@ public final class SegmentBuffer implements Buffer {
     @Override
     public byte get() {
         int index = next(1);
-        return segment.get(ValueLayout.JAVA_BYTE, offset + index);
+        return segment.get(ValueLayout.JAVA_BYTE, index);
     }
 
     @Override
     public Buffer put(byte value) {
         int index = nextWritable(1);
-        segment.set(ValueLayout.JAVA_BYTE, offset + index, value);
+        segment.set(ValueLayout.JAVA_BYTE, index, value);
         return this;
     }
 
@@ -290,20 +302,20 @@ public final class SegmentBuffer implements Buffer {
     public Buffer get(byte[] dst, int dstOffset, int length) {
         java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
         int index = next(length);
-        MemorySegment.ofArray(dst).asSlice(dstOffset, length).copyFrom(segment.asSlice(offset + index, (long) length));
+        MemorySegment.ofArray(dst).asSlice(dstOffset, length).copyFrom(segment.asSlice(index, length));
         return this;
     }
 
     @Override
     public Buffer get(ByteBuffer dst) {
-        java.util.Objects.requireNonNull(dst, "dst");
+        Objects.requireNonNull(dst, "dst");
         int length = dst.remaining();
         ensureOpen();
         if (length > limit - position) {
             throw new BufferUnderflowException();
         }
         byte[] tmp = new byte[length];
-        nio().get(offset + position, tmp, 0, length);
+        nio().get(position, tmp, 0, length);
         dst.put(tmp);
         position += length;
         return this;
@@ -318,19 +330,19 @@ public final class SegmentBuffer implements Buffer {
     public Buffer put(byte[] src, int srcOffset, int length) {
         java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
         int index = nextWritable(length);
-        segment.asSlice(offset + index, (long) length).copyFrom(MemorySegment.ofArray(src).asSlice(srcOffset, (long) length));
+        segment.asSlice(index, length).copyFrom(MemorySegment.ofArray(src).asSlice(srcOffset, length));
         return this;
     }
 
     @Override
     public Buffer put(ByteBuffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         int length = src.remaining();
         ensureWritable();
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        nio().put(offset + position, src, src.position(), length);
+        nio().put(position, src, src.position(), length);
         position += length;
         src.position(src.position() + length);
         return this;
@@ -338,7 +350,7 @@ public final class SegmentBuffer implements Buffer {
 
     @Override
     public Buffer put(Buffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         if (src == this) {
             throw new IllegalArgumentException("a buffer can not be copied into itself");
         }
@@ -347,25 +359,26 @@ public final class SegmentBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        if (src instanceof SegmentBuffer source) {
-            source.ensureOpenForCopies();
-            // fast path over the same storage, even when the ranges overlap
-            nio().put(offset + position, source.nio(), source.offset + source.position, length);
-            position += length;
-            source.position += length;
-            return this;
-        }
-        // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
-        if (src instanceof DirectByteBuffer source) {
-            nio().put(offset + position, source.bb, src.position(), length);
-        } else if (src instanceof HeapByteBuffer source) {
-            nio().put(offset + position, source.array, source.offset + src.position(), length);
-        } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
-            nio().put(offset + position, source.nioBufferOrNull(), src.position(), length);
-        } else {
-            byte[] tmp = new byte[length];
-            src.get(tmp);
-            segment.asSlice(offset + position, (long) length).copyFrom(MemorySegment.ofArray(tmp));
+        switch (src) {
+            case SegmentBuffer source -> {
+                source.ensureOpenForCopies();
+                // fast path over the same storage, even when the ranges overlap
+                nio().put(position, source.nio(), source.position, length);
+                position += length;
+                source.position += length;
+                return this;
+            }
+
+            // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
+            case DirectByteBuffer source -> nio().put(position, source.bb, src.position(), length);
+            case HeapByteBuffer source -> nio().put(position, source.bb, src.position(), length);
+            case ByteBufBuffer source when source.nioBufferOrNull() != null ->
+                nio().put(position, source.nioBufferOrNull(), src.position(), length);
+            default -> {
+                byte[] tmp = new byte[length];
+                src.get(tmp);
+                segment.asSlice(position, length).copyFrom(MemorySegment.ofArray(tmp));
+            }
         }
         src.position(src.position() + length);
         position += length;
@@ -378,14 +391,14 @@ public final class SegmentBuffer implements Buffer {
     public byte get(int index) {
         ensureOpen();
         checkIndex(index, 1);
-        return segment.get(ValueLayout.JAVA_BYTE, offset + index);
+        return segment.get(ValueLayout.JAVA_BYTE, index);
     }
 
     @Override
     public Buffer put(int index, byte value) {
         ensureWritable();
         checkIndex(index, 1);
-        segment.set(ValueLayout.JAVA_BYTE, offset + index, value);
+        segment.set(ValueLayout.JAVA_BYTE, index, value);
         return this;
     }
 
@@ -489,13 +502,13 @@ public final class SegmentBuffer implements Buffer {
         ensureOpen();
         checkIndex(index, length);
         java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
-        MemorySegment.ofArray(dst).asSlice(dstOffset, length).copyFrom(segment.asSlice(offset + index, (long) length));
+        MemorySegment.ofArray(dst).asSlice(dstOffset, length).copyFrom(segment.asSlice(index, length));
         return this;
     }
 
     @Override
     public Buffer get(int index, ByteBuffer dst) {
-        java.util.Objects.requireNonNull(dst, "dst");
+        Objects.requireNonNull(dst, "dst");
         return get(index, dst, dst.position(), dst.remaining());
     }
 
@@ -507,7 +520,7 @@ public final class SegmentBuffer implements Buffer {
         ByteBuffer target = dst.duplicate();
         target.limit(dstIndex + length).position(dstIndex);
         byte[] tmp = new byte[length];
-        nio().get(offset + index, tmp, 0, length);
+        nio().get(index, tmp, 0, length);
         target.put(tmp);
         return this;
     }
@@ -522,7 +535,7 @@ public final class SegmentBuffer implements Buffer {
         ensureWritable();
         checkIndex(index, length);
         java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
-        segment.asSlice(offset + index, (long) length).copyFrom(MemorySegment.ofArray(src).asSlice(srcOffset, (long) length));
+        segment.asSlice(index, length).copyFrom(MemorySegment.ofArray(src).asSlice(srcOffset, length));
         return this;
     }
 
@@ -536,13 +549,13 @@ public final class SegmentBuffer implements Buffer {
         ensureWritable();
         checkIndex(index, length);
         java.util.Objects.checkFromIndexSize(srcIndex, length, src.limit());
-        nio().put(offset + index, src, srcIndex, length);
+        nio().put(index, src, srcIndex, length);
         return this;
     }
 
     @Override
     public Buffer put(int index, Buffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         return put(index, src, src.position(), src.remaining());
     }
 
@@ -553,20 +566,20 @@ public final class SegmentBuffer implements Buffer {
         if (src instanceof SegmentBuffer source) {
             source.ensureOpenForCopies();
             // fast path over the same storage, even when the ranges overlap
-            nio().put(offset + index, source.nio(), source.offset + srcIndex, length);
+            nio().put(index, source.nio(), srcIndex, length);
             return this;
         }
         // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
         if (src instanceof DirectByteBuffer source) {
-            nio().put(offset + index, source.bb, srcIndex, length);
+            nio().put(index, source.bb, srcIndex, length);
         } else if (src instanceof HeapByteBuffer source) {
-            nio().put(offset + index, source.array, source.offset + srcIndex, length);
+            nio().put(index, source.bb, srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
-            nio().put(offset + index, source.nioBufferOrNull(), srcIndex, length);
+            nio().put(index, source.nioBufferOrNull(), srcIndex, length);
         } else {
             byte[] tmp = new byte[length];
             src.get(srcIndex, tmp, 0, length);
-            segment.asSlice(offset + index, (long) length).copyFrom(MemorySegment.ofArray(tmp));
+            segment.asSlice(index, length).copyFrom(MemorySegment.ofArray(tmp));
         }
         return this;
     }
@@ -582,16 +595,13 @@ public final class SegmentBuffer implements Buffer {
     public Buffer slice(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        SegmentBuffer view = new SegmentBuffer(segment.asSlice(offset + index, (long) length), null, null, 0, length, readOnly, false, rootOrThis());
-        view.order = order;
-        return view;
+        return newView(segment.asSlice(index, length));
     }
 
     @Override
     public Buffer duplicate() {
         ensureOpen();
-        SegmentBuffer duplicate = new SegmentBuffer(segment, null, null, offset, capacity, readOnly, false, rootOrThis());
-        duplicate.order = order;
+        SegmentBuffer duplicate = newView(segment);
         duplicate.position = position;
         duplicate.limit = limit;
         return duplicate;
@@ -600,31 +610,29 @@ public final class SegmentBuffer implements Buffer {
     @Override
     public Buffer asReadOnly() {
         ensureOpen();
-        if (readOnly) {
+        if (segment.isReadOnly()) {
             return this;
         }
-        SegmentBuffer view = new SegmentBuffer(segment, null, null, offset, capacity, true, false, rootOrThis());
+        return newView(segment.asReadOnly());
+    }
+
+    /** a view over an already sliced window; it shares the order of this buffer */
+    private SegmentBuffer newView(MemorySegment window) {
+        SegmentBuffer view = new SegmentBuffer(window, root);
         view.order = order;
-        view.position = position;
-        view.limit = limit;
         return view;
     }
 
     @Override
     public ByteBuffer asByteBuffer() {
         ensureOpen();
-        ByteBuffer view = nio().duplicate();
-        view.position(offset).limit(offset + capacity);
-        ByteBuffer slice = readOnly ? view.asReadOnlyBuffer().slice() : view.slice();
-        // a derived ByteBuffer is always big-endian
-        return slice.order(order);
+        return nio().duplicate().order(order);
     }
 
     @Override
     public MemorySegment asSegment() {
         ensureOpen();
-        MemorySegment slice = segment.asSlice(offset, capacity);
-        return readOnly ? slice.asReadOnly() : slice;
+        return segment;
     }
 
     // ---- copy ----
@@ -640,7 +648,7 @@ public final class SegmentBuffer implements Buffer {
         checkIndex(index, length);
         SegmentBuffer copy = (SegmentBuffer) SegmentBuffer.allocate(length);
         copy.order(order);
-        copy.nio().put(0, nio(), offset + index, length);
+        copy.nio().put(0, nio(), index, length);
         return copy;
     }
 
@@ -648,7 +656,7 @@ public final class SegmentBuffer implements Buffer {
     public byte[] toArray() {
         ensureOpen();
         byte[] result = new byte[limit - position];
-        nio().get(offset + position, result, 0, result.length);
+        nio().get(position, result, 0, result.length);
         return result;
     }
 
@@ -662,7 +670,7 @@ public final class SegmentBuffer implements Buffer {
     @Override
     public Buffer order(ByteOrder order) {
         ensureOpen();
-        this.order = java.util.Objects.requireNonNull(order, "order");
+        this.order = Objects.requireNonNull(order, "order");
         ByteBuffer view = nio;
         if (view != null) {
             view.order(this.order);
@@ -678,17 +686,17 @@ public final class SegmentBuffer implements Buffer {
         int length = limit - position;
         if (position > 0 && length > 0) {
             // even from a buffer into itself, as if through a temporary
-            nio().put(offset, nio(), offset + position, length);
+            nio().put(0, nio(), position, length);
         }
         position = length;
-        limit = capacity;
+        limit = capacity();
         return this;
     }
 
     @Override
     public Buffer zero() {
         ensureWritable();
-        segment.asSlice(offset, capacity).fill((byte) 0);
+        segment.fill((byte) 0);
         return this;
     }
 
@@ -704,10 +712,13 @@ public final class SegmentBuffer implements Buffer {
             closed = true;
         }
         // outside the monitor: the pool bookkeeping does not close races
-        if (pool != null) {
-            pool.recycle(this);
-        } else if (owner && arena != null) {
-            arena.close();
+        if (root == this) {
+            // this buffer controls the storage: it frees it, or returns its cell to the pool
+            if (pool != null) {
+                pool.recycle(this);
+            } else if (arena != null) {
+                arena.close();
+            }
         }
     }
 
@@ -734,12 +745,12 @@ public final class SegmentBuffer implements Buffer {
 
     @Override
     public String toString() {
-        return "Buffer[type=" + type() + ", offset=" + offset + ", capacity=" + capacity
+        return "Buffer[type=" + type() + ", capacity=" + (int) segment.byteSize()
             + ", position=" + position + ", limit=" + limit
-            + (readOnly ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
+            + (segment.isReadOnly() ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
-    /** the ByteBuffer view of the whole storage, created on first use; byte order follows this buffer */
+    /** the ByteBuffer view of the storage, created on first use; byte order follows this buffer */
     ByteBuffer nio() {
         ByteBuffer view = nio;
         if (view == null) {
@@ -747,15 +758,6 @@ public final class SegmentBuffer implements Buffer {
             nio = view;
         }
         return view;
-    }
-
-    /** the buffer that controls the lifetime of the storage, for the views to watch */
-    private SegmentBuffer rootOrThis() {
-        if (owner || pool != null) {
-            // the owner, or the pooled wrapper whose return the pool is watching
-            return this;
-        }
-        return root;
     }
 
     void ensureOpenForCopies() {
@@ -766,20 +768,22 @@ public final class SegmentBuffer implements Buffer {
         if (closed) {
             throw new IllegalStateException("Buffer is closed");
         }
-        SegmentBuffer ownerBuffer = root;
-        if (ownerBuffer != null) {
-            ownerBuffer.ensureOpen();
+        // a controller points root at itself; a view watches the controller of the storage
+        SegmentBuffer controller = root;
+        if (controller != null && controller != this) {
+            controller.ensureOpen();
         }
     }
 
     private void ensureWritable() {
         ensureOpen();
-        if (readOnly) {
+        if (segment.isReadOnly()) {
             throw new ReadOnlyBufferException();
         }
     }
 
     private void checkIndex(int index, int bytes) {
+        int capacity = (int) segment.byteSize();
         if (index < 0 || bytes < 0 || bytes > capacity - index) {
             throw new IndexOutOfBoundsException(
                 "index " + index + ", " + bytes + " bytes, capacity " + capacity);
@@ -811,50 +815,50 @@ public final class SegmentBuffer implements Buffer {
     // ---- the byte order, through ordered value layouts ----
 
     private char charAt(int index) {
-        return segment.get(order == ByteOrder.BIG_ENDIAN ? CHAR_BE : CHAR_LE, offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? CHAR_BE : CHAR_LE, index);
     }
 
     private void putCharAt(int index, char value) {
-        segment.set(order == ByteOrder.BIG_ENDIAN ? CHAR_BE : CHAR_LE, offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? CHAR_BE : CHAR_LE, index, value);
     }
 
     private short shortAt(int index) {
-        return segment.get(order == ByteOrder.BIG_ENDIAN ? SHORT_BE : SHORT_LE, offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? SHORT_BE : SHORT_LE, index);
     }
 
     private void putShortAt(int index, short value) {
-        segment.set(order == ByteOrder.BIG_ENDIAN ? SHORT_BE : SHORT_LE, offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? SHORT_BE : SHORT_LE, index, value);
     }
 
     private int intAt(int index) {
-        return segment.get(order == ByteOrder.BIG_ENDIAN ? INT_BE : INT_LE, offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? INT_BE : INT_LE, index);
     }
 
     private void putIntAt(int index, int value) {
-        segment.set(order == ByteOrder.BIG_ENDIAN ? INT_BE : INT_LE, offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? INT_BE : INT_LE, index, value);
     }
 
     private long longAt(int index) {
-        return segment.get(order == ByteOrder.BIG_ENDIAN ? LONG_BE : LONG_LE, offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? LONG_BE : LONG_LE, index);
     }
 
     private void putLongAt(int index, long value) {
-        segment.set(order == ByteOrder.BIG_ENDIAN ? LONG_BE : LONG_LE, offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? LONG_BE : LONG_LE, index, value);
     }
 
     private float floatAt(int index) {
-        return segment.get(order == ByteOrder.BIG_ENDIAN ? FLOAT_BE : FLOAT_LE, offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? FLOAT_BE : FLOAT_LE, index);
     }
 
     private void putFloatAt(int index, float value) {
-        segment.set(order == ByteOrder.BIG_ENDIAN ? FLOAT_BE : FLOAT_LE, offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? FLOAT_BE : FLOAT_LE, index, value);
     }
 
     private double doubleAt(int index) {
-        return segment.get(order == ByteOrder.BIG_ENDIAN ? DOUBLE_BE : DOUBLE_LE, offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? DOUBLE_BE : DOUBLE_LE, index);
     }
 
     private void putDoubleAt(int index, double value) {
-        segment.set(order == ByteOrder.BIG_ENDIAN ? DOUBLE_BE : DOUBLE_LE, offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? DOUBLE_BE : DOUBLE_LE, index, value);
     }
 }

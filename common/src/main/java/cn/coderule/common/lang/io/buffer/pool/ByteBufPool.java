@@ -2,7 +2,6 @@ package cn.coderule.common.lang.io.buffer.pool;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
-import io.netty.buffer.Unpooled;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.Buffer;
 import cn.coderule.common.lang.io.buffer.impl.ByteBufBuffer;
@@ -39,7 +38,6 @@ public final class ByteBufPool implements BufferPool {
     private final boolean zeroOnRecycle;
     /** how many tracked buffers are out; the cap that acquire checks, updated without a lock */
     private final AtomicInteger borrowed = new AtomicInteger();
-    private boolean closed;
 
     /** unbounded: acquire always succeeds, the pool of Netty grows with the load */
     public ByteBufPool(int cellSize) {

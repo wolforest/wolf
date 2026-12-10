@@ -107,6 +107,8 @@ public final class DirectPool implements BufferPool {
             throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
         }
         ByteBuffer cell = pooled.pooledCell();
+        assert cell != null;
+
         synchronized (this) {
             if (closed) {
                 throw new IllegalStateException("pool is closed");

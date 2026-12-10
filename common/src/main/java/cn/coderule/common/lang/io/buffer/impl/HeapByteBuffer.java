@@ -1,8 +1,8 @@
 package cn.coderule.common.lang.io.buffer.impl;
 
+import cn.coderule.common.lang.io.buffer.Buffer;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.BufferType;
-import cn.coderule.common.lang.io.buffer.Buffer;
 import java.lang.foreign.MemorySegment;
 import java.nio.BufferOverflowException;
 import java.nio.BufferUnderflowException;
@@ -12,44 +12,70 @@ import java.nio.ReadOnlyBufferException;
 import java.util.Objects;
 
 /**
- * plan-2 standalone implementation: a heap byte array carries the content, every accessor goes
- * through the array directly and the byte order is assembled by hand.
+ * plan-2 standalone implementation: a heap byte array carries the content through a ByteBuffer
+ * over it, so that the window, the byte order and the read-only state are the ByteBuffer's own.
+ *
+ * <p>The buffer is a window of the array: position 0 is the first byte of the window, the limit
+ * is its end, and a view is a slice of the window. {@link #array()} and {@link #arrayOffset()}
+ * still hand out the whole backing array and the start of the window in it.
  */
 public final class HeapByteBuffer implements Buffer {
 
-    final byte[] array;
+    /** the heap window of this buffer: the access channel and the source of the properties */
+    final ByteBuffer bb;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
     final BufferPool pool;
-    final int offset;
-    private final int capacity;
-    private final boolean readOnly;
-    /** true only for the buffer that was created around a fresh array */
-    private final boolean owner;
-    /** the buffer that owns the storage; null when this buffer is the owner or the storage is foreign */
+    /**
+     * the buffer that controls the lifetime of the storage: this buffer when it owns the storage
+     * or was lent by a pool, the controller when it is a view, null when the storage is foreign.
+     */
     private final HeapByteBuffer root;
     private volatile boolean closed;
-    private ByteOrder order = ByteOrder.BIG_ENDIAN;
     private int position;
     private int limit;
 
-    HeapByteBuffer(byte[] array, int offset, int capacity, boolean readOnly, boolean owner) {
-        this(array, offset, capacity, readOnly, owner, null, null);
-    }
-
-    HeapByteBuffer(byte[] array, int offset, int capacity, boolean readOnly, boolean owner, HeapByteBuffer root, BufferPool pool) {
-        this.array = array;
+    /** storage of the caller: foreign, or lent by a pool */
+    HeapByteBuffer(ByteBuffer buffer, BufferPool pool) {
+        // the pooled wrapper controls the lifetime of the storage, so it points root at itself;
+        // a buffer over foreign storage points it nowhere.
+        this.root = pool != null ? this : null;
+        // bb is the window of this buffer: position 0 is the first byte of the window, the limit
+        // is its end, and every access is absolute. The pooled wrapper keeps the buffer as-is, so
+        // that its array is the cell it returns to the pool; a buffer over foreign storage slices
+        // it, which makes the window start at the current position of the caller buffer and keeps
+        // its read-only state.
+        this.bb = root == this ? buffer : buffer.slice();
+        this.bb.order(ByteOrder.BIG_ENDIAN);
         this.pool = pool;
-        this.offset = offset;
-        this.capacity = capacity;
-        this.readOnly = readOnly;
-        this.owner = owner;
-        this.root = root;
-        this.limit = capacity;
+        this.limit = this.bb.capacity();
     }
 
-    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell. For the pool implementations */
-    public static Buffer pooled(byte[] cell, BufferPool pool) {
-        return new HeapByteBuffer(cell, 0, cell.length, false, false, null, pool);
+    /** a buffer over the whole array it owns: closing it frees nothing, the heap is left to the GC */
+    private HeapByteBuffer(ByteBuffer owned) {
+        this.root = this;
+        this.bb = owned;
+        this.bb.order(ByteOrder.BIG_ENDIAN);
+        this.pool = null;
+        this.limit = this.bb.capacity();
+    }
+
+    /** a view over a slice of a source buffer; created through {@link #newView} */
+    private HeapByteBuffer(ByteBuffer view, HeapByteBuffer root, BufferPool pool) {
+        this.bb = view;
+        this.pool = pool;
+        this.root = root;
+        this.limit = view.capacity();
+    }
+
+    /**
+     * Creates a view of this buffer: the slice is the window of the view, so that its indexes
+     * start at zero, and it inherits the byte order and the read-only state of this buffer. A
+     * view never owns the storage; it watches {@code root} so that access after the storage
+     * closed fails instead of reaching the array of somebody else.
+     */
+    private HeapByteBuffer newView(int index, int length, BufferPool pool) {
+        return new HeapByteBuffer(
+            bb.slice(index, length).order(order()), root, pool);
     }
 
     /** creates zeroed heap storage of the size, and owns it */
@@ -57,7 +83,12 @@ public final class HeapByteBuffer implements Buffer {
         if (capacity < 0) {
             throw new IllegalArgumentException("negative capacity: " + capacity);
         }
-        return new HeapByteBuffer(new byte[capacity], 0, capacity, false, true, null, null);
+        return new HeapByteBuffer(ByteBuffer.wrap(new byte[capacity]));
+    }
+
+    /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell. For the pool implementations */
+    public static Buffer pooled(byte[] cell, BufferPool pool) {
+        return new HeapByteBuffer(ByteBuffer.wrap(cell), pool);
     }
 
     /**
@@ -67,7 +98,7 @@ public final class HeapByteBuffer implements Buffer {
     public static Buffer wrap(byte[] array, int offset, int length) {
         Objects.requireNonNull(array, "array");
         Objects.checkFromIndexSize(offset, length, array.length);
-        return new HeapByteBuffer(array, offset, length, false, false, null, null);
+        return new HeapByteBuffer(ByteBuffer.wrap(array, offset, length), null);
     }
 
     /**
@@ -76,8 +107,7 @@ public final class HeapByteBuffer implements Buffer {
      */
     public static Buffer wrap(ByteBuffer buffer) {
         Objects.requireNonNull(buffer, "buffer");
-        int offset = buffer.arrayOffset() + buffer.position();
-        return new HeapByteBuffer(buffer.array(), offset, buffer.remaining(), false, false, null, null);
+        return new HeapByteBuffer(buffer, null);
     }
 
     @Override
@@ -88,7 +118,7 @@ public final class HeapByteBuffer implements Buffer {
     @Override
     public int capacity() {
         ensureOpen();
-        return capacity;
+        return bb.capacity();
     }
 
     @Override
@@ -98,30 +128,30 @@ public final class HeapByteBuffer implements Buffer {
 
     @Override
     public boolean isReadOnly() {
-        return readOnly;
+        return bb.isReadOnly();
     }
 
     @Override
     public boolean hasArray() {
-        return !readOnly;
+        return bb.hasArray();
     }
 
     @Override
     public byte[] array() {
         ensureOpen();
-        if (readOnly) {
+        if (!bb.hasArray()) {
             throw new ReadOnlyBufferException();
         }
-        return array;
+        return bb.array();
     }
 
     @Override
     public int arrayOffset() {
         ensureOpen();
-        if (readOnly) {
+        if (!bb.hasArray()) {
             throw new ReadOnlyBufferException();
         }
-        return offset;
+        return bb.arrayOffset();
     }
 
     @Override
@@ -149,7 +179,7 @@ public final class HeapByteBuffer implements Buffer {
     @Override
     public Buffer limit(int newLimit) {
         ensureOpen();
-        if (newLimit < 0 || newLimit > capacity) {
+        if (newLimit < 0 || newLimit > bb.capacity()) {
             throw new IllegalArgumentException("limit " + newLimit + " is out of range");
         }
         limit = newLimit;
@@ -175,7 +205,7 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer clear() {
         ensureOpen();
         position = 0;
-        limit = capacity;
+        limit = bb.capacity();
         return this;
     }
 
@@ -199,79 +229,79 @@ public final class HeapByteBuffer implements Buffer {
     @Override
     public byte get() {
         int index = next(1);
-        return array[offset + index];
+        return bb.get(index);
     }
 
     @Override
     public Buffer put(byte value) {
         int index = nextWritable(1);
-        array[offset + index] = value;
+        bb.put(index, value);
         return this;
     }
 
     @Override
     public char getChar() {
-        return charAt(next(2));
+        return bb.getChar(next(2));
     }
 
     @Override
     public Buffer putChar(char value) {
-        putCharAt(nextWritable(2), value);
+        bb.putChar(nextWritable(2), value);
         return this;
     }
 
     @Override
     public short getShort() {
-        return shortAt(next(2));
+        return bb.getShort(next(2));
     }
 
     @Override
     public Buffer putShort(short value) {
-        putShortAt(nextWritable(2), value);
+        bb.putShort(nextWritable(2), value);
         return this;
     }
 
     @Override
     public int getInt() {
-        return intAt(next(4));
+        return bb.getInt(next(4));
     }
 
     @Override
     public Buffer putInt(int value) {
-        putIntAt(nextWritable(4), value);
+        bb.putInt(nextWritable(4), value);
         return this;
     }
 
     @Override
     public long getLong() {
-        return longAt(next(8));
+        return bb.getLong(next(8));
     }
 
     @Override
     public Buffer putLong(long value) {
-        putLongAt(nextWritable(8), value);
+        bb.putLong(nextWritable(8), value);
         return this;
     }
 
     @Override
     public float getFloat() {
-        return floatAt(next(4));
+        return bb.getFloat(next(4));
     }
 
     @Override
     public Buffer putFloat(float value) {
-        putFloatAt(nextWritable(4), value);
+        bb.putFloat(nextWritable(4), value);
         return this;
     }
 
     @Override
     public double getDouble() {
-        return doubleAt(next(8));
+        return bb.getDouble(next(8));
     }
 
     @Override
     public Buffer putDouble(double value) {
-        putDoubleAt(nextWritable(8), value);
+        bb.putDouble(nextWritable(8), value);
         return this;
     }
 
@@ -282,21 +312,21 @@ public final class HeapByteBuffer implements Buffer {
 
     @Override
     public Buffer get(byte[] dst, int dstOffset, int length) {
-        java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
+        Objects.checkFromIndexSize(dstOffset, length, dst.length);
         int index = next(length);
-        System.arraycopy(array, offset + index, dst, dstOffset, length);
+        bb.get(index, dst, dstOffset, length);
         return this;
     }
 
     @Override
     public Buffer get(ByteBuffer dst) {
-        java.util.Objects.requireNonNull(dst, "dst");
+        Objects.requireNonNull(dst, "dst");
         int length = dst.remaining();
         ensureOpen();
         if (length > limit - position) {
             throw new BufferUnderflowException();
         }
-        dst.put(dst.position(), array, offset + position, length);
+        read(position, dst, dst.position(), length);
         position += length;
         dst.position(dst.position() + length);
         return this;
@@ -309,21 +339,21 @@ public final class HeapByteBuffer implements Buffer {
 
     @Override
     public Buffer put(byte[] src, int srcOffset, int length) {
-        java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
+        Objects.checkFromIndexSize(srcOffset, length, src.length);
         int index = nextWritable(length);
-        System.arraycopy(src, srcOffset, array, offset + index, length);
+        bb.put(index, src, srcOffset, length);
         return this;
     }
 
     @Override
     public Buffer put(ByteBuffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         int length = src.remaining();
         ensureWritable();
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        src.get(src.position(), array, offset + position, length);
+        bb.put(position, src, src.position(), length);
         position += length;
         src.position(src.position() + length);
         return this;
@@ -331,7 +361,7 @@ public final class HeapByteBuffer implements Buffer {
 
     @Override
     public Buffer put(Buffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         if (src == this) {
             throw new IllegalArgumentException("a buffer can not be copied into itself");
         }
@@ -340,25 +370,26 @@ public final class HeapByteBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        if (src instanceof HeapByteBuffer source) {
-            source.ensureOpenForCopies();
-            // fast path: array to array
-            System.arraycopy(source.array, source.offset + source.position, array, offset + position, length);
-            position += length;
-            source.position += length;
-            return this;
-        }
-        // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
-        if (src instanceof DirectByteBuffer source) {
-            source.bb.get(src.position(), array, offset + position, length);
-        } else if (src instanceof SegmentBuffer source) {
-            source.nio().get(source.offset + src.position(), array, offset + position, length);
-        } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
-            source.nioBufferOrNull().get(src.position(), array, offset + position, length);
-        } else {
-            byte[] tmp = new byte[length];
-            src.get(tmp);
-            System.arraycopy(tmp, 0, array, offset + position, length);
+        switch (src) {
+            case HeapByteBuffer source -> {
+                source.ensureOpenForCopies();
+                // fast path: ByteBuffer to ByteBuffer, even when the ranges overlap
+                bb.put(position, source.bb, source.position, length);
+                position += length;
+                source.position += length;
+                return this;
+            }
+
+            // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
+            case DirectByteBuffer source -> bb.put(position, source.bb, src.position(), length);
+            case SegmentBuffer source -> bb.put(position, source.nio(), src.position(), length);
+            case ByteBufBuffer source when source.nioBufferOrNull() != null ->
+                bb.put(position, source.nioBufferOrNull(), src.position(), length);
+            default -> {
+                byte[] tmp = new byte[length];
+                src.get(tmp);
+                bb.put(position, tmp, 0, length);
+            }
         }
         src.position(src.position() + length);
         position += length;
@@ -371,14 +402,14 @@ public final class HeapByteBuffer implements Buffer {
     public byte get(int index) {
         ensureOpen();
         checkIndex(index, 1);
-        return array[offset + index];
+        return bb.get(index);
     }
 
     @Override
     public Buffer put(int index, byte value) {
         ensureWritable();
         checkIndex(index, 1);
-        array[offset + index] = value;
+        bb.put(index, value);
         return this;
     }
 
@@ -386,14 +417,14 @@ public final class HeapByteBuffer implements Buffer {
     public char getChar(int index) {
         ensureOpen();
         checkIndex(index, 2);
-        return charAt(index);
+        return bb.getChar(index);
     }
 
     @Override
     public Buffer putChar(int index, char value) {
         ensureWritable();
         checkIndex(index, 2);
-        putCharAt(index, value);
+        bb.putChar(index, value);
         return this;
     }
 
@@ -401,14 +432,14 @@ public final class HeapByteBuffer implements Buffer {
     public short getShort(int index) {
         ensureOpen();
         checkIndex(index, 2);
-        return shortAt(index);
+        return bb.getShort(index);
     }
 
     @Override
     public Buffer putShort(int index, short value) {
         ensureWritable();
         checkIndex(index, 2);
-        putShortAt(index, value);
+        bb.putShort(index, value);
         return this;
     }
 
@@ -416,14 +447,14 @@ public final class HeapByteBuffer implements Buffer {
     public int getInt(int index) {
         ensureOpen();
         checkIndex(index, 4);
-        return intAt(index);
+        return bb.getInt(index);
     }
 
     @Override
     public Buffer putInt(int index, int value) {
         ensureWritable();
         checkIndex(index, 4);
-        putIntAt(index, value);
+        bb.putInt(index, value);
         return this;
     }
 
@@ -431,14 +462,14 @@ public final class HeapByteBuffer implements Buffer {
     public long getLong(int index) {
         ensureOpen();
         checkIndex(index, 8);
-        return longAt(index);
+        return bb.getLong(index);
     }
 
     @Override
     public Buffer putLong(int index, long value) {
         ensureWritable();
         checkIndex(index, 8);
-        putLongAt(index, value);
+        bb.putLong(index, value);
         return this;
     }
 
@@ -446,14 +477,14 @@ public final class HeapByteBuffer implements Buffer {
     public float getFloat(int index) {
         ensureOpen();
         checkIndex(index, 4);
-        return floatAt(index);
+        return bb.getFloat(index);
     }
 
     @Override
     public Buffer putFloat(int index, float value) {
         ensureWritable();
         checkIndex(index, 4);
-        putFloatAt(index, value);
+        bb.putFloat(index, value);
         return this;
     }
 
@@ -461,14 +492,14 @@ public final class HeapByteBuffer implements Buffer {
     public double getDouble(int index) {
         ensureOpen();
         checkIndex(index, 8);
-        return doubleAt(index);
+        return bb.getDouble(index);
     }
 
     @Override
     public Buffer putDouble(int index, double value) {
         ensureWritable();
         checkIndex(index, 8);
-        putDoubleAt(index, value);
+        bb.putDouble(index, value);
         return this;
     }
 
@@ -481,14 +512,14 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer get(int index, byte[] dst, int dstOffset, int length) {
         ensureOpen();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
-        System.arraycopy(array, offset + index, dst, dstOffset, length);
+        Objects.checkFromIndexSize(dstOffset, length, dst.length);
+        bb.get(index, dst, dstOffset, length);
         return this;
     }
 
     @Override
     public Buffer get(int index, ByteBuffer dst) {
-        java.util.Objects.requireNonNull(dst, "dst");
+        Objects.requireNonNull(dst, "dst");
         return get(index, dst, dst.position(), dst.remaining());
     }
 
@@ -496,8 +527,8 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer get(int index, ByteBuffer dst, int dstIndex, int length) {
         ensureOpen();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(dstIndex, length, dst.limit());
-        dst.put(dstIndex, array, offset + index, length);
+        Objects.checkFromIndexSize(dstIndex, length, dst.limit());
+        read(index, dst, dstIndex, length);
         return this;
     }
 
@@ -510,8 +541,8 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer put(int index, byte[] src, int srcOffset, int length) {
         ensureWritable();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
-        System.arraycopy(src, srcOffset, array, offset + index, length);
+        Objects.checkFromIndexSize(srcOffset, length, src.length);
+        bb.put(index, src, srcOffset, length);
         return this;
     }
 
@@ -524,14 +555,14 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer put(int index, ByteBuffer src, int srcIndex, int length) {
         ensureWritable();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(srcIndex, length, src.limit());
-        src.get(srcIndex, array, offset + index, length);
+        Objects.checkFromIndexSize(srcIndex, length, src.limit());
+        bb.put(index, src, srcIndex, length);
         return this;
     }
 
     @Override
     public Buffer put(int index, Buffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         return put(index, src, src.position(), src.remaining());
     }
 
@@ -541,21 +572,21 @@ public final class HeapByteBuffer implements Buffer {
         checkIndex(index, length);
         if (src instanceof HeapByteBuffer source) {
             source.ensureOpenForCopies();
-            // fast path: array to array, also when the ranges overlap, as if through a temporary
-            System.arraycopy(source.array, source.offset + srcIndex, array, offset + index, length);
+            // fast path: ByteBuffer to ByteBuffer, even when the ranges overlap
+            bb.put(index, source.bb, srcIndex, length);
             return this;
         }
         // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
         if (src instanceof DirectByteBuffer source) {
-            source.bb.get(srcIndex, array, offset + index, length);
+            bb.put(index, source.bb, srcIndex, length);
         } else if (src instanceof SegmentBuffer source) {
-            source.nio().get(source.offset + srcIndex, array, offset + index, length);
+            bb.put(index, source.nio(), srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
-            source.nioBufferOrNull().get(srcIndex, array, offset + index, length);
+            bb.put(index, source.nioBufferOrNull(), srcIndex, length);
         } else {
             byte[] tmp = new byte[length];
             src.get(srcIndex, tmp, 0, length);
-            System.arraycopy(tmp, 0, array, offset + index, length);
+            bb.put(index, tmp, 0, length);
         }
         return this;
     }
@@ -571,16 +602,13 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer slice(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        HeapByteBuffer view = new HeapByteBuffer(array, offset + index, length, readOnly, false, rootOrThis(), null);
-        view.order = order;
-        return view;
+        return newView(index, length, null);
     }
 
     @Override
     public Buffer duplicate() {
         ensureOpen();
-        HeapByteBuffer duplicate = new HeapByteBuffer(array, offset, capacity, readOnly, false, rootOrThis(), null);
-        duplicate.order = order;
+        HeapByteBuffer duplicate = newView(0, bb.capacity(), null);
         duplicate.position = position;
         duplicate.limit = limit;
         return duplicate;
@@ -589,29 +617,31 @@ public final class HeapByteBuffer implements Buffer {
     @Override
     public Buffer asReadOnly() {
         ensureOpen();
-        if (readOnly) {
+        if (bb.isReadOnly()) {
             return this;
         }
-        HeapByteBuffer view = new HeapByteBuffer(array, offset, capacity, true, false, rootOrThis(), null);
-        view.order = order;
-        view.position = position;
-        view.limit = limit;
-        return view;
+        // wrapping the storage makes the view read-only, which is the only state this buffer lacks
+        ByteBuffer view = bb.asReadOnlyBuffer().order(order());
+        HeapByteBuffer readOnly = new HeapByteBuffer(view, root, null);
+        readOnly.position = position;
+        readOnly.limit = limit;
+        return readOnly;
     }
 
     @Override
     public ByteBuffer asByteBuffer() {
         ensureOpen();
-        ByteBuffer slice = ByteBuffer.wrap(array, offset, capacity).slice();
-        slice.order(order);
-        return readOnly ? slice.asReadOnlyBuffer() : slice;
+        ByteBuffer view = bb.duplicate();
+        view.position(0).limit(bb.capacity());
+        // a slice of a read-only buffer is read-only, and a derived ByteBuffer is big-endian
+        return view.slice().order(bb.order());
     }
 
     @Override
     public MemorySegment asSegment() {
         ensureOpen();
-        MemorySegment segment = MemorySegment.ofArray(array).asSlice(offset, capacity);
-        return readOnly ? segment.asReadOnly() : segment;
+        // the segment of a read-only buffer is read-only
+        return MemorySegment.ofBuffer(bb);
     }
 
     // ---- copy ----
@@ -625,9 +655,9 @@ public final class HeapByteBuffer implements Buffer {
     public Buffer copy(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        HeapByteBuffer copy = new HeapByteBuffer(new byte[length], 0, length, false, true, null, null);
-        copy.order = order;
-        System.arraycopy(array, offset + index, copy.array, 0, length);
+        HeapByteBuffer copy = new HeapByteBuffer(ByteBuffer.wrap(new byte[length]));
+        copy.order(order());
+        copy.bb.put(0, bb, index, length);
         return copy;
     }
 
@@ -635,7 +665,7 @@ public final class HeapByteBuffer implements Buffer {
     public byte[] toArray() {
         ensureOpen();
         byte[] result = new byte[limit - position];
-        System.arraycopy(array, offset + position, result, 0, result.length);
+        bb.get(position, result, 0, result.length);
         return result;
     }
 
@@ -643,13 +673,13 @@ public final class HeapByteBuffer implements Buffer {
 
     @Override
     public ByteOrder order() {
-        return order;
+        return bb.order();
     }
 
     @Override
     public Buffer order(ByteOrder order) {
         ensureOpen();
-        this.order = java.util.Objects.requireNonNull(order, "order");
+        bb.order(Objects.requireNonNull(order, "order"));
         return this;
     }
 
@@ -660,18 +690,28 @@ public final class HeapByteBuffer implements Buffer {
         ensureWritable();
         int length = limit - position;
         if (position > 0 && length > 0) {
-            // as if through a temporary, System.arraycopy handles the overlap
-            System.arraycopy(array, offset + position, array, offset, length);
+            // even from a buffer into itself, as if through a temporary
+            bb.put(0, bb, position, length);
         }
         position = length;
-        limit = capacity;
+        limit = bb.capacity();
         return this;
     }
+
+    /** a block of zeros, for zero to hand out in chunks instead of byte by byte */
+    private static final byte[] ZEROS = new byte[4096];
 
     @Override
     public Buffer zero() {
         ensureWritable();
-        java.util.Arrays.fill(array, offset, offset + capacity, (byte) 0);
+        int index = 0;
+        int remaining = bb.capacity();
+        while (remaining > 0) {
+            int chunk = Math.min(remaining, ZEROS.length);
+            bb.put(index, ZEROS, 0, chunk);
+            index += chunk;
+            remaining -= chunk;
+        }
         return this;
     }
 
@@ -687,7 +727,7 @@ public final class HeapByteBuffer implements Buffer {
             closed = true;
         }
         // outside the monitor: the pool bookkeeping does not close races
-        if (pool != null) {
+        if (root == this && pool != null) {
             pool.recycle(this);
         }
         // the heap is left to the GC
@@ -711,23 +751,14 @@ public final class HeapByteBuffer implements Buffer {
 
     /** internal protocol of the pools: the cell of a pooled buffer, null for anything else */
     public byte[] pooledCell() {
-        return pool != null ? array : null;
+        return pool != null ? bb.array() : null;
     }
 
     @Override
     public String toString() {
-        return "Buffer[type=" + type() + ", offset=" + offset + ", capacity=" + capacity
+        return "Buffer[type=" + type() + ", capacity=" + bb.capacity()
             + ", position=" + position + ", limit=" + limit
-            + (readOnly ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
-    }
-
-    /** the buffer that controls the lifetime of the storage, for the views to watch */
-    private HeapByteBuffer rootOrThis() {
-        if (owner || pool != null) {
-            // the owner, or the pooled wrapper whose return the pool is watching
-            return this;
-        }
-        return root;
+            + (bb.isReadOnly() ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
     void ensureOpenForCopies() {
@@ -738,20 +769,22 @@ public final class HeapByteBuffer implements Buffer {
         if (closed) {
             throw new IllegalStateException("Buffer is closed");
         }
-        HeapByteBuffer ownerBuffer = root;
-        if (ownerBuffer != null) {
-            ownerBuffer.ensureOpen();
+        // a controller points root at itself; a view watches the controller of the storage
+        HeapByteBuffer controller = root;
+        if (controller != null && controller != this) {
+            controller.ensureOpen();
         }
     }
 
     private void ensureWritable() {
         ensureOpen();
-        if (readOnly) {
+        if (bb.isReadOnly()) {
             throw new ReadOnlyBufferException();
         }
     }
 
     private void checkIndex(int index, int bytes) {
+        int capacity = bb.capacity();
         if (index < 0 || bytes < 0 || bytes > capacity - index) {
             throw new IndexOutOfBoundsException(
                 "index " + index + ", " + bytes + " bytes, capacity " + capacity);
@@ -780,110 +813,13 @@ public final class HeapByteBuffer implements Buffer {
         return index;
     }
 
-    // ---- the byte order, assembled by hand ----
-
-    private char charAt(int index) {
-        int i = offset + index;
-        return order == ByteOrder.BIG_ENDIAN
-            ? (char) (((array[i] & 0xFF) << 8) | (array[i + 1] & 0xFF))
-            : (char) (((array[i + 1] & 0xFF) << 8) | (array[i] & 0xFF));
-    }
-
-    private void putCharAt(int index, char value) {
-        int i = offset + index;
-        if (order == ByteOrder.BIG_ENDIAN) {
-            array[i] = (byte) (value >>> 8);
-            array[i + 1] = (byte) value;
-        } else {
-            array[i] = (byte) value;
-            array[i + 1] = (byte) (value >>> 8);
-        }
-    }
-
-    private short shortAt(int index) {
-        int i = offset + index;
-        return order == ByteOrder.BIG_ENDIAN
-            ? (short) (((array[i] & 0xFF) << 8) | (array[i + 1] & 0xFF))
-            : (short) (((array[i + 1] & 0xFF) << 8) | (array[i] & 0xFF));
-    }
-
-    private void putShortAt(int index, short value) {
-        int i = offset + index;
-        if (order == ByteOrder.BIG_ENDIAN) {
-            array[i] = (byte) (value >>> 8);
-            array[i + 1] = (byte) value;
-        } else {
-            array[i] = (byte) value;
-            array[i + 1] = (byte) (value >>> 8);
-        }
-    }
-
-    private int intAt(int index) {
-        int i = offset + index;
-        if (order == ByteOrder.BIG_ENDIAN) {
-            return ((array[i] & 0xFF) << 24) | ((array[i + 1] & 0xFF) << 16)
-                | ((array[i + 2] & 0xFF) << 8) | (array[i + 3] & 0xFF);
-        }
-        return ((array[i + 3] & 0xFF) << 24) | ((array[i + 2] & 0xFF) << 16)
-            | ((array[i + 1] & 0xFF) << 8) | (array[i] & 0xFF);
-    }
-
-    private void putIntAt(int index, int value) {
-        int i = offset + index;
-        if (order == ByteOrder.BIG_ENDIAN) {
-            array[i] = (byte) (value >>> 24);
-            array[i + 1] = (byte) (value >>> 16);
-            array[i + 2] = (byte) (value >>> 8);
-            array[i + 3] = (byte) value;
-        } else {
-            array[i] = (byte) value;
-            array[i + 1] = (byte) (value >>> 8);
-            array[i + 2] = (byte) (value >>> 16);
-            array[i + 3] = (byte) (value >>> 24);
-        }
-    }
-
-    private long longAt(int index) {
-        int i = offset + index;
-        long result = 0;
-        if (order == ByteOrder.BIG_ENDIAN) {
-            for (int n = 0; n < 8; n++) {
-                result = (result << 8) | (array[i + n] & 0xFF);
-            }
-        } else {
-            for (int n = 7; n >= 0; n--) {
-                result = (result << 8) | (array[i + n] & 0xFF);
-            }
-        }
-        return result;
-    }
-
-    private void putLongAt(int index, long value) {
-        int i = offset + index;
-        if (order == ByteOrder.BIG_ENDIAN) {
-            for (int n = 0; n < 8; n++) {
-                array[i + n] = (byte) (value >>> (56 - 8 * n));
-            }
-        } else {
-            for (int n = 0; n < 8; n++) {
-                array[i + n] = (byte) (value >>> (8 * n));
-            }
-        }
-    }
-
-    private float floatAt(int index) {
-        return Float.intBitsToFloat(intAt(index));
-    }
-
-    private void putFloatAt(int index, float value) {
-        putIntAt(index, Float.floatToRawIntBits(value));
-    }
-
-    private double doubleAt(int index) {
-        return Double.longBitsToDouble(longAt(index));
-    }
-
-    private void putDoubleAt(int index, double value) {
-        putLongAt(index, Double.doubleToRawLongBits(value));
+    /** copies length bytes of this buffer from index into dst at dstIndex; the ranges are checked by the caller */
+    private void read(int index, ByteBuffer dst, int dstIndex, int length) {
+        // ByteBuffer has no absolute bulk get, so both sides are addressed through a duplicate
+        ByteBuffer source = bb.duplicate();
+        source.limit(index + length).position(index);
+        ByteBuffer target = dst.duplicate();
+        target.limit(dstIndex + length).position(dstIndex);
+        target.put(source);
     }
 }

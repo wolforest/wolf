@@ -21,44 +21,70 @@ import java.util.Objects;
  * the ByteBuf's own methods, in both byte orders. Nothing is refused for being composite: only the
  * views that need a single ByteBuffer, {@link #asByteBuffer()} and {@link #asSegment()}, are.
  *
+ * <p>The ByteBuf of the buffer is its window: index 0 is the first byte of the window, the
+ * capacity is the ByteBuf's own, and a view is a slice of the ByteBuf. The read-only state is the
+ * ByteBuf's own.
+ *
  * <p>A {@link BufferPool}, such as {@link ByteBufPool}, lends fixed size cells out as buffers:
  * acquiring one wraps a free cell, and closing it returns the cell to the pool. The content of a
  * pooled buffer is the residue of its previous use, not zeroed.
  */
 public final class ByteBufBuffer implements Buffer {
 
-    private final ByteBuf byteBuf;
+    final ByteBuf byteBuf;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
     private final BufferPool pool;
-    final int offset;
-    private final int capacity;
-    private final boolean readOnly;
-    private final boolean owner;
-    /** the buffer that owns the storage; null when this buffer is the owner or the storage is foreign */
+    /**
+     * the buffer that controls the lifetime of the storage: this buffer when it owns the storage
+     * or was lent by a pool, the controller when it is a view, null when the storage is foreign.
+     */
     private final ByteBufBuffer root;
     private volatile boolean closed;
     private ByteOrder order = ByteOrder.BIG_ENDIAN;
     private int position;
     private int limit;
 
-    ByteBufBuffer(ByteBuf byteBuf, int offset, int capacity, boolean readOnly, boolean owner) {
-        this(byteBuf, offset, capacity, readOnly, owner, null, null);
-    }
-
-    private ByteBufBuffer(ByteBuf byteBuf, int offset, int capacity, boolean readOnly, boolean owner, ByteBufBuffer root, BufferPool pool) {
+    /** storage of the caller: foreign, or lent by a pool */
+    ByteBufBuffer(ByteBuf byteBuf, BufferPool pool) {
         this.byteBuf = byteBuf;
         this.pool = pool;
-        this.offset = offset;
-        this.capacity = capacity;
-        this.readOnly = readOnly;
-        this.owner = owner;
+        // the pooled wrapper controls the lifetime of the storage, so it points root at itself;
+        // a buffer over foreign storage points it nowhere
+        this.root = pool != null ? this : null;
+        this.limit = byteBuf.capacity();
+    }
+
+    /** a buffer over the ByteBuf it owns: closing it releases the ByteBuf */
+    private ByteBufBuffer(ByteBuf owned) {
+        this.byteBuf = owned;
+        this.pool = null;
+        this.root = this;
+        this.limit = owned.capacity();
+    }
+
+    /** a view over a slice of a source ByteBuf; created through {@link #newView} */
+    private ByteBufBuffer(ByteBuf view, ByteBufBuffer root, BufferPool pool) {
+        this.byteBuf = view;
+        this.pool = pool;
         this.root = root;
-        this.limit = capacity;
+        this.limit = view.capacity();
+    }
+
+    /**
+     * Creates a view of this buffer: the slice is the window of the view, so that its indexes
+     * start at zero, and it inherits the byte order and the read-only state of this buffer. A
+     * view never owns the storage; it watches {@code root} so that access after the storage
+     * closed fails instead of reaching a ByteBuf that was returned to a pool.
+     */
+    private ByteBufBuffer newView(int index, int length, BufferPool pool) {
+        ByteBufBuffer view = new ByteBufBuffer(byteBuf.slice(index, length), root, pool);
+        view.order = order;
+        return view;
     }
 
     /** a buffer over a cell of the pool; it owns nothing, closing it returns the cell. For the pool implementations */
     public static Buffer pooled(ByteBuf cell, BufferPool pool) {
-        return new ByteBufBuffer(cell, 0, cell.capacity(), false, false, null, pool);
+        return new ByteBufBuffer(cell, pool);
     }
 
     /**
@@ -72,7 +98,7 @@ public final class ByteBufBuffer implements Buffer {
         }
         ByteBuf buf = ALLOCATOR.directBuffer(capacity);
         buf.setZero(0, buf.capacity());
-        return new ByteBufBuffer(buf, 0, buf.capacity(), false, true, null, null);
+        return new ByteBufBuffer(buf);
     }
 
     /** the allocator of the {@link #allocate} owner buffers: the pooled allocator of Netty */
@@ -84,7 +110,7 @@ public final class ByteBufBuffer implements Buffer {
      */
     public static Buffer wrap(ByteBuf byteBuf) {
         Objects.requireNonNull(byteBuf, "byteBuf");
-        return new ByteBufBuffer(byteBuf, 0, byteBuf.capacity(), false, false, null, null);
+        return new ByteBufBuffer(byteBuf, null);
     }
 
     /** the ByteBuf this buffer reads and writes, whatever its reference count is */
@@ -100,7 +126,7 @@ public final class ByteBufBuffer implements Buffer {
     @Override
     public int capacity() {
         ensureOpen();
-        return capacity;
+        return byteBuf.capacity();
     }
 
     @Override
@@ -110,7 +136,7 @@ public final class ByteBufBuffer implements Buffer {
 
     @Override
     public boolean isReadOnly() {
-        return readOnly;
+        return byteBuf.isReadOnly();
     }
 
     @Override
@@ -155,7 +181,7 @@ public final class ByteBufBuffer implements Buffer {
     @Override
     public Buffer limit(int newLimit) {
         ensureOpen();
-        if (newLimit < 0 || newLimit > capacity) {
+        if (newLimit < 0 || newLimit > byteBuf.capacity()) {
             throw new IllegalArgumentException("limit " + newLimit + " is out of range");
         }
         limit = newLimit;
@@ -181,7 +207,7 @@ public final class ByteBufBuffer implements Buffer {
     public Buffer clear() {
         ensureOpen();
         position = 0;
-        limit = capacity;
+        limit = byteBuf.capacity();
         return this;
     }
 
@@ -205,13 +231,13 @@ public final class ByteBufBuffer implements Buffer {
     @Override
     public byte get() {
         int index = next(1);
-        return byteBuf.getByte(offset + index);
+        return byteBuf.getByte(index);
     }
 
     @Override
     public Buffer put(byte value) {
         int index = nextWritable(1);
-        byteBuf.setByte(offset + index, value);
+        byteBuf.setByte(index, value);
         return this;
     }
 
@@ -288,15 +314,15 @@ public final class ByteBufBuffer implements Buffer {
 
     @Override
     public Buffer get(byte[] dst, int dstOffset, int length) {
-        java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
+        Objects.checkFromIndexSize(dstOffset, length, dst.length);
         int index = next(length);
-        byteBuf.getBytes(offset + index, dst, dstOffset, length);
+        byteBuf.getBytes(index, dst, dstOffset, length);
         return this;
     }
 
     @Override
     public Buffer get(ByteBuffer dst) {
-        java.util.Objects.requireNonNull(dst, "dst");
+        Objects.requireNonNull(dst, "dst");
         int length = dst.remaining();
         ensureOpen();
         if (length > limit - position) {
@@ -304,7 +330,7 @@ public final class ByteBufBuffer implements Buffer {
         }
         ByteBuffer target = dst.duplicate();
         target.limit(dst.position() + length);
-        byteBuf.getBytes(offset + position, target);
+        byteBuf.getBytes(position, target);
         position += length;
         dst.position(dst.position() + length);
         return this;
@@ -317,28 +343,28 @@ public final class ByteBufBuffer implements Buffer {
 
     @Override
     public Buffer put(byte[] src, int srcOffset, int length) {
-        java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
+        Objects.checkFromIndexSize(srcOffset, length, src.length);
         int index = nextWritable(length);
-        byteBuf.setBytes(offset + index, src, srcOffset, length);
+        byteBuf.setBytes(index, src, srcOffset, length);
         return this;
     }
 
     @Override
     public Buffer put(ByteBuffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         int length = src.remaining();
         ensureWritable();
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        byteBuf.setBytes(offset + position, src);
+        byteBuf.setBytes(position, src);
         position += length;
         return this;
     }
 
     @Override
     public Buffer put(Buffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         if (src == this) {
             throw new IllegalArgumentException("a buffer can not be copied into itself");
         }
@@ -347,30 +373,26 @@ public final class ByteBufBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        if (src instanceof ByteBufBuffer source) {
-            source.ensureOpenForCopies();
-            // fast path: ByteBuf to ByteBuf, also when the ranges overlap
-            source.byteBuf.getBytes(source.offset + source.position, byteBuf, offset + position, length);
-            position += length;
-            source.position += length;
-            return this;
-        }
-        // cross-type: one memcpy, no temporary array; netty reads the ByteBuffer from its
-        // position and advances it, so native sources go through a positioned duplicate view
-        if (src instanceof HeapByteBuffer source) {
-            byteBuf.setBytes(offset + position, source.array, source.offset + src.position(), length);
-        } else if (src instanceof DirectByteBuffer source) {
-            ByteBuffer sourceView = source.bb.duplicate();
-            sourceView.position(src.position()).limit(src.position() + length);
-            byteBuf.setBytes(offset + position, sourceView);
-        } else if (src instanceof SegmentBuffer source) {
-            ByteBuffer sourceView = source.nio().duplicate();
-            sourceView.position(source.offset + src.position()).limit(source.offset + src.position() + length);
-            byteBuf.setBytes(offset + position, sourceView);
-        } else {
-            byte[] tmp = new byte[length];
-            src.get(tmp);
-            byteBuf.setBytes(offset + position, tmp, 0, length);
+        switch (src) {
+            case ByteBufBuffer source -> {
+                source.ensureOpenForCopies();
+                // fast path: ByteBuf to ByteBuf, also when the ranges overlap
+                source.byteBuf.getBytes(source.position, byteBuf, position, length);
+                position += length;
+                source.position += length;
+                return this;
+            }
+
+            // cross-type: one memcpy, no temporary array; the source windows are zero based, and
+            // netty reads a ByteBuffer from its position
+            case DirectByteBuffer source -> byteBuf.setBytes(position, window(source.bb, src.position(), length));
+            case HeapByteBuffer source -> byteBuf.setBytes(position, window(source.bb, src.position(), length));
+            case SegmentBuffer source -> byteBuf.setBytes(position, window(source.nio(), src.position(), length));
+            default -> {
+                byte[] tmp = new byte[length];
+                src.get(tmp);
+                byteBuf.setBytes(position, tmp, 0, length);
+            }
         }
         src.position(src.position() + length);
         position += length;
@@ -383,14 +405,14 @@ public final class ByteBufBuffer implements Buffer {
     public byte get(int index) {
         ensureOpen();
         checkIndex(index, 1);
-        return byteBuf.getByte(offset + index);
+        return byteBuf.getByte(index);
     }
 
     @Override
     public Buffer put(int index, byte value) {
         ensureWritable();
         checkIndex(index, 1);
-        byteBuf.setByte(offset + index, value);
+        byteBuf.setByte(index, value);
         return this;
     }
 
@@ -493,14 +515,14 @@ public final class ByteBufBuffer implements Buffer {
     public Buffer get(int index, byte[] dst, int dstOffset, int length) {
         ensureOpen();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
-        byteBuf.getBytes(offset + index, dst, dstOffset, length);
+        Objects.checkFromIndexSize(dstOffset, length, dst.length);
+        byteBuf.getBytes(index, dst, dstOffset, length);
         return this;
     }
 
     @Override
     public Buffer get(int index, ByteBuffer dst) {
-        java.util.Objects.requireNonNull(dst, "dst");
+        Objects.requireNonNull(dst, "dst");
         return get(index, dst, dst.position(), dst.remaining());
     }
 
@@ -508,10 +530,10 @@ public final class ByteBufBuffer implements Buffer {
     public Buffer get(int index, ByteBuffer dst, int dstIndex, int length) {
         ensureOpen();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(dstIndex, length, dst.limit());
+        Objects.checkFromIndexSize(dstIndex, length, dst.limit());
         ByteBuffer target = dst.duplicate();
         target.limit(dstIndex + length).position(dstIndex);
-        byteBuf.getBytes(offset + index, target);
+        byteBuf.getBytes(index, target);
         return this;
     }
 
@@ -524,8 +546,8 @@ public final class ByteBufBuffer implements Buffer {
     public Buffer put(int index, byte[] src, int srcOffset, int length) {
         ensureWritable();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
-        byteBuf.setBytes(offset + index, src, srcOffset, length);
+        Objects.checkFromIndexSize(srcOffset, length, src.length);
+        byteBuf.setBytes(index, src, srcOffset, length);
         return this;
     }
 
@@ -538,16 +560,16 @@ public final class ByteBufBuffer implements Buffer {
     public Buffer put(int index, ByteBuffer src, int srcIndex, int length) {
         ensureWritable();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(srcIndex, length, src.limit());
+        Objects.checkFromIndexSize(srcIndex, length, src.limit());
         ByteBuffer source = src.duplicate();
         source.limit(srcIndex + length).position(srcIndex);
-        byteBuf.setBytes(offset + index, source);
+        byteBuf.setBytes(index, source);
         return this;
     }
 
     @Override
     public Buffer put(int index, Buffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         return put(index, src, src.position(), src.remaining());
     }
 
@@ -558,25 +580,21 @@ public final class ByteBufBuffer implements Buffer {
         if (src instanceof ByteBufBuffer source) {
             source.ensureOpenForCopies();
             // fast path: ByteBuf to ByteBuf, also when the ranges overlap
-            source.byteBuf.getBytes(source.offset + srcIndex, byteBuf, offset + index, length);
+            source.byteBuf.getBytes(srcIndex, byteBuf, index, length);
             return this;
         }
-        // cross-type: one memcpy, no temporary array; netty reads the ByteBuffer from its
-        // position and advances it, so native sources go through a positioned duplicate view
-        if (src instanceof HeapByteBuffer source) {
-            byteBuf.setBytes(offset + index, source.array, source.offset + srcIndex, length);
-        } else if (src instanceof DirectByteBuffer source) {
-            ByteBuffer sourceView = source.bb.duplicate();
-            sourceView.position(srcIndex).limit(srcIndex + length);
-            byteBuf.setBytes(offset + index, sourceView);
+        // cross-type: one memcpy, no temporary array; the source windows are zero based, and
+        // netty reads a ByteBuffer from its position
+        if (src instanceof DirectByteBuffer source) {
+            byteBuf.setBytes(index, window(source.bb, srcIndex, length));
+        } else if (src instanceof HeapByteBuffer source) {
+            byteBuf.setBytes(index, window(source.bb, srcIndex, length));
         } else if (src instanceof SegmentBuffer source) {
-            ByteBuffer sourceView = source.nio().duplicate();
-            sourceView.position(source.offset + srcIndex).limit(source.offset + srcIndex + length);
-            byteBuf.setBytes(offset + index, sourceView);
+            byteBuf.setBytes(index, window(source.nio(), srcIndex, length));
         } else {
             byte[] tmp = new byte[length];
             src.get(srcIndex, tmp, 0, length);
-            byteBuf.setBytes(offset + index, tmp, 0, length);
+            byteBuf.setBytes(index, tmp, 0, length);
         }
         return this;
     }
@@ -592,16 +610,13 @@ public final class ByteBufBuffer implements Buffer {
     public Buffer slice(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        ByteBufBuffer view = new ByteBufBuffer(byteBuf, offset + index, length, readOnly, false, rootOrThis(), null);
-        view.order = order;
-        return view;
+        return newView(index, length, null);
     }
 
     @Override
     public Buffer duplicate() {
         ensureOpen();
-        ByteBufBuffer duplicate = new ByteBufBuffer(byteBuf, offset, capacity, readOnly, false, rootOrThis(), null);
-        duplicate.order = order;
+        ByteBufBuffer duplicate = newView(0, byteBuf.capacity(), null);
         duplicate.position = position;
         duplicate.limit = limit;
         return duplicate;
@@ -610,43 +625,51 @@ public final class ByteBufBuffer implements Buffer {
     @Override
     public Buffer asReadOnly() {
         ensureOpen();
-        if (readOnly) {
+        if (byteBuf.isReadOnly()) {
             return this;
         }
-        ByteBufBuffer view = new ByteBufBuffer(byteBuf, offset, capacity, true, false, rootOrThis(), null);
-        view.order = order;
-        view.position = position;
-        view.limit = limit;
-        return view;
+        // wrapping the storage makes the view read-only, which is the only state this buffer lacks
+        ByteBufBuffer readOnly = new ByteBufBuffer(byteBuf.asReadOnly(), root, null);
+        readOnly.order = order;
+        readOnly.position = position;
+        readOnly.limit = limit;
+        return readOnly;
     }
 
     @Override
     public ByteBuffer asByteBuffer() {
         ensureOpen();
-        ByteBuffer view = nioBuffer();
-        view.order(order);
-        return readOnly ? view.asReadOnlyBuffer() : view;
+        // netty hands a read-only ByteBuffer over for a read-only ByteBuf
+        return nioBuffer().order(order);
     }
 
     @Override
     public MemorySegment asSegment() {
         ensureOpen();
-        MemorySegment segment = MemorySegment.ofBuffer(nioBuffer());
-        return readOnly ? segment.asReadOnly() : segment;
+        // the segment of a read-only ByteBuffer is read-only
+        return MemorySegment.ofBuffer(nioBuffer());
     }
 
-    /** a ByteBuffer view of the content at position 0; only a ByteBuf with a single nio buffer has one */
-    ByteBuffer nioBuffer() {        if (byteBuf.nioBufferCount() != 1) {
+    /** a ByteBuffer view of the window; only a ByteBuf with a single nio buffer has one */
+    ByteBuffer nioBuffer() {
+        if (byteBuf.nioBufferCount() != 1) {
             throw new UnsupportedOperationException(
                 "a composite ByteBuf has no single ByteBuffer view: " + byteBuf.nioBufferCount());
         }
         // the runtime hands the content over at the position, whatever its capacity is: slice it to 0
-        return byteBuf.nioBuffer(offset, capacity).slice();
+        return byteBuf.nioBuffer(0, byteBuf.capacity()).slice();
     }
 
     /** the single ByteBuffer view, or null for a composite ByteBuf; for the cross-type copies */
     ByteBuffer nioBufferOrNull() {
         return byteBuf.nioBufferCount() == 1 ? nioBuffer() : null;
+    }
+
+    /** a positioned duplicate of a window, for the netty copy calls that read from a position */
+    private static ByteBuffer window(ByteBuffer source, int index, int length) {
+        ByteBuffer view = source.duplicate();
+        view.position(index).limit(index + length);
+        return view;
     }
 
     // ---- copy ----
@@ -660,9 +683,9 @@ public final class ByteBufBuffer implements Buffer {
     public Buffer copy(int index, int length) {
         ensureOpen();
         checkIndex(index, length);
-        ByteBufBuffer copy = new ByteBufBuffer(io.netty.buffer.Unpooled.directBuffer(length), 0, length, false, true);
-        copy.order(order);
-        byteBuf.getBytes(offset + index, copy.byteBuf, 0, length);
+        ByteBufBuffer copy = new ByteBufBuffer(Unpooled.directBuffer(length));
+        copy.order = order;
+        byteBuf.getBytes(index, copy.byteBuf, 0, length);
         return copy;
     }
 
@@ -670,7 +693,7 @@ public final class ByteBufBuffer implements Buffer {
     public byte[] toArray() {
         ensureOpen();
         byte[] result = new byte[limit - position];
-        byteBuf.getBytes(offset + position, result, 0, result.length);
+        byteBuf.getBytes(position, result, 0, result.length);
         return result;
     }
 
@@ -684,7 +707,7 @@ public final class ByteBufBuffer implements Buffer {
     @Override
     public Buffer order(ByteOrder order) {
         ensureOpen();
-        this.order = java.util.Objects.requireNonNull(order, "order");
+        this.order = Objects.requireNonNull(order, "order");
         return this;
     }
 
@@ -696,17 +719,17 @@ public final class ByteBufBuffer implements Buffer {
         int length = limit - position;
         if (position > 0 && length > 0) {
             // even from a buffer into itself, as if through a temporary
-            byteBuf.setBytes(offset, byteBuf, offset + position, length);
+            byteBuf.setBytes(0, byteBuf, position, length);
         }
         position = length;
-        limit = capacity;
+        limit = byteBuf.capacity();
         return this;
     }
 
     @Override
     public Buffer zero() {
         ensureWritable();
-        byteBuf.setZero(offset, capacity);
+        byteBuf.setZero(0, byteBuf.capacity());
         return this;
     }
 
@@ -722,10 +745,13 @@ public final class ByteBufBuffer implements Buffer {
             closed = true;
         }
         // outside the monitor: the pool bookkeeping and the netty release do not close races
-        if (pool != null) {
-            pool.recycle(this);
-        } else if (owner) {
-            byteBuf.release();
+        if (root == this) {
+            // this buffer controls the storage: it releases it, or returns its cell to the pool
+            if (pool != null) {
+                pool.recycle(this);
+            } else {
+                byteBuf.release();
+            }
         }
     }
 
@@ -747,18 +773,9 @@ public final class ByteBufBuffer implements Buffer {
 
     @Override
     public String toString() {
-        return "Buffer[type=" + type() + ", offset=" + offset + ", capacity=" + capacity
+        return "Buffer[type=" + type() + ", capacity=" + byteBuf.capacity()
             + ", position=" + position + ", limit=" + limit
-            + (readOnly ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
-    }
-
-    /** the buffer that controls the lifetime of the storage, for the views to watch */
-    private ByteBufBuffer rootOrThis() {
-        if (owner || pool != null) {
-            // the owner, or the pooled wrapper whose return the pool is watching
-            return this;
-        }
-        return root;
+            + (byteBuf.isReadOnly() ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
     void ensureOpenForCopies() {
@@ -769,20 +786,22 @@ public final class ByteBufBuffer implements Buffer {
         if (closed) {
             throw new IllegalStateException("Buffer is closed");
         }
-        ByteBufBuffer ownerBuffer = root;
-        if (ownerBuffer != null) {
-            ownerBuffer.ensureOpen();
+        // a controller points root at itself; a view watches the controller of the storage
+        ByteBufBuffer controller = root;
+        if (controller != null && controller != this) {
+            controller.ensureOpen();
         }
     }
 
     private void ensureWritable() {
         ensureOpen();
-        if (readOnly) {
+        if (byteBuf.isReadOnly()) {
             throw new ReadOnlyBufferException();
         }
     }
 
     private void checkIndex(int index, int bytes) {
+        int capacity = byteBuf.capacity();
         if (index < 0 || bytes < 0 || bytes > capacity - index) {
             throw new IndexOutOfBoundsException(
                 "index " + index + ", " + bytes + " bytes, capacity " + capacity);
@@ -814,74 +833,74 @@ public final class ByteBufBuffer implements Buffer {
     // ---- the byte order, through the ByteBuf's own LE variants ----
 
     private char charAt(int index) {
-        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getChar(offset + index) : (char) byteBuf.getShortLE(offset + index);
+        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getChar(index) : (char) byteBuf.getShortLE(index);
     }
 
     private void putCharAt(int index, char value) {
         if (order == ByteOrder.BIG_ENDIAN) {
-            byteBuf.setChar(offset + index, value);
+            byteBuf.setChar(index, value);
         } else {
-            byteBuf.setShortLE(offset + index, (short) value);
+            byteBuf.setShortLE(index, (short) value);
         }
     }
 
     private short shortAt(int index) {
-        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getShort(offset + index) : byteBuf.getShortLE(offset + index);
+        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getShort(index) : byteBuf.getShortLE(index);
     }
 
     private void putShortAt(int index, short value) {
         if (order == ByteOrder.BIG_ENDIAN) {
-            byteBuf.setShort(offset + index, value);
+            byteBuf.setShort(index, value);
         } else {
-            byteBuf.setShortLE(offset + index, value);
+            byteBuf.setShortLE(index, value);
         }
     }
 
     private int intAt(int index) {
-        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getInt(offset + index) : byteBuf.getIntLE(offset + index);
+        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getInt(index) : byteBuf.getIntLE(index);
     }
 
     private void putIntAt(int index, int value) {
         if (order == ByteOrder.BIG_ENDIAN) {
-            byteBuf.setInt(offset + index, value);
+            byteBuf.setInt(index, value);
         } else {
-            byteBuf.setIntLE(offset + index, value);
+            byteBuf.setIntLE(index, value);
         }
     }
 
     private long longAt(int index) {
-        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getLong(offset + index) : byteBuf.getLongLE(offset + index);
+        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getLong(index) : byteBuf.getLongLE(index);
     }
 
     private void putLongAt(int index, long value) {
         if (order == ByteOrder.BIG_ENDIAN) {
-            byteBuf.setLong(offset + index, value);
+            byteBuf.setLong(index, value);
         } else {
-            byteBuf.setLongLE(offset + index, value);
+            byteBuf.setLongLE(index, value);
         }
     }
 
     private float floatAt(int index) {
-        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getFloat(offset + index) : byteBuf.getFloatLE(offset + index);
+        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getFloat(index) : byteBuf.getFloatLE(index);
     }
 
     private void putFloatAt(int index, float value) {
         if (order == ByteOrder.BIG_ENDIAN) {
-            byteBuf.setFloat(offset + index, value);
+            byteBuf.setFloat(index, value);
         } else {
-            byteBuf.setFloatLE(offset + index, value);
+            byteBuf.setFloatLE(index, value);
         }
     }
 
     private double doubleAt(int index) {
-        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getDouble(offset + index) : byteBuf.getDoubleLE(offset + index);
+        return order == ByteOrder.BIG_ENDIAN ? byteBuf.getDouble(index) : byteBuf.getDoubleLE(index);
     }
 
     private void putDoubleAt(int index, double value) {
         if (order == ByteOrder.BIG_ENDIAN) {
-            byteBuf.setDouble(offset + index, value);
+            byteBuf.setDouble(index, value);
         } else {
-            byteBuf.setDoubleLE(offset + index, value);
+            byteBuf.setDoubleLE(index, value);
         }
     }
 }

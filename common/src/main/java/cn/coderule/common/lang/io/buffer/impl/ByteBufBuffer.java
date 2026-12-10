@@ -3,7 +3,10 @@ package cn.coderule.common.lang.io.buffer.impl;
 import cn.coderule.common.lang.io.buffer.Buffer;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.BufferType;
+import cn.coderule.common.lang.io.buffer.pool.ByteBufPool;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufAllocator;
+import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.Unpooled;
 import java.lang.foreign.MemorySegment;
 import java.nio.BufferOverflowException;
@@ -27,7 +30,7 @@ public final class ByteBufBuffer implements Buffer {
     private final ByteBuf byteBuf;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
     private final BufferPool pool;
-    private final int offset;
+    final int offset;
     private final int capacity;
     private final boolean readOnly;
     private final boolean owner;
@@ -58,13 +61,22 @@ public final class ByteBufBuffer implements Buffer {
         return new ByteBufBuffer(cell, 0, cell.capacity(), false, false, null, pool);
     }
 
-    /** creates zeroed direct storage of the size through Unpooled, and owns it */
+    /**
+     * creates zeroed direct storage of the size, and owns it. The memory comes from the pooled
+     * allocator of Netty, whose capacity is rounded up to a size class, and is zeroed explicitly:
+     * pooled memory carries the residue of its previous use.
+     */
     public static Buffer allocate(int capacity) {
         if (capacity < 0) {
             throw new IllegalArgumentException("negative capacity: " + capacity);
         }
-        return new ByteBufBuffer(Unpooled.directBuffer(capacity), 0, capacity, false, true, null, null);
+        ByteBuf buf = ALLOCATOR.directBuffer(capacity);
+        buf.setZero(0, buf.capacity());
+        return new ByteBufBuffer(buf, 0, buf.capacity(), false, true, null, null);
     }
+
+    /** the allocator of the {@link #allocate} owner buffers: the pooled allocator of Netty */
+    private static final ByteBufAllocator ALLOCATOR = PooledByteBufAllocator.DEFAULT;
 
     /**
      * What the ByteBuf holds, over its whole capacity. The buffer does not own the ByteBuf:
@@ -343,9 +355,24 @@ public final class ByteBufBuffer implements Buffer {
             source.position += length;
             return this;
         }
-        byte[] tmp = new byte[length];
-        src.get(tmp);
-        byteBuf.setBytes(offset + position, tmp, 0, length);
+        // cross-type: one memcpy, no temporary array; netty reads the ByteBuffer from its
+        // position and advances it, so native sources go through a positioned duplicate view
+        if (src instanceof HeapByteBuffer source) {
+            byteBuf.setBytes(offset + position, source.array, source.offset + src.position(), length);
+        } else if (src instanceof DirectByteBuffer source) {
+            ByteBuffer sourceView = source.bb.duplicate();
+            sourceView.position(source.offset + src.position()).limit(source.offset + src.position() + length);
+            byteBuf.setBytes(offset + position, sourceView);
+        } else if (src instanceof SegmentBuffer source) {
+            ByteBuffer sourceView = source.nio().duplicate();
+            sourceView.position(source.offset + src.position()).limit(source.offset + src.position() + length);
+            byteBuf.setBytes(offset + position, sourceView);
+        } else {
+            byte[] tmp = new byte[length];
+            src.get(tmp);
+            byteBuf.setBytes(offset + position, tmp, 0, length);
+        }
+        src.position(src.position() + length);
         position += length;
         return this;
     }
@@ -534,9 +561,23 @@ public final class ByteBufBuffer implements Buffer {
             source.byteBuf.getBytes(source.offset + srcIndex, byteBuf, offset + index, length);
             return this;
         }
-        byte[] tmp = new byte[length];
-        src.get(srcIndex, tmp, 0, length);
-        byteBuf.setBytes(offset + index, tmp, 0, length);
+        // cross-type: one memcpy, no temporary array; netty reads the ByteBuffer from its
+        // position and advances it, so native sources go through a positioned duplicate view
+        if (src instanceof HeapByteBuffer source) {
+            byteBuf.setBytes(offset + index, source.array, source.offset + srcIndex, length);
+        } else if (src instanceof DirectByteBuffer source) {
+            ByteBuffer sourceView = source.bb.duplicate();
+            sourceView.position(source.offset + srcIndex).limit(source.offset + srcIndex + length);
+            byteBuf.setBytes(offset + index, sourceView);
+        } else if (src instanceof SegmentBuffer source) {
+            ByteBuffer sourceView = source.nio().duplicate();
+            sourceView.position(source.offset + srcIndex).limit(source.offset + srcIndex + length);
+            byteBuf.setBytes(offset + index, sourceView);
+        } else {
+            byte[] tmp = new byte[length];
+            src.get(srcIndex, tmp, 0, length);
+            byteBuf.setBytes(offset + index, tmp, 0, length);
+        }
         return this;
     }
 
@@ -595,13 +636,17 @@ public final class ByteBufBuffer implements Buffer {
     }
 
     /** a ByteBuffer view of the content at position 0; only a ByteBuf with a single nio buffer has one */
-    private ByteBuffer nioBuffer() {
-        if (byteBuf.nioBufferCount() != 1) {
+    ByteBuffer nioBuffer() {        if (byteBuf.nioBufferCount() != 1) {
             throw new UnsupportedOperationException(
                 "a composite ByteBuf has no single ByteBuffer view: " + byteBuf.nioBufferCount());
         }
         // the runtime hands the content over at the position, whatever its capacity is: slice it to 0
         return byteBuf.nioBuffer(offset, capacity).slice();
+    }
+
+    /** the single ByteBuffer view, or null for a composite ByteBuf; for the cross-type copies */
+    ByteBuffer nioBufferOrNull() {
+        return byteBuf.nioBufferCount() == 1 ? nioBuffer() : null;
     }
 
     // ---- copy ----
@@ -675,12 +720,29 @@ public final class ByteBufBuffer implements Buffer {
                 return;
             }
             closed = true;
-            if (pool != null) {
-                pool.recycle(this);
-            } else if (owner) {
-                byteBuf.release();
-            }
         }
+        // outside the monitor: the pool bookkeeping and the netty release do not close races
+        if (pool != null) {
+            pool.recycle(this);
+        } else if (owner) {
+            byteBuf.release();
+        }
+    }
+
+    /** whether the pool has taken the cell of this pooled buffer back already */
+    private boolean returned;
+
+    /**
+     * Internal protocol of the {@link BufferPool} implementations, not application API: claims
+     * the return of the cell, once. @return false when the buffer was not lent by the pool, or
+     * has been returned already.
+     */
+    public boolean takeBack(BufferPool pool) {
+        if (this.pool != pool || returned) {
+            return false;
+        }
+        returned = true;
+        return true;
     }
 
     @Override

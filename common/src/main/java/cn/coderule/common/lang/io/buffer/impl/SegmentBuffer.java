@@ -38,6 +38,19 @@ public final class SegmentBuffer implements Buffer {
     private final SegmentBuffer root;
     private volatile boolean closed;
     private ByteOrder order = ByteOrder.BIG_ENDIAN;
+    /** the two ordered layouts of every multibyte type, shared by every buffer of this class */
+    private static final ValueLayout.OfChar CHAR_BE = ValueLayout.JAVA_CHAR_UNALIGNED.withOrder(ByteOrder.BIG_ENDIAN);
+    private static final ValueLayout.OfChar CHAR_LE = ValueLayout.JAVA_CHAR_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
+    private static final ValueLayout.OfShort SHORT_BE = ValueLayout.JAVA_SHORT_UNALIGNED.withOrder(ByteOrder.BIG_ENDIAN);
+    private static final ValueLayout.OfShort SHORT_LE = ValueLayout.JAVA_SHORT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
+    private static final ValueLayout.OfInt INT_BE = ValueLayout.JAVA_INT_UNALIGNED.withOrder(ByteOrder.BIG_ENDIAN);
+    private static final ValueLayout.OfInt INT_LE = ValueLayout.JAVA_INT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
+    private static final ValueLayout.OfLong LONG_BE = ValueLayout.JAVA_LONG_UNALIGNED.withOrder(ByteOrder.BIG_ENDIAN);
+    private static final ValueLayout.OfLong LONG_LE = ValueLayout.JAVA_LONG_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
+    private static final ValueLayout.OfFloat FLOAT_BE = ValueLayout.JAVA_FLOAT_UNALIGNED.withOrder(ByteOrder.BIG_ENDIAN);
+    private static final ValueLayout.OfFloat FLOAT_LE = ValueLayout.JAVA_FLOAT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
+    private static final ValueLayout.OfDouble DOUBLE_BE = ValueLayout.JAVA_DOUBLE_UNALIGNED.withOrder(ByteOrder.BIG_ENDIAN);
+    private static final ValueLayout.OfDouble DOUBLE_LE = ValueLayout.JAVA_DOUBLE_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
     private int position;
     private int limit;
 
@@ -55,9 +68,13 @@ public final class SegmentBuffer implements Buffer {
         this.limit = capacity;
     }
 
-    /** creates zeroed native storage of the size, and owns it */
+    /**
+     * creates zeroed native storage of the size, and owns it. The arena is confined: the storage
+     * is touched only from the creating thread, its views as well. Readers on other threads take
+     * a pooled buffer, whose cells live in a shared arena, or another storage type.
+     */
     public static Buffer allocate(int size) {
-        return new SegmentBuffer(Arena.ofShared(), size);
+        return new SegmentBuffer(Arena.ofConfined(), size);
     }
 
     /** the storage is allocated inside the arena, which keeps it alive */
@@ -735,50 +752,50 @@ public final class SegmentBuffer implements Buffer {
     // ---- the byte order, through ordered value layouts ----
 
     private char charAt(int index) {
-        return segment.get(ValueLayout.JAVA_CHAR_UNALIGNED.withOrder(order), offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? CHAR_BE : CHAR_LE, offset + index);
     }
 
     private void putCharAt(int index, char value) {
-        segment.set(ValueLayout.JAVA_CHAR_UNALIGNED.withOrder(order), offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? CHAR_BE : CHAR_LE, offset + index, value);
     }
 
     private short shortAt(int index) {
-        return segment.get(ValueLayout.JAVA_SHORT_UNALIGNED.withOrder(order), offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? SHORT_BE : SHORT_LE, offset + index);
     }
 
     private void putShortAt(int index, short value) {
-        segment.set(ValueLayout.JAVA_SHORT_UNALIGNED.withOrder(order), offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? SHORT_BE : SHORT_LE, offset + index, value);
     }
 
     private int intAt(int index) {
-        return segment.get(ValueLayout.JAVA_INT_UNALIGNED.withOrder(order), offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? INT_BE : INT_LE, offset + index);
     }
 
     private void putIntAt(int index, int value) {
-        segment.set(ValueLayout.JAVA_INT_UNALIGNED.withOrder(order), offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? INT_BE : INT_LE, offset + index, value);
     }
 
     private long longAt(int index) {
-        return segment.get(ValueLayout.JAVA_LONG_UNALIGNED.withOrder(order), offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? LONG_BE : LONG_LE, offset + index);
     }
 
     private void putLongAt(int index, long value) {
-        segment.set(ValueLayout.JAVA_LONG_UNALIGNED.withOrder(order), offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? LONG_BE : LONG_LE, offset + index, value);
     }
 
     private float floatAt(int index) {
-        return segment.get(ValueLayout.JAVA_FLOAT_UNALIGNED.withOrder(order), offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? FLOAT_BE : FLOAT_LE, offset + index);
     }
 
     private void putFloatAt(int index, float value) {
-        segment.set(ValueLayout.JAVA_FLOAT_UNALIGNED.withOrder(order), offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? FLOAT_BE : FLOAT_LE, offset + index, value);
     }
 
     private double doubleAt(int index) {
-        return segment.get(ValueLayout.JAVA_DOUBLE_UNALIGNED.withOrder(order), offset + index);
+        return segment.get(order == ByteOrder.BIG_ENDIAN ? DOUBLE_BE : DOUBLE_LE, offset + index);
     }
 
     private void putDoubleAt(int index, double value) {
-        segment.set(ValueLayout.JAVA_DOUBLE_UNALIGNED.withOrder(order), offset + index, value);
+        segment.set(order == ByteOrder.BIG_ENDIAN ? DOUBLE_BE : DOUBLE_LE, offset + index, value);
     }
 }

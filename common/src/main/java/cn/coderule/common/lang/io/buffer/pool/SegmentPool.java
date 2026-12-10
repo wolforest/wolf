@@ -110,7 +110,7 @@ public final class SegmentPool implements BufferPool {
         }
         MemorySegment cell = pooled.pooledCell();
         assert cell != null;
-        
+
         synchronized (this) {
             if (closed) {
                 throw new IllegalStateException("pool is closed");

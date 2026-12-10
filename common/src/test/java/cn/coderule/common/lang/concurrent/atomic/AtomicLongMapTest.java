@@ -4,19 +4,17 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import cn.coderule.common.lang.exception.lang.IllegalAccessException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AtomicLongMapTest {
 
     @Test
     public void test_addKeys_initializes_with_default_value() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1", "k2");
 
         assertEquals(0, map.get("k1"), "default constructor should use 0 as default value");
@@ -25,7 +23,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_addKeys_uses_custom_default_value() {
-        AtomicLongMap map = new AtomicLongMap(10);
+        AtomicLongMap<String> map = new AtomicLongMap<>(10);
         map.addKeys("k1");
 
         assertEquals(10, map.get("k1"), "keys should be initialized with the custom default value");
@@ -33,7 +31,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_addKeys_does_not_reset_existing_key() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
         map.incrementAndGet("k1");
 
@@ -45,7 +43,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_set_updates_value() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
 
         map.set("k1", 42);
@@ -55,7 +53,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_getAndIncrement_returns_previous_value() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
 
         assertEquals(0, map.getAndIncrement("k1"));
@@ -66,7 +64,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_incrementAndGet_returns_new_value() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
 
         assertEquals(1, map.incrementAndGet("k1"));
@@ -76,7 +74,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_getAndDecrement_returns_previous_value() {
-        AtomicLongMap map = new AtomicLongMap(5);
+        AtomicLongMap<String> map = new AtomicLongMap<>(5);
         map.addKeys("k1");
 
         assertEquals(5, map.getAndDecrement("k1"));
@@ -85,7 +83,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_decrementAndGet_returns_new_value() {
-        AtomicLongMap map = new AtomicLongMap(5);
+        AtomicLongMap<String> map = new AtomicLongMap<>(5);
         map.addKeys("k1");
 
         assertEquals(4, map.decrementAndGet("k1"));
@@ -94,7 +92,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_getAndAdd_returns_previous_value() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
 
         assertEquals(0, map.getAndAdd("k1", 3));
@@ -105,7 +103,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_addAndGet_returns_new_value() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
 
         assertEquals(3, map.addAndGet("k1", 3));
@@ -115,7 +113,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_getAndSet_returns_previous_value() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
 
         assertEquals(0, map.getAndSet("k1", 7));
@@ -124,7 +122,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_compareAndSet_succeeds_when_value_matches() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
 
         assertTrue(map.compareAndSet("k1", 0, 9));
@@ -133,7 +131,7 @@ public class AtomicLongMapTest {
 
     @Test
     public void test_compareAndSet_fails_when_value_mismatches() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1");
         map.set("k1", 1);
 
@@ -142,35 +140,54 @@ public class AtomicLongMapTest {
     }
 
     @Test
-    public void test_missing_key_throws_IllegalAccessException() {
-        AtomicLongMap map = new AtomicLongMap();
+    public void test_missing_key_is_read_as_default_value() {
+        AtomicLongMap<String> map = new AtomicLongMap<>();
 
-        assertThrows(IllegalAccessException.class, () -> map.get("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.set("missing", 1));
-        assertThrows(IllegalAccessException.class, () -> map.getAndIncrement("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.incrementAndGet("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.getAndDecrement("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.decrementAndGet("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.getAndAdd("missing", 1));
-        assertThrows(IllegalAccessException.class, () -> map.addAndGet("missing", 1));
-        assertThrows(IllegalAccessException.class, () -> map.getAndSet("missing", 1));
-        assertThrows(IllegalAccessException.class, () -> map.compareAndSet("missing", 0, 1));
+        assertEquals(0, map.get("missing"), "missing keys should read as 0 without being created");
+    }
+
+    @Test
+    public void test_missing_key_auto_creates_on_mutation() {
+        AtomicLongMap<String> map = new AtomicLongMap<>();
+
+        assertEquals(1, map.incrementAndGet("k1"));
+        assertEquals(0, map.getAndIncrement("k2"));
+        assertEquals(1, map.get("k2"));
+        assertEquals(3, map.addAndGet("k3", 3));
+        assertEquals(-1, map.decrementAndGet("k4"));
+        assertEquals(0, map.getAndSet("k5", 7));
+        assertEquals(7, map.get("k5"));
+        assertTrue(map.compareAndSet("k6", 0, 9), "missing key should be treated as 0 for compareAndSet");
+        assertEquals(9, map.get("k6"));
+
+        map.set("k7", 42);
+        assertEquals(42, map.get("k7"));
+    }
+
+    @Test
+    public void test_missing_key_uses_custom_default_value() {
+        AtomicLongMap<String> map = new AtomicLongMap<>(10);
+
+        assertEquals(10, map.get("missing"), "missing keys should read as the custom default value");
+        assertEquals(11, map.incrementAndGet("missing"));
     }
 
     @Test
     public void test_removeKeys_removes_key() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1", "k2");
+        map.incrementAndGet("k1");
 
         map.removeKeys("k1");
 
-        assertThrows(IllegalAccessException.class, () -> map.get("k1"));
+        assertEquals(0, map.get("k1"), "removed keys should read as the default value again");
+        assertEquals(1, map.incrementAndGet("k1"), "a removed key should start a fresh counter");
         assertEquals(0, map.get("k2"));
     }
 
     @Test
     public void test_concurrent_increments_are_thread_safe() throws Exception {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("counter");
 
         int threads = 8;
@@ -203,8 +220,44 @@ public class AtomicLongMapTest {
     }
 
     @Test
+    public void test_structural_changes_are_safe_during_counting() throws Exception {
+        AtomicLongMap<String> map = new AtomicLongMap<>();
+        map.addKeys("counter");
+
+        int increments = 10000;
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch doneLatch = new CountDownLatch(2);
+
+        executor.submit(() -> {
+            try {
+                for (int i = 0; i < increments; i++) {
+                    map.incrementAndGet("counter");
+                }
+            } finally {
+                doneLatch.countDown();
+            }
+        });
+        executor.submit(() -> {
+            try {
+                for (int i = 0; i < 1000; i++) {
+                    map.addKeys("noise1", "noise2");
+                    map.removeKeys("noise1");
+                }
+            } finally {
+                doneLatch.countDown();
+            }
+        });
+
+        assertTrue(doneLatch.await(10, TimeUnit.SECONDS), "all threads should finish in time");
+        executor.shutdownNow();
+
+        assertEquals(increments, map.get("counter"),
+                "structural changes on other keys should not affect the counted key");
+    }
+
+    @Test
     public void test_independent_keys_are_isolated() {
-        AtomicLongMap map = new AtomicLongMap();
+        AtomicLongMap<String> map = new AtomicLongMap<>();
         map.addKeys("k1", "k2");
 
         map.incrementAndGet("k1");

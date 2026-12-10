@@ -4,18 +4,16 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import cn.coderule.common.lang.exception.lang.IllegalAccessException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class LongAdderMapTest {
 
     @Test
     public void test_addKeys_initializes_with_default_value() {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("k1", "k2");
 
         assertEquals(0, map.get("k1"), "default constructor should use 0 as default value");
@@ -24,7 +22,7 @@ public class LongAdderMapTest {
 
     @Test
     public void test_addKeys_uses_custom_default_value() {
-        LongAdderMap map = new LongAdderMap(10);
+        LongAdderMap<String> map = new LongAdderMap<>(10);
         map.addKeys("k1");
 
         assertEquals(10, map.get("k1"), "keys should be initialized with the custom default value");
@@ -32,7 +30,7 @@ public class LongAdderMapTest {
 
     @Test
     public void test_addKeys_does_not_reset_existing_key() {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("k1");
         map.increment("k1");
 
@@ -44,7 +42,7 @@ public class LongAdderMapTest {
 
     @Test
     public void test_set_replaces_value() {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("k1");
         map.add("k1", 5);
 
@@ -55,7 +53,7 @@ public class LongAdderMapTest {
 
     @Test
     public void test_increment_accumulates() {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("k1");
 
         map.increment("k1");
@@ -66,7 +64,7 @@ public class LongAdderMapTest {
 
     @Test
     public void test_decrement_accumulates() {
-        LongAdderMap map = new LongAdderMap(5);
+        LongAdderMap<String> map = new LongAdderMap<>(5);
         map.addKeys("k1");
 
         map.decrement("k1");
@@ -76,7 +74,7 @@ public class LongAdderMapTest {
 
     @Test
     public void test_add_supports_positive_and_negative_delta() {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("k1");
 
         map.add("k1", 10);
@@ -87,7 +85,7 @@ public class LongAdderMapTest {
 
     @Test
     public void test_sumThenReset_returns_sum_and_clears_value() {
-        LongAdderMap map = new LongAdderMap(2);
+        LongAdderMap<String> map = new LongAdderMap<>(2);
         map.addKeys("k1");
         map.add("k1", 3);
 
@@ -97,7 +95,7 @@ public class LongAdderMapTest {
 
     @Test
     public void test_reset_clears_value() {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("k1");
         map.add("k1", 7);
 
@@ -107,32 +105,56 @@ public class LongAdderMapTest {
     }
 
     @Test
-    public void test_missing_key_throws_IllegalAccessException() {
-        LongAdderMap map = new LongAdderMap();
+    public void test_missing_key_is_read_as_default_value() {
+        LongAdderMap<String> map = new LongAdderMap<>();
 
-        assertThrows(IllegalAccessException.class, () -> map.get("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.set("missing", 1));
-        assertThrows(IllegalAccessException.class, () -> map.increment("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.decrement("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.add("missing", 1));
-        assertThrows(IllegalAccessException.class, () -> map.sumThenReset("missing"));
-        assertThrows(IllegalAccessException.class, () -> map.reset("missing"));
+        assertEquals(0, map.get("missing"), "missing keys should read as 0 without being created");
+    }
+
+    @Test
+    public void test_missing_key_auto_creates_on_mutation() {
+        LongAdderMap<String> map = new LongAdderMap<>();
+
+        map.increment("k1");
+        assertEquals(1, map.get("k1"));
+        map.add("k2", 3);
+        assertEquals(3, map.get("k2"));
+        map.decrement("k3");
+        assertEquals(-1, map.get("k3"));
+        map.set("k4", 42);
+        assertEquals(42, map.get("k4"));
+        assertEquals(0, map.sumThenReset("k5"), "missing key should be treated as 0 for sumThenReset");
+        assertEquals(0, map.get("k5"));
+        map.reset("k6");
+        assertEquals(0, map.get("k6"));
+    }
+
+    @Test
+    public void test_missing_key_uses_custom_default_value() {
+        LongAdderMap<String> map = new LongAdderMap<>(10);
+
+        assertEquals(10, map.get("missing"), "missing keys should read as the custom default value");
+        map.increment("missing");
+        assertEquals(11, map.get("missing"));
     }
 
     @Test
     public void test_removeKeys_removes_key() {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("k1", "k2");
+        map.increment("k1");
 
         map.removeKeys("k1");
 
-        assertThrows(IllegalAccessException.class, () -> map.get("k1"));
+        assertEquals(0, map.get("k1"), "removed keys should read as the default value again");
+        map.increment("k1");
+        assertEquals(1, map.get("k1"), "a removed key should start a fresh counter");
         assertEquals(0, map.get("k2"));
     }
 
     @Test
     public void test_concurrent_increments_are_thread_safe() throws Exception {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("counter");
 
         int threads = 8;
@@ -165,8 +187,44 @@ public class LongAdderMapTest {
     }
 
     @Test
+    public void test_structural_changes_are_safe_during_counting() throws Exception {
+        LongAdderMap<String> map = new LongAdderMap<>();
+        map.addKeys("counter");
+
+        int increments = 10000;
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch doneLatch = new CountDownLatch(2);
+
+        executor.submit(() -> {
+            try {
+                for (int i = 0; i < increments; i++) {
+                    map.increment("counter");
+                }
+            } finally {
+                doneLatch.countDown();
+            }
+        });
+        executor.submit(() -> {
+            try {
+                for (int i = 0; i < 1000; i++) {
+                    map.addKeys("noise1", "noise2");
+                    map.removeKeys("noise1");
+                }
+            } finally {
+                doneLatch.countDown();
+            }
+        });
+
+        assertTrue(doneLatch.await(10, TimeUnit.SECONDS), "all threads should finish in time");
+        executor.shutdownNow();
+
+        assertEquals(increments, map.get("counter"),
+                "structural changes on other keys should not affect the counted key");
+    }
+
+    @Test
     public void test_independent_keys_are_isolated() {
-        LongAdderMap map = new LongAdderMap();
+        LongAdderMap<String> map = new LongAdderMap<>();
         map.addKeys("k1", "k2");
 
         map.increment("k1");

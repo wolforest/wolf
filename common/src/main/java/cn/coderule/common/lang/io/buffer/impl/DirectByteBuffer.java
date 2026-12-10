@@ -40,7 +40,10 @@ public final class DirectByteBuffer implements Buffer {
     }
 
     DirectByteBuffer(ByteBuffer buffer, int offset, int capacity, boolean readOnly, boolean owner, BufferPool pool) {
-        this.bb = owner ? buffer.duplicate() : buffer.slice();
+        // bb's own position and limit are never used: every access is absolute through offset,
+        // and read()/asByteBuffer() work on their own duplicates. the owner keeps the buffer as-is
+        // instead of duplicating it, and a view slices it relative to the current position.
+        this.bb = owner ? buffer : buffer.slice();
         this.bb.order(ByteOrder.BIG_ENDIAN);
         this.allocated = owner ? buffer : null;
         this.pool = pool;

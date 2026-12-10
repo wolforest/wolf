@@ -1,6 +1,5 @@
-package cn.coderule.common.lang.concurrent;
+package cn.coderule.common.lang.concurrent.lock;
 
-import cn.coderule.common.lang.concurrent.lock.ReentrantReadWriteLock;
 import org.junit.jupiter.api.Test;
 
 public class ReentrantReadWriteLockTest {

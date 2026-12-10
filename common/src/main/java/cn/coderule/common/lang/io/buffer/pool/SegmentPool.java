@@ -2,19 +2,15 @@ package cn.coderule.common.lang.io.buffer.pool;
 
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.Buffer;
-import cn.coderule.common.lang.io.buffer.Buffer;
-import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.impl.SegmentBuffer;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayDeque;
-import java.util.IdentityHashMap;
-import java.util.Map;
 
 /**
  * A pool of fixed size native cells that {@link SegmentBuffer} is handed out over.
  *
- * <p>The pool owns one long lived shared arena and carves {@code cells} cells of {@code cellSize}
+ * <p>The pool owns one long-lived shared arena and carves {@code cells} cells of {@code cellSize}
  * bytes from it. {@link #acquire()} wraps a free cell into a buffer; closing that buffer returns
  * the cell to the pool and nothing is freed. {@link #close()} closes the arena, which frees every
  * cell at once, whether it is out or not.
@@ -31,8 +27,8 @@ public final class SegmentPool implements BufferPool {
     private final int cellSize;
     /** the free cells, as a stack so that the most recently returned cell is handed out first */
     private final ArrayDeque<MemorySegment> free;
-    /** the buffers that are out, mapped to their cell, compared by identity so that a cell is never counted twice */
-    private final Map<Buffer, MemorySegment> outstanding = new IdentityHashMap<>();
+    /** how many cells are out; the leak ledger that {@link #close()} checks */
+    private int borrowed;
     /** whether acquire grows over storage of its own when no cell is free, instead of failing */
     private final boolean grow;
     /** whether recycle writes 0 over the cell, so that the residue never reaches the next borrower */
@@ -96,12 +92,11 @@ public final class SegmentPool implements BufferPool {
             }
             MemorySegment cell = free.poll();
             if (cell != null) {
-                Buffer buffer = SegmentBuffer.pooled(cell, this);
-                outstanding.put(buffer, cell);
-                return buffer;
+                borrowed++;
+                return SegmentBuffer.pooled(cell, this);
             }
             if (!grow) {
-                throw new IllegalStateException("pool exhausted: all " + outstanding.size() + " cells are out");
+                throw new IllegalStateException("pool exhausted: all " + borrowed + " cells are out");
             }
         }
         // no cell free: the pool grows, over storage that only the buffer itself owns
@@ -110,18 +105,22 @@ public final class SegmentPool implements BufferPool {
 
     @Override
     public void recycle(Buffer buffer) {
+        if (!(buffer instanceof SegmentBuffer pooled)) {
+            throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
+        }
+        MemorySegment cell = pooled.pooledCell();
         synchronized (this) {
             if (closed) {
                 throw new IllegalStateException("pool is closed");
             }
-            // a cell that is not out, or that came back already, is refused instead of handed out twice
-            MemorySegment cell = outstanding.remove(buffer);
-            if (cell == null) {
+            // claims the return once: a foreign buffer, or one that came back already, is refused
+            if (!pooled.takeBack(this)) {
                 throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
             }
             if (zeroOnRecycle) {
                 cell.fill((byte) 0);
             }
+            borrowed--;
             free.push(cell);
         }
     }
@@ -137,8 +136,8 @@ public final class SegmentPool implements BufferPool {
             if (closed) {
                 return;
             }
-            if (!outstanding.isEmpty()) {
-                throw new IllegalStateException(outstanding.size() + " cells are still out; return them before closing the pool");
+            if (borrowed != 0) {
+                throw new IllegalStateException(borrowed + " cells are still out; return them before closing the pool");
             }
             closed = true;
         }

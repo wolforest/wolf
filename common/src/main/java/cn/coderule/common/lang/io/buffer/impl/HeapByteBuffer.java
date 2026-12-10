@@ -17,10 +17,10 @@ import java.util.Objects;
  */
 public final class HeapByteBuffer implements Buffer {
 
-    private final byte[] array;
+    final byte[] array;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
     final BufferPool pool;
-    private final int offset;
+    final int offset;
     private final int capacity;
     private final boolean readOnly;
     /** true only for the buffer that was created around a fresh array */
@@ -348,9 +348,19 @@ public final class HeapByteBuffer implements Buffer {
             source.position += length;
             return this;
         }
-        byte[] tmp = new byte[length];
-        src.get(tmp);
-        System.arraycopy(tmp, 0, array, offset + position, length);
+        // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
+        if (src instanceof DirectByteBuffer source) {
+            source.bb.get(source.offset + src.position(), array, offset + position, length);
+        } else if (src instanceof SegmentBuffer source) {
+            source.nio().get(source.offset + src.position(), array, offset + position, length);
+        } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
+            source.nioBufferOrNull().get(src.position(), array, offset + position, length);
+        } else {
+            byte[] tmp = new byte[length];
+            src.get(tmp);
+            System.arraycopy(tmp, 0, array, offset + position, length);
+        }
+        src.position(src.position() + length);
         position += length;
         return this;
     }
@@ -535,9 +545,18 @@ public final class HeapByteBuffer implements Buffer {
             System.arraycopy(source.array, source.offset + srcIndex, array, offset + index, length);
             return this;
         }
-        byte[] tmp = new byte[length];
-        src.get(srcIndex, tmp, 0, length);
-        System.arraycopy(tmp, 0, array, offset + index, length);
+        // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
+        if (src instanceof DirectByteBuffer source) {
+            source.bb.get(source.offset + srcIndex, array, offset + index, length);
+        } else if (src instanceof SegmentBuffer source) {
+            source.nio().get(source.offset + srcIndex, array, offset + index, length);
+        } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
+            source.nioBufferOrNull().get(srcIndex, array, offset + index, length);
+        } else {
+            byte[] tmp = new byte[length];
+            src.get(srcIndex, tmp, 0, length);
+            System.arraycopy(tmp, 0, array, offset + index, length);
+        }
         return this;
     }
 
@@ -666,11 +685,33 @@ public final class HeapByteBuffer implements Buffer {
                 return;
             }
             closed = true;
-            if (pool != null) {
-                pool.recycle(this);
-            }
-            // the heap is left to the GC
         }
+        // outside the monitor: the pool bookkeeping does not close races
+        if (pool != null) {
+            pool.recycle(this);
+        }
+        // the heap is left to the GC
+    }
+
+    /** whether the pool has taken the cell of this pooled buffer back already */
+    private boolean returned;
+
+    /**
+     * Internal protocol of the {@link BufferPool} implementations, not application API: claims
+     * the return of the cell, once. @return false when the buffer was not lent by the pool, or
+     * has been returned already.
+     */
+    public boolean takeBack(BufferPool pool) {
+        if (this.pool != pool || returned) {
+            return false;
+        }
+        returned = true;
+        return true;
+    }
+
+    /** internal protocol of the pools: the cell of a pooled buffer, null for anything else */
+    public byte[] pooledCell() {
+        return pool != null ? array : null;
     }
 
     @Override

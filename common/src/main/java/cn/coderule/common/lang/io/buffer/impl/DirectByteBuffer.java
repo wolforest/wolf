@@ -1,6 +1,5 @@
 package cn.coderule.common.lang.io.buffer.impl;
 
-import cn.coderule.common.util.lang.ByteUtil;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.BufferType;
 import cn.coderule.common.lang.io.buffer.Buffer;
@@ -19,12 +18,14 @@ import java.util.Objects;
 public final class DirectByteBuffer implements Buffer {
 
     /** the buffer this one reads and writes; one per instance, so that the order is its own */
-    private final ByteBuffer bb;
+    final ByteBuffer bb;
     /** the buffer that was allocated by this buffer, only the owner releases it */
     private final ByteBuffer allocated;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
     final BufferPool pool;
-    private final int offset;
+    /** the cell the pool lent out; only set on a pooled wrapper */
+    private final ByteBuffer cell;
+    final int offset;
     private final int capacity;
     private final boolean readOnly;
     private final boolean owner;
@@ -46,6 +47,7 @@ public final class DirectByteBuffer implements Buffer {
         this.bb = owner ? buffer : buffer.slice();
         this.bb.order(ByteOrder.BIG_ENDIAN);
         this.allocated = owner ? buffer : null;
+        this.cell = pool != null ? buffer : null;
         this.pool = pool;
         this.offset = offset;
         this.capacity = capacity;
@@ -59,6 +61,7 @@ public final class DirectByteBuffer implements Buffer {
         this.bb = source.bb.duplicate();
         this.bb.order(source.order());
         this.allocated = null;
+        this.cell = null;
         this.pool = pool;
         this.offset = offset;
         this.capacity = capacity;
@@ -352,9 +355,19 @@ public final class DirectByteBuffer implements Buffer {
             source.position += length;
             return this;
         }
-        byte[] tmp = new byte[length];
-        src.get(tmp);
-        bb.put(offset + position, tmp, 0, length);
+        // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
+        if (src instanceof HeapByteBuffer source) {
+            bb.put(offset + position, source.array, source.offset + src.position(), length);
+        } else if (src instanceof SegmentBuffer source) {
+            bb.put(offset + position, source.nio(), source.offset + src.position(), length);
+        } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
+            bb.put(offset + position, source.nioBufferOrNull(), src.position(), length);
+        } else {
+            byte[] tmp = new byte[length];
+            src.get(tmp);
+            bb.put(offset + position, tmp, 0, length);
+        }
+        src.position(src.position() + length);
         position += length;
         return this;
     }
@@ -539,9 +552,18 @@ public final class DirectByteBuffer implements Buffer {
             bb.put(offset + index, source.bb, source.offset + srcIndex, length);
             return this;
         }
-        byte[] tmp = new byte[length];
-        src.get(srcIndex, tmp, 0, length);
-        bb.put(offset + index, tmp, 0, length);
+        // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
+        if (src instanceof HeapByteBuffer source) {
+            bb.put(offset + index, source.array, source.offset + srcIndex, length);
+        } else if (src instanceof SegmentBuffer source) {
+            bb.put(offset + index, source.nio(), source.offset + srcIndex, length);
+        } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
+            bb.put(offset + index, source.nioBufferOrNull(), srcIndex, length);
+        } else {
+            byte[] tmp = new byte[length];
+            src.get(srcIndex, tmp, 0, length);
+            bb.put(offset + index, tmp, 0, length);
+        }
         return this;
     }
 
@@ -678,12 +700,34 @@ public final class DirectByteBuffer implements Buffer {
                 return;
             }
             closed = true;
-            if (pool != null) {
-                pool.recycle(this);
-            } else if (owner && allocated != null) {
-                free();
-            }
         }
+        // outside the monitor: the pool bookkeeping and the free attempt do not close races
+        if (pool != null) {
+            pool.recycle(this);
+        } else if (owner && allocated != null) {
+            free();
+        }
+    }
+
+    /** whether the pool has taken the cell of this pooled buffer back already */
+    private boolean returned;
+
+    /**
+     * Internal protocol of the {@link BufferPool} implementations, not application API: claims
+     * the return of the cell, once. @return false when the buffer was not lent by the pool, or
+     * has been returned already.
+     */
+    public boolean takeBack(BufferPool pool) {
+        if (this.pool != pool || returned) {
+            return false;
+        }
+        returned = true;
+        return true;
+    }
+
+    /** internal protocol of the pools: the cell of a pooled buffer, null for anything else */
+    public ByteBuffer pooledCell() {
+        return cell;
     }
 
     /**

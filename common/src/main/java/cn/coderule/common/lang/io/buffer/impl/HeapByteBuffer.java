@@ -1,6 +1,8 @@
 package cn.coderule.common.lang.io.buffer.impl;
 
 import cn.coderule.common.lang.io.buffer.Buffer;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.BufferType;
 import java.lang.foreign.MemorySegment;
@@ -20,6 +22,17 @@ import java.util.Objects;
  * still hand out the whole backing array and the start of the window in it.
  */
 public final class HeapByteBuffer implements Buffer {
+
+    /** CAS handle of the closed flag: the close protocol without a monitor */
+    private static final VarHandle CLOSED;
+
+    static {
+        try {
+            CLOSED = MethodHandles.lookup().findVarHandle(HeapByteBuffer.class, "closed", boolean.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
 
     /** the heap window of this buffer: the access channel and the source of the properties */
     final ByteBuffer bb;
@@ -382,7 +395,7 @@ public final class HeapByteBuffer implements Buffer {
 
             // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
             case DirectByteBuffer source -> bb.put(position, source.bb, src.position(), length);
-            case SegmentBuffer source -> bb.put(position, source.nio(), src.position(), length);
+            case SegmentBuffer source -> bb.put(position, source.asSegment().asByteBuffer(), src.position(), length);
             case ByteBufBuffer source when source.nioBufferOrNull() != null ->
                 bb.put(position, source.nioBufferOrNull(), src.position(), length);
             default -> {
@@ -580,7 +593,7 @@ public final class HeapByteBuffer implements Buffer {
         if (src instanceof DirectByteBuffer source) {
             bb.put(index, source.bb, srcIndex, length);
         } else if (src instanceof SegmentBuffer source) {
-            bb.put(index, source.nio(), srcIndex, length);
+            bb.put(index, source.asSegment().asByteBuffer(), srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
             bb.put(index, source.nioBufferOrNull(), srcIndex, length);
         } else {
@@ -717,16 +730,10 @@ public final class HeapByteBuffer implements Buffer {
 
     @Override
     public void close() {
-        if (closed) {
+        // CAS protocol: the first closer wins, every later close is a no-op, no monitor
+        if (closed || !(boolean) CLOSED.compareAndSet(this, false, true)) {
             return;
         }
-        synchronized (this) {
-            if (closed) {
-                return;
-            }
-            closed = true;
-        }
-        // outside the monitor: the pool bookkeeping does not close races
         if (root == this && pool != null) {
             pool.recycle(this);
         }

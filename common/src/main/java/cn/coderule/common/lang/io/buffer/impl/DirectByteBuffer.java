@@ -3,6 +3,8 @@ package cn.coderule.common.lang.io.buffer.impl;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.BufferType;
 import cn.coderule.common.lang.io.buffer.Buffer;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import java.lang.foreign.MemorySegment;
 import java.nio.BufferOverflowException;
 import java.nio.BufferUnderflowException;
@@ -16,6 +18,17 @@ import java.util.Objects;
  * through a duplicate of it and the byte order is the ByteBuffer's own.
  */
 public final class DirectByteBuffer implements Buffer {
+
+    /** CAS handle of the closed flag: the close protocol without a monitor */
+    private static final VarHandle CLOSED;
+
+    static {
+        try {
+            CLOSED = MethodHandles.lookup().findVarHandle(DirectByteBuffer.class, "closed", boolean.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
 
     /**
      * the storage of this buffer: the channel every access goes through, the buffer the owner
@@ -366,7 +379,7 @@ public final class DirectByteBuffer implements Buffer {
 
             // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
             case HeapByteBuffer source -> bb.put(position, source.bb, src.position(), length);
-            case SegmentBuffer source -> bb.put(position, source.nio(), src.position(), length);
+            case SegmentBuffer source -> bb.put(position, source.asSegment().asByteBuffer(), src.position(), length);
             case ByteBufBuffer source when source.nioBufferOrNull() != null ->
                 bb.put(position, source.nioBufferOrNull(), src.position(), length);
             default -> {
@@ -564,7 +577,7 @@ public final class DirectByteBuffer implements Buffer {
         if (src instanceof HeapByteBuffer source) {
             bb.put(index, source.bb, srcIndex, length);
         } else if (src instanceof SegmentBuffer source) {
-            bb.put(index, source.nio(), srcIndex, length);
+            bb.put(index, source.asSegment().asByteBuffer(), srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
             bb.put(index, source.nioBufferOrNull(), srcIndex, length);
         } else {
@@ -701,16 +714,10 @@ public final class DirectByteBuffer implements Buffer {
 
     @Override
     public void close() {
-        if (closed) {
+        // CAS protocol: the first closer wins, every later close is a no-op, no monitor
+        if (closed || !(boolean) CLOSED.compareAndSet(this, false, true)) {
             return;
         }
-        synchronized (this) {
-            if (closed) {
-                return;
-            }
-            closed = true;
-        }
-        // outside the monitor: the pool bookkeeping and the free attempt do not close races
         if (root == this) {
             // this buffer controls the storage: it frees it, or returns its cell to the pool
             if (pool != null) {

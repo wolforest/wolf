@@ -1,6 +1,8 @@
 package cn.coderule.common.lang.io.buffer.impl;
 
 import cn.coderule.common.lang.io.buffer.Buffer;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.BufferType;
 import cn.coderule.common.lang.io.buffer.pool.SegmentPool;
@@ -15,9 +17,8 @@ import java.nio.ReadOnlyBufferException;
 import java.util.Objects;
 
 /**
- * plan-2 standalone implementation: a native MemorySegment carries the content, the accessors go
- * through the segment with ordered value layouts, a ByteBuffer view of the segment is kept along
- * for the copies that a ByteBuffer does better.
+ * plan-2 standalone implementation: a native MemorySegment carries the content, every accessor
+ * and every bulk copy goes through the foreign memory API; no ByteBuffer view is kept along.
  *
  * <p>The segment of the buffer is its window: index 0 is the first byte of the window, the size
  * of the segment is its capacity, and a view is a slice of the segment. The read-only state is
@@ -28,6 +29,21 @@ import java.util.Objects;
  * pooled buffer is the residue of its previous use, not zeroed.
  */
 public final class SegmentBuffer implements Buffer {
+
+    /** CAS handle of the closed flag: the close protocol without a monitor */
+    private static final VarHandle CLOSED;
+    static {
+        try {
+            CLOSED = MethodHandles.lookup().findVarHandle(
+                SegmentBuffer.class,
+                "closed",
+                boolean.class
+            );
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
     /** the two ordered layouts of every multibyte type, shared by every buffer of this class */
     private static final ValueLayout.OfChar CHAR_BE = ValueLayout.JAVA_CHAR_UNALIGNED.withOrder(ByteOrder.BIG_ENDIAN);
     private static final ValueLayout.OfChar CHAR_LE = ValueLayout.JAVA_CHAR_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
@@ -48,9 +64,6 @@ public final class SegmentBuffer implements Buffer {
     private final Arena arena;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
     private final BufferPool pool;
-    /** a ByteBuffer view of the segment, for the copies and asByteBuffer; created lazily, but
-     *  eagerly on the owner buffer, where allocating and closing in the same op wins */
-    private volatile ByteBuffer nio;
     /**
      * the buffer that controls the lifetime of the storage: this buffer when it owns the storage
      * or was lent by a pool, the controller when it is a view, null when the storage is foreign.
@@ -85,8 +98,6 @@ public final class SegmentBuffer implements Buffer {
      * creates zeroed native storage of the size, and owns it. The arena is confined: the storage
      * is touched only from the creating thread, its views as well. Readers on other threads take
      * a pooled buffer, whose cells live in a shared arena, or another storage type.
-     *
-     * <p>The ByteBuffer view is created lazily, on the first access that needs it.
      */
     public static Buffer allocate(int size) {
         if (size < 0) {
@@ -311,10 +322,12 @@ public final class SegmentBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferUnderflowException();
         }
-        byte[] tmp = new byte[length];
-        nio().get(position, tmp, 0, length);
-        dst.put(tmp);
+        if (dst.isReadOnly()) {
+            throw new ReadOnlyBufferException();
+        }
+        copyInto(MemorySegment.ofBuffer(dst), segment.asSlice(position, length));
         position += length;
+        dst.position(dst.position() + length);
         return this;
     }
 
@@ -339,7 +352,9 @@ public final class SegmentBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        nio().put(position, src, src.position(), length);
+        // through one view of the window: the JDK absolute bulk put is memmove-safe, so even
+        // a src that shares this storage is copied correctly
+        segment.asByteBuffer().put(position, src, src.position(), length);
         position += length;
         src.position(src.position() + length);
         return this;
@@ -356,26 +371,27 @@ public final class SegmentBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        switch (src) {
-            case SegmentBuffer source -> {
-                source.ensureOpenForCopies();
-                // fast path over the same storage, even when the ranges overlap
-                nio().put(position, source.nio(), source.position, length);
-                position += length;
-                source.position += length;
-                return this;
-            }
+        if (src instanceof SegmentBuffer source) {
+            source.ensureOpenForCopies();
+            // same storage fast path; the helper routes a shared, overlapping range
+            // through a temporary, so the copy is a single bulk move either way
+            copyInto(segment.asSlice(position, length), source.segment.asSlice(source.position, length));
+            position += length;
+            source.position += length;
+            return this;
 
-            // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
-            case DirectByteBuffer source -> nio().put(position, source.bb, src.position(), length);
-            case HeapByteBuffer source -> nio().put(position, source.bb, src.position(), length);
-            case ByteBufBuffer source when source.nioBufferOrNull() != null ->
-                nio().put(position, source.nioBufferOrNull(), src.position(), length);
-            default -> {
+            // cross-type: the source window as a foreign-memory segment, one memcpy, no
+            // temporary array; a composite ByteBuf has no single view and goes through one
+        } else {
+            MemorySegment sourceSegment;
+            try {
+                sourceSegment = src.asSegment().asSlice(src.position(), length);
+            } catch (UnsupportedOperationException e) {
                 byte[] tmp = new byte[length];
                 src.get(tmp);
-                segment.asSlice(position, length).copyFrom(MemorySegment.ofArray(tmp));
+                sourceSegment = MemorySegment.ofArray(tmp);
             }
+            copyInto(segment.asSlice(position, length), sourceSegment);
         }
         src.position(src.position() + length);
         position += length;
@@ -514,11 +530,14 @@ public final class SegmentBuffer implements Buffer {
         ensureOpen();
         checkIndex(index, length);
         java.util.Objects.checkFromIndexSize(dstIndex, length, dst.limit());
-        ByteBuffer target = dst.duplicate();
-        target.limit(dstIndex + length).position(dstIndex);
-        byte[] tmp = new byte[length];
-        nio().get(index, tmp, 0, length);
-        target.put(tmp);
+        if (dst.isReadOnly()) {
+            throw new ReadOnlyBufferException();
+        }
+        // the dstIndex is absolute within the buffer: view the whole [0, limit) and slice it
+        ByteBuffer full = dst.duplicate();
+        full.position(0);
+        full.limit(dst.limit());
+        copyInto(MemorySegment.ofBuffer(full).asSlice(dstIndex, length), segment.asSlice(index, length));
         return this;
     }
 
@@ -546,7 +565,9 @@ public final class SegmentBuffer implements Buffer {
         ensureWritable();
         checkIndex(index, length);
         java.util.Objects.checkFromIndexSize(srcIndex, length, src.limit());
-        nio().put(index, src, srcIndex, length);
+        // the srcIndex is absolute within the buffer: view the whole [0, limit) and slice it;
+        // the JDK absolute bulk put is memmove-safe, so a shared storage is copied correctly
+        segment.asByteBuffer().put(index, src, srcIndex, length);
         return this;
     }
 
@@ -562,22 +583,22 @@ public final class SegmentBuffer implements Buffer {
         checkIndex(index, length);
         if (src instanceof SegmentBuffer source) {
             source.ensureOpenForCopies();
-            // fast path over the same storage, even when the ranges overlap
-            nio().put(index, source.nio(), srcIndex, length);
+            // same storage fast path; the helper routes a shared, overlapping range
+            // through a temporary, so the copy is a single bulk move either way
+            copyInto(segment.asSlice(index, length), source.segment.asSlice(srcIndex, length));
             return this;
         }
-        // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
-        if (src instanceof DirectByteBuffer source) {
-            nio().put(index, source.bb, srcIndex, length);
-        } else if (src instanceof HeapByteBuffer source) {
-            nio().put(index, source.bb, srcIndex, length);
-        } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
-            nio().put(index, source.nioBufferOrNull(), srcIndex, length);
-        } else {
+        // cross-type: the source window as a foreign-memory segment, one memcpy, no
+        // temporary array; a composite ByteBuf has no single view and goes through one
+        MemorySegment sourceSegment;
+        try {
+            sourceSegment = src.asSegment().asSlice(srcIndex, length);
+        } catch (UnsupportedOperationException e) {
             byte[] tmp = new byte[length];
             src.get(srcIndex, tmp, 0, length);
-            segment.asSlice(index, length).copyFrom(MemorySegment.ofArray(tmp));
+            sourceSegment = MemorySegment.ofArray(tmp);
         }
+        copyInto(segment.asSlice(index, length), sourceSegment);
         return this;
     }
 
@@ -623,7 +644,9 @@ public final class SegmentBuffer implements Buffer {
     @Override
     public ByteBuffer asByteBuffer() {
         ensureOpen();
-        return nio().duplicate().order(order);
+        ByteBuffer view = segment.asByteBuffer();
+        view.order(order);
+        return segment.isReadOnly() ? view.asReadOnlyBuffer() : view;
     }
 
     @Override
@@ -645,16 +668,14 @@ public final class SegmentBuffer implements Buffer {
         checkIndex(index, length);
         SegmentBuffer copy = (SegmentBuffer) SegmentBuffer.allocate(length);
         copy.order(order);
-        copy.nio().put(0, nio(), index, length);
+        copy.segment.asSlice(0, length).copyFrom(segment.asSlice(index, length));
         return copy;
     }
 
     @Override
     public byte[] toArray() {
         ensureOpen();
-        byte[] result = new byte[limit - position];
-        nio().get(position, result, 0, result.length);
-        return result;
+        return segment.asSlice(position, limit - position).toArray(ValueLayout.JAVA_BYTE);
     }
 
     // ---- order ----
@@ -668,10 +689,6 @@ public final class SegmentBuffer implements Buffer {
     public Buffer order(ByteOrder order) {
         ensureOpen();
         this.order = Objects.requireNonNull(order, "order");
-        ByteBuffer view = nio;
-        if (view != null) {
-            view.order(this.order);
-        }
         return this;
     }
 
@@ -682,8 +699,10 @@ public final class SegmentBuffer implements Buffer {
         ensureWritable();
         int length = limit - position;
         if (position > 0 && length > 0) {
-            // even from a buffer into itself, as if through a temporary
-            nio().put(0, nio(), position, length);
+            // even from a buffer into itself: one view of the window, and the JDK absolute
+            // bulk put over it is memmove-safe
+            ByteBuffer self = segment.asByteBuffer();
+            self.put(0, self.duplicate(), position, length);
         }
         position = length;
         limit = capacity();
@@ -699,16 +718,10 @@ public final class SegmentBuffer implements Buffer {
 
     @Override
     public void close() {
-        if (closed) {
+        // CAS protocol: the first closer wins, every later close is a no-op, no monitor
+        if (closed || !(boolean) CLOSED.compareAndSet(this, false, true)) {
             return;
         }
-        synchronized (this) {
-            if (closed) {
-                return;
-            }
-            closed = true;
-        }
-        // outside the monitor: the pool bookkeeping does not close races
         if (root == this) {
             // this buffer controls the storage: it frees it, or returns its cell to the pool
             if (pool != null) {
@@ -747,14 +760,22 @@ public final class SegmentBuffer implements Buffer {
             + (segment.isReadOnly() ? ", read-only" : "") + (closed ? ", closed" : "") + "]";
     }
 
-    /** the ByteBuffer view of the storage, created on first use; byte order follows this buffer */
-    ByteBuffer nio() {
-        ByteBuffer view = nio;
-        if (view == null) {
-            view = segment.asByteBuffer().order(order);
-            nio = view;
+    /**
+     * the ByteBuffer view of the storage, created on first use; byte order follows this buffer
+     * copies src into dst through the FFM bulk copy. The two may share native storage
+     * (duplicate views, compact): copyFrom does not handle overlap, so a shared range goes
+     * through a temporary array instead. A heap segment never overlaps the native storage.
+     */
+    private static void copyInto(MemorySegment dst, MemorySegment src) {
+        if (src.isNative() && dst.isNative()
+                && dst.address() < src.address() + src.byteSize()
+                && src.address() < dst.address() + dst.byteSize()) {
+            byte[] tmp = new byte[(int) src.byteSize()];
+            MemorySegment.ofArray(tmp).copyFrom(src);
+            dst.copyFrom(MemorySegment.ofArray(tmp));
+            return;
         }
-        return view;
+        dst.copyFrom(src);
     }
 
     void ensureOpenForCopies() {

@@ -1,12 +1,14 @@
 package cn.coderule.common.lang.io.buffer.impl;
 
 import cn.coderule.common.lang.io.buffer.Buffer;
+import io.netty.buffer.UnpooledByteBufAllocator;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import cn.coderule.common.lang.io.buffer.BufferPool;
 import cn.coderule.common.lang.io.buffer.BufferType;
 import cn.coderule.common.lang.io.buffer.pool.ByteBufPool;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
-import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.Unpooled;
 import java.lang.foreign.MemorySegment;
 import java.nio.BufferOverflowException;
@@ -30,6 +32,17 @@ import java.util.Objects;
  * pooled buffer is the residue of its previous use, not zeroed.
  */
 public final class ByteBufBuffer implements Buffer {
+
+    /** CAS handle of the closed flag: the close protocol without a monitor */
+    private static final VarHandle CLOSED;
+
+    static {
+        try {
+            CLOSED = MethodHandles.lookup().findVarHandle(ByteBufBuffer.class, "closed", boolean.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
 
     final ByteBuf byteBuf;
     /** the pool a cell of this buffer goes back to on close; null unless the pool lent it out */
@@ -102,7 +115,7 @@ public final class ByteBufBuffer implements Buffer {
     }
 
     /** the allocator of the {@link #allocate} owner buffers: the pooled allocator of Netty */
-    private static final ByteBufAllocator ALLOCATOR = PooledByteBufAllocator.DEFAULT;
+    private static final ByteBufAllocator ALLOCATOR = UnpooledByteBufAllocator.DEFAULT;
 
     /**
      * What the ByteBuf holds, over its whole capacity. The buffer does not own the ByteBuf:
@@ -387,7 +400,7 @@ public final class ByteBufBuffer implements Buffer {
             // netty reads a ByteBuffer from its position
             case DirectByteBuffer source -> byteBuf.setBytes(position, window(source.bb, src.position(), length));
             case HeapByteBuffer source -> byteBuf.setBytes(position, window(source.bb, src.position(), length));
-            case SegmentBuffer source -> byteBuf.setBytes(position, window(source.nio(), src.position(), length));
+            case SegmentBuffer source -> byteBuf.setBytes(position, window(source.asSegment().asByteBuffer(), src.position(), length));
             default -> {
                 byte[] tmp = new byte[length];
                 src.get(tmp);
@@ -590,7 +603,7 @@ public final class ByteBufBuffer implements Buffer {
         } else if (src instanceof HeapByteBuffer source) {
             byteBuf.setBytes(index, window(source.bb, srcIndex, length));
         } else if (src instanceof SegmentBuffer source) {
-            byteBuf.setBytes(index, window(source.nio(), srcIndex, length));
+            byteBuf.setBytes(index, window(source.asSegment().asByteBuffer(), srcIndex, length));
         } else {
             byte[] tmp = new byte[length];
             src.get(srcIndex, tmp, 0, length);
@@ -735,16 +748,10 @@ public final class ByteBufBuffer implements Buffer {
 
     @Override
     public void close() {
-        if (closed) {
+        // CAS protocol: the first closer wins, every later close is a no-op, no monitor
+        if (closed || !(boolean) CLOSED.compareAndSet(this, false, true)) {
             return;
         }
-        synchronized (this) {
-            if (closed) {
-                return;
-            }
-            closed = true;
-        }
-        // outside the monitor: the pool bookkeeping and the netty release do not close races
         if (root == this) {
             // this buffer controls the storage: it releases it, or returns its cell to the pool
             if (pool != null) {

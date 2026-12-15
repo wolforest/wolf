@@ -1,6 +1,5 @@
-package cn.coderule.common.lang.type;
+package cn.coderule.common.lang.type.map;
 
-import cn.coderule.common.lang.type.map.ObjectMap;
 import com.alibaba.fastjson2.util.TypeUtils;
 import lombok.NonNull;
 import cn.coderule.common.lang.exception.lang.IllegalArgumentException;

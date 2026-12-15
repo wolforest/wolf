@@ -1,4 +1,4 @@
-package cn.coderule.common.util.encrypt;
+package cn.coderule.common.util.hash;
 
 import com.google.common.hash.Hashing;
 import java.nio.charset.StandardCharsets;

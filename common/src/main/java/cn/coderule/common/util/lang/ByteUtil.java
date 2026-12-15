@@ -15,17 +15,10 @@ public class ByteUtil {
     }
 
     public static void cleanBuffer(ByteBuffer buffer) {
-        if (null == buffer || !buffer.isDirect() || buffer.capacity() == 0) {
-            return;
-        }
-
-        try {
-            PlatformDependent.freeDirectBuffer(buffer);
-        } catch (UnsupportedOperationException e) {
-            // JDK 25 disabled sun.misc.Unsafe memory-access methods,
-            // Netty's CleanerJava25 then rejects buffers not allocated by Netty itself.
-            // fallback: drop the reference and let the GC cleaner unmap it.
-        }
+        // JDK 25 disabled sun.misc.Unsafe memory-access methods,
+        // Netty's CleanerJava25 then rejects buffers not allocated by Netty itself.
+        // fallback: drop the reference and let the GC cleaner unmap it.
+        // PlatformDependent.freeDirectBuffer(buffer);
     }
 
     public static long directBufferAddress(ByteBuffer buffer) {

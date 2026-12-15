@@ -11,11 +11,10 @@ import cn.coderule.common.lang.type.string.Str;
  **/
 public class StateNotFoundException extends SystemException {
     public StateNotFoundException(String source, String event) {
-        super(1100, Str.join(
-                "Can't find State Map: {",
-                "source: " , source,
-                "; event:", event,
-                "}"
-        ));
+        super(1100, "Can't find State Map: "
+                + "{ source: " + source
+                + "; event:" + event
+                + "}"
+        );
     }
 }

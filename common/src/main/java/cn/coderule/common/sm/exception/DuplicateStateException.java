@@ -11,12 +11,11 @@ import cn.coderule.common.lang.type.string.Str;
  **/
 public class DuplicateStateException extends SystemException {
     public DuplicateStateException(String source, String target, String event) {
-        super(1100, Str.join(
-                "Duplicate State Map Found: {",
-                "source: " , source,
-                "; target:", target,
-                "; event:", event,
-                "}"
-        ));
+        super(1100, "Duplicate State Map Found:"
+            + "{ source: " + source
+            + "; target: " + target
+            + "; event: "  + event
+            + "}"
+        );
     }
 }

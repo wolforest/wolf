@@ -825,4 +825,236 @@ public class StringUtil {
         return false;
     }
 
+    // ---------- commons-lang3 thin wrappers: empty / blank ----------
+    public static boolean isNotEmpty(CharSequence cs) {
+        return StringUtils.isNotEmpty(cs);
+    }
+
+    public static boolean isNotBlank(CharSequence cs) {
+        return StringUtils.isNotBlank(cs);
+    }
+
+    @SafeVarargs
+    public static <T extends CharSequence> T firstNonBlank(T... values) {
+        return StringUtils.firstNonBlank(values);
+    }
+
+    @SafeVarargs
+    public static <T extends CharSequence> T firstNonEmpty(T... values) {
+        return StringUtils.firstNonEmpty(values);
+    }
+
+    public static String defaultString(String str, String defaultStr) {
+        return StringUtils.defaultString(str, defaultStr);
+    }
+
+    // ---------- commons-lang3 thin wrappers: case ----------
+    public static String upperCase(String str) {
+        return StringUtils.upperCase(str);
+    }
+
+    public static String lowerCase(String str) {
+        return StringUtils.lowerCase(str);
+    }
+
+    public static String toRootLowerCase(String str) {
+        return StringUtils.toRootLowerCase(str);
+    }
+
+    public static String toRootUpperCase(String str) {
+        return StringUtils.toRootUpperCase(str);
+    }
+
+    // ---------- commons-lang3 thin wrappers: substring family ----------
+    public static String substringBefore(String str, String separator) {
+        return StringUtils.substringBefore(str, separator);
+    }
+
+    public static String substringAfter(String str, String separator) {
+        return StringUtils.substringAfter(str, separator);
+    }
+
+    public static String substringBeforeLast(String str, String separator) {
+        return StringUtils.substringBeforeLast(str, separator);
+    }
+
+    public static String substringAfterLast(String str, String separator) {
+        return StringUtils.substringAfterLast(str, separator);
+    }
+
+    public static String substringBetween(String str, String open, String close) {
+        return StringUtils.substringBetween(str, open, close);
+    }
+
+    public static String[] substringsBetween(String str, String open, String close) {
+        return StringUtils.substringsBetween(str, open, close);
+    }
+
+    public static String left(String str, int len) {
+        return StringUtils.left(str, len);
+    }
+
+    public static String right(String str, int len) {
+        return StringUtils.right(str, len);
+    }
+
+    public static String mid(String str, int pos, int len) {
+        return StringUtils.mid(str, pos, len);
+    }
+
+    // ---------- commons-lang3 thin wrappers: index ----------
+    public static int indexOf(CharSequence seq, CharSequence searchSeq) {
+        return StringUtils.indexOf(seq, searchSeq);
+    }
+
+    public static int indexOfIgnoreCase(CharSequence str, CharSequence searchStr) {
+        return StringUtils.indexOfIgnoreCase(str, searchStr);
+    }
+
+    public static int lastIndexOf(CharSequence seq, CharSequence searchSeq) {
+        return StringUtils.lastIndexOf(seq, searchSeq);
+    }
+
+    public static int lastIndexOfIgnoreCase(CharSequence str, CharSequence searchStr) {
+        return StringUtils.lastIndexOfIgnoreCase(str, searchStr);
+    }
+
+    public static int indexOfAny(CharSequence cs, CharSequence... searchCharSequences) {
+        return StringUtils.indexOfAny(cs, searchCharSequences);
+    }
+
+    // ---------- commons-lang3 thin wrappers: contains ----------
+    public static boolean containsIgnoreCase(CharSequence str, CharSequence searchStr) {
+        return StringUtils.containsIgnoreCase(str, searchStr);
+    }
+
+    public static boolean containsAny(CharSequence cs, CharSequence... searchCharSequences) {
+        return StringUtils.containsAny(cs, searchCharSequences);
+    }
+
+    public static boolean containsNone(CharSequence cs, String invalidChars) {
+        return StringUtils.containsNone(cs, invalidChars);
+    }
+
+    public static boolean containsOnly(CharSequence cs, String valid) {
+        return StringUtils.containsOnly(cs, valid);
+    }
+
+    public static boolean containsWhitespace(CharSequence seq) {
+        return StringUtils.containsWhitespace(seq);
+    }
+
+    // ---------- commons-lang3 thin wrappers: prefix / suffix ----------
+    public static boolean startsWithIgnoreCase(CharSequence str, CharSequence prefix) {
+        return StringUtils.startsWithIgnoreCase(str, prefix);
+    }
+
+    public static boolean startsWithAny(CharSequence sequence, CharSequence... searchCharSequences) {
+        return StringUtils.startsWithAny(sequence, searchCharSequences);
+    }
+
+    public static boolean endsWithIgnoreCase(CharSequence str, CharSequence suffix) {
+        return StringUtils.endsWithIgnoreCase(str, suffix);
+    }
+
+    public static boolean endsWithAny(CharSequence sequence, CharSequence... searchCharSequences) {
+        return StringUtils.endsWithAny(sequence, searchCharSequences);
+    }
+
+    public static String appendIfMissing(String str, CharSequence suffix) {
+        return StringUtils.appendIfMissing(str, suffix);
+    }
+
+    public static String appendIfMissing(String str, CharSequence suffix, CharSequence... suffixes) {
+        return StringUtils.appendIfMissing(str, suffix, suffixes);
+    }
+
+    public static String prependIfMissing(String str, CharSequence prefix) {
+        return StringUtils.prependIfMissing(str, prefix);
+    }
+
+    public static String prependIfMissing(String str, CharSequence prefix, CharSequence... prefixes) {
+        return StringUtils.prependIfMissing(str, prefix, prefixes);
+    }
+
+    // ---------- commons-lang3 thin wrappers: remove / strip ----------
+    public static String removeStart(String str, String prefix) {
+        return StringUtils.removeStart(str, prefix);
+    }
+
+    public static String removeEnd(String str, String suffix) {
+        return StringUtils.removeEnd(str, suffix);
+    }
+
+    public static String removeStartIgnoreCase(String str, String prefix) {
+        return StringUtils.removeStartIgnoreCase(str, prefix);
+    }
+
+    public static String removeEndIgnoreCase(String str, String suffix) {
+        return StringUtils.removeEndIgnoreCase(str, suffix);
+    }
+
+    public static String deleteWhitespace(String str) {
+        return StringUtils.deleteWhitespace(str);
+    }
+
+    public static String stripAccents(String str) {
+        return StringUtils.stripAccents(str);
+    }
+
+    public static String getDigits(String str) {
+        return StringUtils.getDigits(str);
+    }
+
+    // ---------- commons-lang3 thin wrappers: replace (literal, case-sensitive unless noted) ----------
+    public static String replace(String text, String searchString, String replacement) {
+        return StringUtils.replace(text, searchString, replacement);
+    }
+
+    public static String replaceIgnoreCase(String text, String searchString, String replacement) {
+        return StringUtils.replaceIgnoreCase(text, searchString, replacement);
+    }
+
+    public static String replaceChars(String str, char searchChar, char replaceChar) {
+        return StringUtils.replaceChars(str, searchChar, replaceChar);
+    }
+
+    public static String replaceChars(String str, String searchChars, String replaceChars) {
+        return StringUtils.replaceChars(str, searchChars, replaceChars);
+    }
+
+    // ---------- commons-lang3 thin wrappers: abbreviate / center ----------
+    public static String abbreviate(String str, int maxWidth) {
+        return StringUtils.abbreviate(str, maxWidth);
+    }
+
+    public static String abbreviate(String str, int offset, int maxWidth) {
+        return StringUtils.abbreviate(str, offset, maxWidth);
+    }
+
+    public static String abbreviateMiddle(String str, String middle, int maxLength) {
+        return StringUtils.abbreviateMiddle(str, middle, maxLength);
+    }
+
+    public static String center(String str, int size) {
+        return StringUtils.center(str, size);
+    }
+
+    public static String center(String str, int size, String padStr) {
+        return StringUtils.center(str, size, padStr);
+    }
+
+    // ---------- commons-lang3 thin wrappers: misc ----------
+    public static String reverse(String str) {
+        return StringUtils.reverse(str);
+    }
+
+    public static String normalizeSpace(String str) {
+        return StringUtils.normalizeSpace(str);
+    }
+
+    public static int length(CharSequence cs) {
+        return StringUtils.length(cs);
+    }
+
 }

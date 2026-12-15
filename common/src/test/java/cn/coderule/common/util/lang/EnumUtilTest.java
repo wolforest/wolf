@@ -46,4 +46,17 @@ public class EnumUtilTest {
     public void test_code_of_throws_exception_work() {
         assertThrows(UnsupportedEnumCodeException.class, () -> EnumUtil.codeOf(11, GenderEnum.class));
     }
+
+    @Test
+    public void commonsWrappers() {
+        var list = EnumUtil.getEnumList(GenderEnum.class);
+        assertFalse(list.isEmpty());
+
+        assertTrue(EnumUtil.isValidEnum(GenderEnum.class, list.get(0).name()));
+        assertFalse(EnumUtil.isValidEnum(GenderEnum.class, "___none___"));
+        assertFalse(EnumUtil.isValidEnumIgnoreCase(GenderEnum.class, "___none___"));
+
+        assertEquals(list.size(), EnumUtil.getEnumMap(GenderEnum.class, Enum::name).size());
+        assertEquals(list.size(), EnumUtil.stream(GenderEnum.class).count());
+    }
 }

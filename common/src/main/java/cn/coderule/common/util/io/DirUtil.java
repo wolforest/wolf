@@ -83,4 +83,21 @@ public class DirUtil {
         }
     }
 
+    // ---------- commons-io thin wrappers: directory operations ----------
+    public static void cleanDirectory(File directory) throws IOException {
+        FileUtils.cleanDirectory(directory);
+    }
+
+    public static void copyDirectory(File srcDir, File destDir) throws IOException {
+        FileUtils.copyDirectory(srcDir, destDir);
+    }
+
+    public static long sizeOfDirectory(File directory) {
+        return FileUtils.sizeOfDirectory(directory);
+    }
+
+    public static void forceMkdirParent(File file) throws IOException {
+        FileUtils.forceMkdirParent(file);
+    }
+
 }

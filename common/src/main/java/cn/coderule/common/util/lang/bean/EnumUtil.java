@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import org.apache.commons.lang3.EnumUtils;
 
 /**
  * com.wolf.common.util
@@ -136,5 +139,26 @@ public class EnumUtil {
             return null;
         }
         return enumELe.getName();
+    }
+
+    // ---------- commons-lang3 thin wrappers: EnumUtils ----------
+    public static <E extends Enum<E>> boolean isValidEnum(Class<E> enumClass, String name) {
+        return EnumUtils.isValidEnum(enumClass, name);
+    }
+
+    public static <E extends Enum<E>> boolean isValidEnumIgnoreCase(Class<E> enumClass, String name) {
+        return EnumUtils.isValidEnumIgnoreCase(enumClass, name);
+    }
+
+    public static <E extends Enum<E>> List<E> getEnumList(Class<E> enumClass) {
+        return EnumUtils.getEnumList(enumClass);
+    }
+
+    public static <E extends Enum<E>, K> Map<K, E> getEnumMap(Class<E> enumClass, Function<E, K> keyExtractor) {
+        return EnumUtils.getEnumMap(enumClass, keyExtractor);
+    }
+
+    public static <T extends Enum<T>> Stream<T> stream(Class<T> enumClass) {
+        return EnumUtils.stream(enumClass);
     }
 }

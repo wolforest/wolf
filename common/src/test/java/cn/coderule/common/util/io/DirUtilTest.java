@@ -18,4 +18,23 @@ public class DirUtilTest {
         FileUtil.delete(path);
 
     }
+
+    @Test
+    public void commonsWrappers() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory("dirutil").toFile();
+        java.io.File sub = new java.io.File(dir, "sub");
+        DirUtil.createIfNotExists(sub.getAbsolutePath());
+        assertTrue(sub.exists() && sub.isDirectory());
+
+        java.io.File copy = new java.io.File(dir.getParentFile(), "copy");
+        DirUtil.copyDirectory(dir, copy);
+        assertTrue(copy.isDirectory());
+
+        assertTrue(DirUtil.sizeOfDirectory(dir) >= 0);
+
+        java.io.File f = new java.io.File(sub, "f.txt");
+        FileUtil.writeString("x", f.getAbsolutePath());
+        DirUtil.cleanDirectory(sub);
+        assertTrue(sub.exists() && sub.listFiles().length == 0);
+    }
 }

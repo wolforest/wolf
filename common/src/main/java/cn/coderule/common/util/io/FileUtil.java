@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.springframework.core.io.Resource;
 import org.springframework.util.FileCopyUtils;
@@ -17,6 +18,7 @@ import cn.coderule.common.util.lang.string.StringUtil;
 
 import java.io.*;
 import java.net.URL;
+import java.nio.charset.Charset;
 import java.util.*;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -209,6 +211,64 @@ public class FileUtil {
         } catch (Exception e) {
             log.error("closeChannel exception", e);
         }
+    }
+
+    // ---------- commons-io thin wrappers: FileUtils ----------
+    public static void moveFile(File src, File dest) throws IOException {
+        FileUtils.moveFile(src, dest);
+    }
+
+    public static void moveToDirectory(File src, File destDir, boolean createDestDir) throws IOException {
+        FileUtils.moveToDirectory(src, destDir, createDestDir);
+    }
+
+    public static void touch(File file) throws IOException {
+        FileUtils.touch(file);
+    }
+
+    public static long sizeOf(File file) {
+        return FileUtils.sizeOf(file);
+    }
+
+    public static long sizeOfDirectory(File directory) {
+        return FileUtils.sizeOfDirectory(directory);
+    }
+
+    public static List<String> readLines(File file, Charset charset) throws IOException {
+        return FileUtils.readLines(file, charset);
+    }
+
+    public static void writeLines(File file, Collection<?> lines, boolean append) throws IOException {
+        FileUtils.writeLines(file, lines, append);
+    }
+
+    public static boolean isFileNewer(File file, long timeMillis) {
+        return FileUtils.isFileNewer(file, timeMillis);
+    }
+
+    public static boolean isFileOlder(File file, long timeMillis) {
+        return FileUtils.isFileOlder(file, timeMillis);
+    }
+
+    public static File createParentDirectories(File file) throws IOException {
+        return FileUtils.createParentDirectories(file);
+    }
+
+    // ---------- commons-io thin wrappers: FilenameUtils ----------
+    public static String getBaseName(String filename) {
+        return FilenameUtils.getBaseName(filename);
+    }
+
+    public static String removeExtension(String filename) {
+        return FilenameUtils.removeExtension(filename);
+    }
+
+    public static boolean isExtension(String filename, String... extensions) {
+        return FilenameUtils.isExtension(filename, extensions);
+    }
+
+    public static String normalize(String filename) {
+        return FilenameUtils.normalize(filename);
     }
 
 }

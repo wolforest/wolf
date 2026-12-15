@@ -608,4 +608,25 @@ public class BeanUtil {
     public static HashCodeBuilder hashCodeBuilder( int initialOddNumber, int multiplierOddNumber) {
         return new HashCodeBuilder(initialOddNumber, multiplierOddNumber);
     }
+
+    // ---------- spring-beans thin wrappers: BeanUtils ----------
+    public static PropertyDescriptor[] getPropertyDescriptors(Class<?> clazz) {
+        return BeanUtils.getPropertyDescriptors(clazz);
+    }
+
+    public static PropertyDescriptor getPropertyDescriptor(Class<?> clazz, String propertyName) {
+        return BeanUtils.getPropertyDescriptor(clazz, propertyName);
+    }
+
+    public static Class<?> findPropertyType(String propertyName, Class<?>... propertyClasses) {
+        return BeanUtils.findPropertyType(propertyName, propertyClasses);
+    }
+
+    public static boolean isSimpleProperty(Class<?> clazz) {
+        return BeanUtils.isSimpleProperty(clazz);
+    }
+
+    public static boolean isSimpleValueType(Class<?> clazz) {
+        return BeanUtils.isSimpleValueType(clazz);
+    }
 }

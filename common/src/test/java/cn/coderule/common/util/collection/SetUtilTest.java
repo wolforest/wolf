@@ -40,4 +40,16 @@ public class SetUtilTest {
 
         return examples;
     }
+
+    @Test
+    public void commonsWrappers() {
+        java.util.Set<String> left = new java.util.HashSet<>(java.util.Arrays.asList("a", "b"));
+        java.util.Set<String> right = new java.util.HashSet<>(java.util.Arrays.asList("b", "c"));
+
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("a", "b", "c")), SetUtil.union(left, right));
+        assertEquals(java.util.Collections.singleton("b"), SetUtil.intersection(left, right));
+        assertEquals(java.util.Collections.singleton("a"), SetUtil.difference(left, right));
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("a", "c")), SetUtil.symmetricDifference(left, right));
+        assertEquals(0, SetUtil.newHashSetWithExpectedSize(2).size());
+    }
 }

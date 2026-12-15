@@ -532,4 +532,61 @@ public class StringUtilTest {
     @Test
     public void repeat() {
     }
+
+    @Test
+    public void commonsWrappers() {
+        assertTrue(StringUtil.isNotEmpty(" "));
+        assertFalse(StringUtil.isNotEmpty(null));
+        assertTrue(StringUtil.isNotBlank(" a "));
+        assertFalse(StringUtil.isNotBlank("  "));
+
+        assertEquals("x", StringUtil.firstNonBlank(null, "x", "y"));
+        assertNull(StringUtil.firstNonBlank((String) null));
+        assertEquals("d", StringUtil.defaultString(null, "d"));
+
+        assertEquals("ABC", StringUtil.upperCase("abc"));
+        assertEquals("abc", StringUtil.lowerCase("ABC"));
+        assertEquals("abc", StringUtil.toRootLowerCase("ABC"));
+
+        assertEquals("b", StringUtil.substringAfter("a=b", "="));
+        assertEquals("a", StringUtil.substringBefore("a=b", "="));
+        assertEquals("a=b", StringUtil.substringBeforeLast("a=b=c", "="));
+        assertEquals("c", StringUtil.substringAfterLast("a=b=c", "="));
+        assertEquals("x", StringUtil.substringBetween("[x]", "[", "]"));
+        assertEquals("abc", StringUtil.left("abcdef", 3));
+        assertEquals("def", StringUtil.right("abcdef", 3));
+        assertEquals("cde", StringUtil.mid("abcdef", 2, 3));
+        assertNull(StringUtil.substringAfter(null, "="));
+
+        assertEquals(1, StringUtil.indexOfIgnoreCase("ABC", "bc"));
+        assertEquals(3, StringUtil.lastIndexOf("abcabc", "abc"));
+        assertTrue(StringUtil.containsIgnoreCase("ABC", "bc"));
+        assertTrue(StringUtil.containsAny("abc", "x", "b"));
+        assertTrue(StringUtil.containsOnly("aabb", "ab"));
+        assertTrue(StringUtil.containsNone("abc", "xyz"));
+        assertTrue(StringUtil.containsWhitespace("a b"));
+
+        assertTrue(StringUtil.startsWithIgnoreCase("ABC", "ab"));
+        assertTrue(StringUtil.endsWithAny("abc", "x", "c"));
+        assertEquals("config.yml", StringUtil.appendIfMissing("config", ".yml"));
+        assertEquals("config.yml", StringUtil.appendIfMissing("config.yml", ".yml"));
+        assertEquals("/path", StringUtil.prependIfMissing("path", "/"));
+
+        assertEquals("x.com", StringUtil.removeStart("www.x.com", "www."));
+        assertEquals("a", StringUtil.removeEnd("a.xml", ".xml"));
+        assertEquals("n", StringUtil.stripAccents("ñ"));
+        assertEquals("12", StringUtil.getDigits("a1b2"));
+        assertEquals("ab", StringUtil.deleteWhitespace(" a b "));
+
+        assertEquals("bbb", StringUtil.replace("aaa", "a", "b"));
+        assertEquals("aBc", StringUtil.replaceChars("abc", 'b', 'B'));
+        assertEquals("abc--", StringUtil.replaceIgnoreCase("abcXY", "xy", "--"));
+
+        assertEquals("a...", StringUtil.abbreviate("abcdefg", 4));
+        assertEquals("ab--fg", StringUtil.abbreviateMiddle("abcdefg", "--", 6));
+        assertEquals("  ab  ", StringUtil.center("ab", 6));
+        assertEquals("cba", StringUtil.reverse("abc"));
+        assertEquals("a b", StringUtil.normalizeSpace(" a   b "));
+        assertEquals(0, StringUtil.length(null));
+    }
 }

@@ -41,4 +41,23 @@ public class FileUtilTest {
             log.error("resource_read_test.txt doesn't exists");
         }
     }
+
+    @Test
+    public void commonsWrappers() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory("fileutil").toFile();
+        java.io.File src = new java.io.File(dir, "a.txt");
+        FileUtil.writeString("hello", src.getAbsolutePath());
+
+        assertEquals("a", FileUtil.getBaseName("a.txt"));
+        assertEquals("a", FileUtil.removeExtension("a.txt"));
+        assertTrue(FileUtil.isExtension("a.txt", "txt"));
+        assertEquals("a/b.txt", FileUtil.normalize("a/c/../b.txt"));
+        assertTrue(FileUtil.sizeOf(src) >= 5);
+        assertTrue(FileUtil.isFileNewer(src, 0));
+
+        java.io.File dest = new java.io.File(dir, "b.txt");
+        FileUtil.moveFile(src, dest);
+        assertTrue(dest.exists() && !src.exists());
+        assertEquals(1, FileUtil.readLines(dest, java.nio.charset.StandardCharsets.UTF_8).size());
+    }
 }

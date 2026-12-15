@@ -91,4 +91,15 @@ public class BeanUtilTest {
         private String name;
         private Integer age;
     }
+
+    @Test
+    public void commonsWrappers() {
+        assertTrue(BeanUtil.getPropertyDescriptors(String.class).length > 0);
+        assertNotNull(BeanUtil.getPropertyDescriptor(String.class, "class"));
+        assertEquals(int.class, BeanUtil.findPropertyType("length", StringBuilder.class));
+
+        assertTrue(BeanUtil.isSimpleProperty(String.class));
+        assertTrue(BeanUtil.isSimpleValueType(Integer.class));
+        assertFalse(BeanUtil.isSimpleValueType(java.util.HashMap.class));
+    }
 }

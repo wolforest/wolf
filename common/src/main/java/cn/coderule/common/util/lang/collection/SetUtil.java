@@ -1,5 +1,7 @@
 package cn.coderule.common.util.lang.collection;
 
+import com.google.common.collect.Sets;
+
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
@@ -53,5 +55,26 @@ public class SetUtil {
         return collection.stream()
             .filter(s -> s != null && !s.isEmpty())
             .collect(Collectors.toSet());
+    }
+
+    // ---------- guava thin wrappers: Sets (set algebra, views are unmodifiable) ----------
+    public static <E> Set<E> union(Set<? extends E> left, Set<? extends E> right) {
+        return Sets.union(left, right);
+    }
+
+    public static <E> Set<E> intersection(Set<E> left, Set<?> right) {
+        return Sets.intersection(left, right);
+    }
+
+    public static <E> Set<E> difference(Set<E> left, Set<?> right) {
+        return Sets.difference(left, right);
+    }
+
+    public static <E> Set<E> symmetricDifference(Set<? extends E> left, Set<? extends E> right) {
+        return Sets.symmetricDifference(left, right);
+    }
+
+    public static <E> Set<E> newHashSetWithExpectedSize(int expectedSize) {
+        return Sets.newHashSetWithExpectedSize(expectedSize);
     }
 }

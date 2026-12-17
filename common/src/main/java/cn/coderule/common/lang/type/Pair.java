@@ -11,6 +11,8 @@ import lombok.Data;
  **/
 @Data
 public class Pair<L, R> implements Serializable {
+    public static final Pair<Object, Object> NULL = of(null, null);
+
     private L left;
     private R right;
 
@@ -21,5 +23,9 @@ public class Pair<L, R> implements Serializable {
     public Pair(L left, R right) {
         this.left = left;
         this.right = right;
+    }
+
+    public boolean isNull() {
+        return left == null && right == null;
     }
 }

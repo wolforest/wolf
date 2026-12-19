@@ -553,7 +553,7 @@ public class StringUtil {
     }
 
     public static String uuid() {
-        return UUID.randomUUID().toString().replaceAll("-", "");
+        return UUID.randomUUID().toString().replace("-", "");
     }
 
     public static String remove(String s, Collection<String> subs) {

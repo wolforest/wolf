@@ -1,7 +1,8 @@
 package cn.coderule.common.util.lang.collection;
 
-import cn.coderule.common.util.lang.bean.BeanUtil;
 import cn.coderule.common.util.lang.string.StringUtil;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONWriter;
 import com.google.common.collect.Maps;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -218,55 +219,6 @@ public class MapUtil {
         return Maps.difference(left, right).entriesOnlyOnLeft();
     }
 
-    public static <K, V> void copy(Map<K, V> source, Map<K, V> target) {
-        copy(source, target, false, null);
-    }
-
-    public static <K, V> void copy(Map<K, V> source, Map<K, V> target, boolean filterNulls) {
-        copy(source, target, filterNulls, null);
-    }
-
-    public static <K, V> void copy(Map<K, V> source, Map<K, V> target, Collection<String> ignoreKeys) {
-        copy(source, target, false, ignoreKeys);
-    }
-
-    public static <K, V> void copy(@NonNull Map<K, V> source, @NonNull Map<K, V> target, boolean filterNulls, Collection<String> ignoreKeys) {
-        if (source.isEmpty()) {
-            return;
-        }
-
-        V vSource, vTarget;
-        for (K k : source.keySet()) {
-            if (CollectionUtil.notEmpty(ignoreKeys) && ignoreKeys.contains(k.toString())) {
-                continue;
-            }
-
-            vSource = source.get(k);
-            vTarget = target.get(k);
-            if (null == vSource || null == vTarget) {
-                copyNullKvs(k, vSource, vTarget, target, filterNulls);
-                continue;
-            }
-
-            if (BeanUtil.isSimpleObject(vSource)) {
-                target.put(k, vSource);
-                continue;
-            }
-
-            if (vSource instanceof Map) {
-                copyInnerMap(k, vSource, vTarget, target, filterNulls, ignoreKeys);
-                continue;
-            }
-
-            if (vSource instanceof Collection) {
-                copyInnerCollection(k, vSource, vTarget, target, filterNulls);
-                continue;
-            }
-
-            BeanUtil.copyProperties(vSource, vTarget, filterNulls, ignoreKeys);
-        }
-    }
-
     public static <K, V> Map<K, V> merge(@NonNull Map<K, V> map1, @NonNull Map<K, V> map2) {
         return Stream.of(map1, map2)
             .flatMap(map -> map.entrySet().stream())
@@ -277,38 +229,12 @@ public class MapUtil {
             ));
     }
 
-    private static <K, V> void copyNullKvs(K k, V vSource, V vTarget, @NonNull Map<K, V> target, boolean filterNulls) {
-        if (null != vSource && null != vTarget) {
-            return;
-        }
-
-        if (vTarget == null) {
-            target.put(k, vSource);
-            return;
-        }
-
-        if (!filterNulls) {
-            target.put(k, null);
-        }
+    // ---------- fastjson2 thin wrapper: JSON ----------
+    /**
+     * 深拷贝：嵌套的 Map / 集合 / 数组 / bean 一并复制并保留原类型，Map 保留具体实现类，值为 null 的 entry 原样保留。
+     * source 为 null 时返回 null；无法实例化的 Map(如 Map.of)、没有默认构造器的 bean、循环引用会抛异常。
+     */
+    public static <K, V> Map<K, V> deepCopy(Map<K, V> source) {
+        return JSON.copy(source, JSONWriter.Feature.WriteMapNullValue);
     }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static <K, V> void copyInnerMap(K k, V vSource, V vTarget, @NonNull Map<K, V> target, boolean filterNulls, Collection<String> ignoreKeys) {
-        if (vTarget instanceof Map) {
-            copy((Map)vSource, (Map)vTarget, filterNulls, ignoreKeys);
-        } else {
-            target.put(k, vSource);
-        }
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static <K, V> void copyInnerCollection(K k, V vSource, V vTarget, @NonNull Map<K, V> target, boolean filterNulls) {
-        if (vTarget instanceof Collection && !filterNulls) {
-            CollectionUtil.merge((Collection) vSource, (Collection) vTarget);
-        } else {
-            target.put(k, vSource);
-        }
-    }
-
-
 }

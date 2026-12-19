@@ -2,7 +2,6 @@ package cn.coderule.common.util.net;
 
 import cn.coderule.common.util.lang.string.StringUtil;
 import cn.coderule.common.util.lang.collection.MapUtil;
-import cn.coderule.common.util.lang.string.CharsetUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.UnsupportedEncodingException;
@@ -34,7 +33,7 @@ public class URLUtil {
 
     public static Map<String, String> parseQuery(String query) {
         try {
-            return parseQuery(query, true, CharsetUtil.UTF_8.toString());
+            return parseQuery(query, true, StandardCharsets.UTF_8.toString());
         } catch (UnsupportedEncodingException e) {
             return MapUtil.empty();
         }

@@ -336,4 +336,13 @@ public class MapUtilTest {
         private boolean enable;
         private String name;
     }
+
+    @Test
+    public void emptyMapIsMutable() {
+        Map<String, String> map = MapUtil.empty();
+
+        assertTrue(map.isEmpty());
+        map.put("a", "b");
+        assertEquals("b", map.get("a"));
+    }
 }

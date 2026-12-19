@@ -52,4 +52,13 @@ public class SetUtilTest {
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("a", "c")), SetUtil.symmetricDifference(left, right));
         assertEquals(0, SetUtil.newHashSetWithExpectedSize(2).size());
     }
+
+    @Test
+    public void emptySetIsMutable() {
+        Set<String> set = SetUtil.empty();
+
+        assertTrue(set.isEmpty());
+        set.add("a");
+        assertEquals(1, set.size());
+    }
 }

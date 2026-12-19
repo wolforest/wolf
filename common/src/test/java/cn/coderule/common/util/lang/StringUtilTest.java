@@ -8,10 +8,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -588,5 +590,88 @@ public class StringUtilTest {
         assertEquals("cba", StringUtil.reverse("abc"));
         assertEquals("a b", StringUtil.normalizeSpace(" a   b "));
         assertEquals(0, StringUtil.length(null));
+    }
+
+    @Test
+    public void isEmptyAndNotEmptyEdgeCases() {
+        assertTrue(StringUtil.isEmpty(null));
+        assertTrue(StringUtil.isEmpty(""));
+        assertFalse(StringUtil.isEmpty(" "));
+        assertFalse(StringUtil.isEmpty("a"));
+        assertTrue(StringUtil.isEmpty(new StringBuilder()));
+        assertFalse(StringUtil.isEmpty(new StringBuilder("a")));
+
+        assertFalse(StringUtil.notEmpty(null));
+        assertFalse(StringUtil.notEmpty(""));
+        assertTrue(StringUtil.notEmpty(" "));
+    }
+
+    @Test
+    public void isNoneEmptyAndIsNoneBlank() {
+        assertTrue(StringUtil.isNoneEmpty());
+        assertFalse(StringUtil.isNoneEmpty((String) null));
+        assertFalse(StringUtil.isNoneEmpty("", "a"));
+        assertTrue(StringUtil.isNoneEmpty(" ", "a"));
+
+        assertTrue(StringUtil.isNoneBlank());
+        assertFalse(StringUtil.isNoneBlank((String) null));
+        assertFalse(StringUtil.isNoneBlank("a", ""));
+        assertTrue(StringUtil.isNoneBlank("a", "b"));
+
+        assertFalse(StringUtil.notBlank((String) null));
+        assertFalse(StringUtil.notBlank("  "));
+        assertTrue(StringUtil.notBlank(" a "));
+    }
+
+    @Test
+    public void containsSpaceEdgeCases() {
+        assertFalse(StringUtil.containsSpace(null));
+        assertFalse(StringUtil.containsSpace(""));
+        assertTrue(StringUtil.containsSpace(" "));
+        assertTrue(StringUtil.containsSpace("a b"));
+        assertFalse(StringUtil.containsSpace("ab"));
+        assertFalse(StringUtil.containsSpace("a\tb"));
+    }
+
+    @Test
+    public void truncateStripAndCompareEdgeCases() {
+        assertNull(StringUtil.truncate(null, 4));
+        assertEquals("abc", StringUtil.truncate("abc", 3));
+        assertEquals("ab", StringUtil.truncate("abc", 2));
+
+        assertNull(StringUtil.stripAll(null));
+        assertArrayEquals(new String[0], StringUtil.stripAll());
+        assertArrayEquals(new String[]{"a", null, "b"}, StringUtil.stripAll(" a ", null, "b "));
+
+        assertEquals(0, StringUtil.compare(null, null));
+        assertEquals(-1, StringUtil.compare(null, "a"));
+        assertEquals(1, StringUtil.compare("a", null));
+        assertTrue(StringUtil.compare("a", "b") < 0);
+        assertTrue(StringUtil.compare("b", "a") > 0);
+
+        assertEquals(0, StringUtil.compareIgnoreCase("A", "a"));
+        assertEquals(-1, StringUtil.compareIgnoreCase(null, "A"));
+        assertEquals(1, StringUtil.compareIgnoreCase("B", null));
+        assertTrue(StringUtil.compareIgnoreCase("A", "B") < 0);
+    }
+
+    @Test
+    public void defaultsAndControlCharacters() {
+        assertEquals("d", StringUtil.defaultIfBlank(null, "d"));
+        assertEquals("d", StringUtil.defaultIfBlank(" ", "d"));
+        assertEquals("a", StringUtil.defaultIfBlank("a", "d"));
+        assertEquals("a", StringUtil.defaultIfBlank("a", null));
+        assertNull(StringUtil.defaultIfBlank(null, null));
+
+        assertEquals("", StringUtil.defaultString(null));
+        assertEquals("a", StringUtil.defaultString("a"));
+
+        assertFalse(StringUtil.containControlCharacter(""));
+        assertFalse(StringUtil.containControlCharacter("abc"));
+        assertFalse(StringUtil.containControlCharacter("中文"));
+        assertTrue(StringUtil.containControlCharacter("a\tb"));
+        assertTrue(StringUtil.containControlCharacter("a\nb"));
+        assertTrue(StringUtil.containControlCharacter("a\u0085b"));
+        assertThrows(NullPointerException.class, () -> StringUtil.containControlCharacter(null));
     }
 }

@@ -102,4 +102,27 @@ public class BeanUtilTest {
         assertTrue(BeanUtil.isSimpleValueType(Integer.class));
         assertFalse(BeanUtil.isSimpleValueType(java.util.HashMap.class));
     }
+
+    @Test
+    public void equalsIsObjectsEquals() {
+        assertTrue(BeanUtil.equals(null, null));
+        assertFalse(BeanUtil.equals(null, "a"));
+        assertFalse(BeanUtil.equals("a", null));
+        assertTrue(BeanUtil.equals("a", "a"));
+        assertFalse(BeanUtil.equals("a", "b"));
+
+        // identity wins even when equals says otherwise
+        Object same = new Object() {
+            @Override
+            public boolean equals(Object o) {
+                return false;
+            }
+
+            @Override
+            public int hashCode() {
+                return 1;
+            }
+        };
+        assertTrue(BeanUtil.equals(same, same));
+    }
 }

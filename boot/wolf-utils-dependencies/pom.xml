@@ -30,6 +30,7 @@
         <jsr305.version>3.0.2</jsr305.version>
         <caffeine.version>3.3.1</caffeine.version>
         <jctools.version>4.0.7</jctools.version>
+        <hutool.version>5.8.48</hutool.version>
 
         <snakeyaml.version>2.7</snakeyaml.version>
         <fastjson2.version>2.0.66</fastjson2.version>
@@ -148,6 +149,13 @@
                 <groupId>commons-codec</groupId>
                 <artifactId>commons-codec</artifactId>
                 <version>${commons-codec.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/cn.hutool/hutool-all -->
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-all</artifactId>
+                <version>${hutool.version}</version>
             </dependency>
 
 

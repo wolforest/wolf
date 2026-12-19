@@ -223,31 +223,6 @@ public class MapUtilTest {
         assertFalse(MapUtil.contains(map, "n", "h", "f"), "MapUtil.contains failed");
     }
 
-    @Test
-    public void merge() {
-        Map<String, Channel> source = createSwitchMap(10);
-        Map<String, Channel> target = createChannelMap(10);
-
-        MapUtil.copy(source, target);
-        assertNotNull(target, "MapUtil.merge fail");
-        assertTrue(target.get("k:2").isEnable(), "MapUtil.merge fail");
-        assertFalse(target.get("k:1").isEnable(), "MapUtil.merge fail");
-    }
-
-    @Test
-    @SuppressWarnings({"unchecked"})
-    public void merge_recursively() {
-        Map<String, Object> base = createTree(1, 4, false);
-        Map<String, Object> status = createTree(1, 4, true);
-
-        MapUtil.copy(status, base, true);
-        assertFalse((Boolean) base.get("enable"), "MapUtil.merge failed");
-
-        Map<String, Object> children = (Map<String, Object>) base.get("children");
-        assertFalse((Boolean) children.get("enable"), "MapUtil.merge failed");
-    }
-
-
     private Map<String, Object> createTree(int no, int max, boolean isStatus) {
         Map<String, Object> tree = new HashMap<>();
 
@@ -266,36 +241,30 @@ public class MapUtilTest {
         return tree;
     }
 
-
     @Test
-    public void mergeNotFilterNulls() {
-        Map<String, Channel> source = createSwitchMap(9);
-        source.put("k:9", null);
+    @SuppressWarnings({"unchecked"})
+    public void deepCopy() {
+        Map<String, Object> inner = new HashMap<>();
+        inner.put("enable", true);
 
-        Map<String, Channel> target = createChannelMap(10);
+        Map<String, Object> source = new LinkedHashMap<>();
+        source.put("inner", inner);
+        source.put("list", new ArrayList<>(List.of("a")));
+        source.put("nil", null);
 
-        MapUtil.copy(source, target);
-        assertNotNull(target, "MapUtil.merge fail");
-        assertNull(source.get("k:9"), "MapUtil.merge fail");
-        assertNull(target.get("k:9"), "MapUtil.merge fail");
-        assertTrue(target.get("k:2").isEnable(), "MapUtil.merge fail");
-        assertFalse(target.get("k:1").isEnable(), "MapUtil.merge fail");
-    }
+        Map<String, Object> copy = MapUtil.deepCopy(source);
 
-    @Test
-    public void mergeFilterNulls() {
-        Map<String, Channel> source = createSwitchMap(9);
-        source.put("k:9", null);
+        assertEquals(source, copy, "MapUtil.deepCopy failed");
+        assertEquals(LinkedHashMap.class, copy.getClass(), "MapUtil.deepCopy failed");
 
-        Map<String, Channel> target = createChannelMap(10);
+        ((Map<String, Object>) copy.get("inner")).put("enable", false);
+        ((List<String>) copy.get("list")).add("b");
+        copy.put("extra", 1);
 
-        MapUtil.copy(source, target, true);
-        assertNotNull(target, "MapUtil.merge fail");
-        assertNull(source.get("k:9"), "MapUtil.merge fail");
-        assertNotNull(target.get("k:9"), "MapUtil.merge fail");
-        assertTrue(target.get("k:2").isEnable(), "MapUtil.merge fail");
-        assertFalse(target.get("k:1").isEnable(), "MapUtil.merge fail");
-        assertTrue(target.get("k:9").isEnable(), "MapUtil.merge fail");
+        assertEquals(Boolean.TRUE, inner.get("enable"), "MapUtil.deepCopy failed");
+        assertEquals(List.of("a"), source.get("list"), "MapUtil.deepCopy failed");
+        assertFalse(source.containsKey("extra"), "MapUtil.deepCopy failed");
+        assertNull(MapUtil.deepCopy(null), "MapUtil.deepCopy failed");
     }
 
     private Map<String, Channel> createChannelMap(int num) {

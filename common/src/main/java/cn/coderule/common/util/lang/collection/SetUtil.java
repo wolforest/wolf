@@ -2,7 +2,6 @@ package cn.coderule.common.util.lang.collection;
 
 import com.google.common.collect.Sets;
 
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -15,7 +14,7 @@ import java.util.stream.Collectors;
  **/
 public class SetUtil {
     public static <E> Set<E> empty(){
-        return new HashSet<>();
+        return Sets.newHashSet();
     }
 
     public static <E> boolean isEmpty(Set<E> set) {

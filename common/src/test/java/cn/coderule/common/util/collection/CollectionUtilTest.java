@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -511,5 +512,36 @@ public class CollectionUtilTest {
         private int Gender;
 
         private Person p;
+    }
+
+    @Test
+    public void emptyListIsMutable() {
+        List<String> list = CollectionUtil.empty();
+
+        assertTrue(list.isEmpty());
+        assertTrue(list instanceof ArrayList);
+        list.add("a");
+        assertEquals(1, list.size());
+    }
+
+    @Test
+    public void arrayEmptinessIsNullSafe() {
+        assertTrue(CollectionUtil.isEmpty((String[]) null));
+        assertTrue(CollectionUtil.isEmpty(new String[0]));
+        assertFalse(CollectionUtil.isEmpty(new String[]{"a"}));
+
+        assertFalse(CollectionUtil.notEmpty((String[]) null));
+        assertFalse(CollectionUtil.notEmpty(new String[0]));
+        assertTrue(CollectionUtil.notEmpty(new String[]{null}));
+    }
+
+    @Test
+    public void joinSkipsNullsAndHandlesEmpty() {
+        assertEquals("", CollectionUtil.join(",", java.util.Collections.emptyList()));
+        assertEquals("a,b", CollectionUtil.join(",", Arrays.asList("a", "b")));
+        assertEquals("a,b", CollectionUtil.join(",", Arrays.asList("a", null, "b")));
+
+        assertThrows(NullPointerException.class, () -> CollectionUtil.join(null, java.util.Collections.emptyList()));
+        assertThrows(NullPointerException.class, () -> CollectionUtil.join(",", null));
     }
 }

@@ -44,4 +44,27 @@ public class ListUtilTest {
 
         assertEquals(2, result.size(), "ListUtil.random fail");
     }
+
+    @Test
+    public void emptyListIsMutable() {
+        List<String> list = ListUtil.empty();
+
+        assertTrue(list.isEmpty());
+        list.add("a");
+        assertEquals(1, list.size());
+    }
+
+    @Test
+    public void inListEdgeCases() {
+        assertTrue(ListUtil.inList("a", Arrays.asList("a", "b")));
+        assertFalse(ListUtil.inList("c", Arrays.asList("a", "b")));
+        assertFalse(ListUtil.inList("a", java.util.Collections.emptyList()));
+        assertFalse(ListUtil.inList("a", java.util.List.of("b")));
+
+        assertTrue(ListUtil.inList(null, Arrays.asList("a", null)));
+        assertFalse(ListUtil.inList(null, java.util.List.of("a")));
+        assertFalse(ListUtil.inList("a", Arrays.asList(null, "b")));
+
+        assertThrows(NullPointerException.class, () -> ListUtil.inList("a", null));
+    }
 }

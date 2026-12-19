@@ -1,6 +1,7 @@
 package cn.coderule.common.util.lang.collection;
 
 import com.google.common.base.Joiner;
+import com.google.common.collect.Lists;
 import lombok.NonNull;
 import cn.coderule.common.lang.exception.lang.IllegalArgumentException;
 
@@ -9,6 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import org.apache.commons.lang3.ArrayUtils;
 import org.springframework.util.CollectionUtils;
 
 /**
@@ -27,7 +29,7 @@ public class CollectionUtil {
     }
 
     public static <E> List<E> empty() {
-        return new ArrayList<>();
+        return Lists.newArrayList();
     }
 
     public static <E> List<E> sub(Collection<E> collection, int num) {
@@ -62,11 +64,7 @@ public class CollectionUtil {
     }
 
     public static <E> boolean isEmpty(E[] arr) {
-        if (arr == null) {
-            return true;
-        }
-
-        return arr.length == 0;
+        return ArrayUtils.isEmpty(arr);
     }
 
     public static <E> boolean isEmpty(Collection<E> collection) {
@@ -253,12 +251,7 @@ public class CollectionUtil {
     }
 
     public static <C> String join(@NonNull String delimiter, @NonNull Collection<C> collection) {
-        if (collection.isEmpty()) {
-            return "";
-        }
-
-        Joiner joiner = Joiner.on(delimiter).skipNulls();
-        return joiner.join(collection);
+        return Joiner.on(delimiter).skipNulls().join(collection);
     }
 
     public static <E> void merge(Collection<E> source, @NonNull Collection<E> target) {

@@ -29,7 +29,7 @@ public class MapUtil {
     }
 
     public static <K, V> Map<K, V> empty() {
-        return new HashMap<>();
+        return Maps.newHashMap();
     }
 
     public static <K, V> boolean notEmpty(Map<K, V> map) {

@@ -1,6 +1,5 @@
 package cn.coderule.common.util.lang.collection;
 
-import cn.coderule.common.util.lang.bean.BeanUtil;
 import org.apache.commons.lang3.ArrayUtils;
 
 /**
@@ -44,22 +43,12 @@ public class ArrayUtil {
     }
 
     public static <T> boolean notEmpty(T[] tArray) {
-        return ! isEmpty(tArray);
+        return ArrayUtils.isNotEmpty(tArray);
     }
 
     @SafeVarargs
     public static <T> boolean inArray(T t, T... array) {
-        if (isEmpty(array)) {
-            return false;
-        }
-
-        for (T tItem : array) {
-            if (BeanUtil.equals(t, tItem)) {
-                return true;
-            }
-        }
-
-        return false;
+        return ArrayUtils.contains(array, t);
     }
 
     @SafeVarargs

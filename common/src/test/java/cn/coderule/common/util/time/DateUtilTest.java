@@ -402,4 +402,15 @@ public class DateUtilTest {
         assertEquals(1, DateUtil.daysBetween(start, end), "test DateUtil.daysBetween failed");
         assertEquals(-1, DateUtil.daysBetween(end, start), "test DateUtil.daysBetween failed");
     }
+
+    @Test
+    public void asLocalDateTimeFromDateMatchesSystemZone() {
+        java.util.Date date = new java.util.Date(1_700_000_000_123L);
+        java.time.LocalDateTime expected = java.time.Instant.ofEpochMilli(date.getTime())
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDateTime();
+
+        assertEquals(expected, DateUtil.asLocalDateTime(date));
+        assertThrows(NullPointerException.class, () -> DateUtil.asLocalDateTime((java.util.Date) null));
+    }
 }

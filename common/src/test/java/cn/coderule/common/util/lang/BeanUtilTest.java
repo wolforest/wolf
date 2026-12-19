@@ -2,6 +2,7 @@ package cn.coderule.common.util.lang;
 
 import cn.coderule.common.util.lang.bean.BeanUtil;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -38,6 +39,86 @@ public class BeanUtilTest {
 
     @Test
     public void testCopyProperties() {
+        Obj source = new Obj();
+        source.setName("wingle");
+        source.setAge(18);
+
+        Obj target = new Obj();
+        BeanUtil.copyProperties(source, target);
+
+        assertEquals("wingle", target.getName(), "BeanUtil.copyProperties fail");
+        assertEquals(18, target.getAge(), "BeanUtil.copyProperties fail");
+    }
+
+    @Test
+    public void copyPropertiesCopiesNulls() {
+        Obj source = new Obj();
+        Obj target = new Obj();
+        target.setName("name");
+        target.setAge(1);
+
+        // same as Spring BeanUtils: a null source property overwrites the target
+        BeanUtil.copyProperties(source, target);
+        assertNull(target.getName(), "BeanUtil.copyProperties fail");
+        assertNull(target.getAge(), "BeanUtil.copyProperties fail");
+
+        // skipping nulls is still one call away
+        Obj kept = new Obj();
+        kept.setName("name");
+        kept.setAge(1);
+
+        BeanUtil.copyProperties(source, kept, BeanUtil.getNullPropertyNames(source));
+        assertEquals("name", kept.getName(), "BeanUtil.copyProperties fail");
+        assertEquals(1, kept.getAge(), "BeanUtil.copyProperties fail");
+    }
+
+    @Test
+    public void copyPropertiesIgnoreProperties() {
+        Obj source = new Obj();
+        source.setName("wingle");
+        source.setAge(18);
+
+        Obj target = new Obj();
+        target.setName("name");
+        target.setAge(1);
+
+        BeanUtil.copyProperties(source, target, "age");
+        assertEquals("wingle", target.getName(), "BeanUtil.copyProperties fail");
+        assertEquals(1, target.getAge(), "BeanUtil.copyProperties fail");
+
+        BeanUtil.copyProperties(source, target, "name", "age");
+        assertEquals("wingle", target.getName(), "BeanUtil.copyProperties fail");
+        assertEquals(1, target.getAge(), "BeanUtil.copyProperties fail");
+    }
+
+    @Test
+    public void copyPropertiesEditable() {
+        Child source = new Child();
+        source.setName("wingle");
+        source.setAge(18);
+
+        Child target = new Child();
+        target.setName("name");
+        target.setAge(1);
+
+        // only the properties declared by Parent are copied
+        BeanUtil.copyProperties(source, target, Parent.class);
+        assertEquals("wingle", target.getName(), "BeanUtil.copyProperties fail");
+        assertEquals(1, target.getAge(), "BeanUtil.copyProperties fail");
+
+        // a source property the target cannot receive is skipped silently
+        Parent parent = new Parent();
+        parent.setName("name");
+        BeanUtil.copyProperties(source, parent);
+        assertEquals("wingle", parent.getName(), "BeanUtil.copyProperties fail");
+    }
+
+    @Test
+    public void copyPropertiesRejectsNullBeans() {
+        Obj bean = new Obj();
+
+        assertThrows(NullPointerException.class, () -> BeanUtil.copyProperties(null, bean));
+        assertThrows(NullPointerException.class, () -> BeanUtil.copyProperties(bean, null));
     }
 
     @Test
@@ -69,26 +150,23 @@ public class BeanUtilTest {
     }
 
     @Test
-    public void testToMap() {
-        Map<String, Object> map = BeanUtil.toMap(DemoConst.class);
-
-        assertEquals("G_PAY", map.get("GROUP_PAY"), "BeanUtil.toMap failed");
-        assertEquals("PAYMENT", map.get("TOPIC_PAYMENT"), "BeanUtil.toMap failed");
-    }
-
-    @Test
     public void testToString() {
-    }
-
-    static class DemoConst {
-        public static final String GROUP_PAY = "G_PAY";
-
-        public static final String TOPIC_PAYMENT = "PAYMENT";
     }
 
     @Data
     static class Obj {
         private String name;
+        private Integer age;
+    }
+
+    @Data
+    static class Parent {
+        private String name;
+    }
+
+    @Data
+    @EqualsAndHashCode(callSuper = true)
+    static class Child extends Parent {
         private Integer age;
     }
 

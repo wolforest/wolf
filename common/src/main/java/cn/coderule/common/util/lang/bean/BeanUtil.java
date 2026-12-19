@@ -53,15 +53,7 @@ public class BeanUtil {
     }
 
     public static boolean equals(Object a, Object b) {
-        if (a == null) {
-            return null == b;
-        }
-
-        if (a == b) {
-            return true;
-        }
-
-        return a.equals(b);
+        return Objects.equals(a, b);
     }
 
     public static int diff(Integer left, Integer right) {

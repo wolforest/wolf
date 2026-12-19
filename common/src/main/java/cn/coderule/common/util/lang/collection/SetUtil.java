@@ -39,9 +39,8 @@ public class SetUtil {
         }
 
         E last = null;
-        Iterator<E> iterator = set.iterator();
-        while (iterator.hasNext()) {
-            last = iterator.next();
+        for (E e : set) {
+            last = e;
         }
 
         return last;

@@ -33,4 +33,14 @@ public class NumberUtil {
 
         return null;
     }
+
+    public static boolean hasZero(Number... arr) {
+        for (Number i : arr) {
+            if (0 == i.intValue()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

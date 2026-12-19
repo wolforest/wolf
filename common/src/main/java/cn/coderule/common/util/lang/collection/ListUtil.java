@@ -25,23 +25,6 @@ public class ListUtil {
         return ! notEmpty(list);
     }
 
-    public static <E> E first(List<E> list) {
-        if (isEmpty(list)) {
-            return null;
-        }
-
-        return list.get(0);
-    }
-
-    public static <E> E last(List<E> list) {
-        if (!notEmpty(list)) {
-            return null;
-        }
-
-        int lastIndex = list.size() - 1;
-        return list.get(lastIndex);
-    }
-
     public static <T> boolean inList(Object target, List<T> list) {
         for (T o : list) {
             if (BeanUtil.equals(target, o)) {

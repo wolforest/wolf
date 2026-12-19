@@ -55,4 +55,5 @@ public class ArrayUtil {
     public static <T> boolean notInArray(T t, T... array) {
         return !inArray(t, array);
     }
+
 }

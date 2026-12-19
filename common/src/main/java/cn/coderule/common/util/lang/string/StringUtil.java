@@ -7,7 +7,6 @@ import com.google.common.base.Splitter;
 import com.google.common.html.HtmlEscapers;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -43,11 +42,11 @@ public class StringUtil {
 
 
     public static boolean isEmpty(CharSequence cs) {
-        return cs == null || cs.isEmpty();
+        return StringUtils.isEmpty(cs);
     }
 
     public static boolean notEmpty(CharSequence s) {
-        return !isEmpty(s);
+        return StringUtils.isNotEmpty(s);
     }
 
     public static boolean isAllEmpty(final CharSequence... css) {
@@ -59,7 +58,7 @@ public class StringUtil {
     }
 
     public static boolean isNoneEmpty(final CharSequence... css) {
-        return !isAnyEmpty(css);
+        return StringUtils.isNoneEmpty(css);
     }
 
     public static boolean isAllBlank(final CharSequence... css) {
@@ -71,7 +70,7 @@ public class StringUtil {
     }
 
     public static boolean isNoneBlank(final CharSequence... css) {
-        return !isAnyBlank(css);
+        return StringUtils.isNoneBlank(css);
     }
 
     public static boolean notBlank(Object s) {
@@ -91,7 +90,7 @@ public class StringUtil {
     }
 
     public static boolean notBlank(String s) {
-        return !isBlank(s);
+        return StringUtils.isNotBlank(s);
     }
 
 
@@ -128,7 +127,7 @@ public class StringUtil {
     }
 
     public static boolean containsSpace(String s) {
-        return s != null && s.indexOf(' ') != -1;
+        return StringUtils.contains(s, ' ');
     }
 
     public static String join(Object f, @Nullable Object s, Object... r) {
@@ -216,7 +215,7 @@ public class StringUtil {
     }
 
     public static String truncate(final String str, final int maxWidth) {
-        return truncate(str, 0, maxWidth);
+        return StringUtils.truncate(str, maxWidth);
     }
 
     public static String truncate(final String str, final int offset, final int maxWidth) {
@@ -248,7 +247,7 @@ public class StringUtil {
     }
 
     public static String[] stripAll(final String... strs) {
-        return stripAll(strs, null);
+        return StringUtils.stripAll(strs);
     }
 
     public static boolean equals(final CharSequence cs1, final CharSequence cs2) {
@@ -264,7 +263,7 @@ public class StringUtil {
     }
 
     public static int compare(final String str1, final String str2) {
-        return compare(str1, str2, true);
+        return StringUtils.compare(str1, str2);
     }
 
     public static int compare(final String str1, final String str2, final boolean nullIsLess) {
@@ -272,7 +271,7 @@ public class StringUtil {
     }
 
     public static int compareIgnoreCase(final String str1, final String str2) {
-        return compareIgnoreCase(str1, str2, true);
+        return StringUtils.compareIgnoreCase(str1, str2);
     }
 
     public static int compareIgnoreCase(final String str1, final String str2, final boolean nullIsLess) {
@@ -749,7 +748,7 @@ public class StringUtil {
     }
 
     public static <T extends CharSequence> T defaultIfBlank(T str, T defaultStr) {
-        return isBlank(str) ? defaultStr : str;
+        return StringUtils.defaultIfBlank(str, defaultStr);
     }
 
     public static <T extends CharSequence> T defaultIfEmpty(T str, T defaultStr) {
@@ -757,7 +756,7 @@ public class StringUtil {
     }
 
     public static String defaultString(String str) {
-        return Objects.toString(str, "");
+        return StringUtils.defaultString(str);
     }
 
     public static void writeInt(char[] buffer, int pos, int value) {
@@ -817,12 +816,7 @@ public class StringUtil {
     }
 
     public static boolean containControlCharacter(String data) {
-        for (int i = 0; i < data.length(); i++) {
-            if (CharMatcher.javaIsoControl().matches(data.charAt(i))) {
-                return true;
-            }
-        }
-        return false;
+        return CharMatcher.javaIsoControl().matchesAnyOf(data);
     }
 
     // ---------- commons-lang3 thin wrappers: empty / blank ----------

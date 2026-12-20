@@ -1,6 +1,10 @@
 package cn.coderule.common.util.lang;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.SystemUtils;
+
+import java.io.File;
+import java.nio.file.Path;
 
 @Slf4j
 public class SystemUtil {
@@ -31,9 +35,47 @@ public class SystemUtil {
     }
 
     public static boolean isUnix() {
-        String os = System.getProperty("os.name").toLowerCase();
-        return os.contains("nix")
-            || os.contains("nux")
-            || os.indexOf("aix") > 0;
+        return SystemUtils.IS_OS_UNIX;
+    }
+
+    // ---------- commons-lang3 thin wrappers: SystemUtils ----------
+    public static String getHostName() {
+        return SystemUtils.getHostName();
+    }
+
+    public static String getUserName() {
+        return SystemUtils.getUserName();
+    }
+
+    public static File getUserHome() {
+        return SystemUtils.getUserHome();
+    }
+
+    public static Path getUserHomePath() {
+        return SystemUtils.getUserHomePath();
+    }
+
+    public static File getUserDir() {
+        return SystemUtils.getUserDir();
+    }
+
+    public static Path getUserDirPath() {
+        return SystemUtils.getUserDirPath();
+    }
+
+    public static File getJavaHome() {
+        return SystemUtils.getJavaHome();
+    }
+
+    public static Path getJavaHomePath() {
+        return SystemUtils.getJavaHomePath();
+    }
+
+    public static File getJavaIoTmpDir() {
+        return SystemUtils.getJavaIoTmpDir();
+    }
+
+    public static Path getJavaIoTmpDirPath() {
+        return SystemUtils.getJavaIoTmpDirPath();
     }
 }

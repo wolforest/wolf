@@ -142,6 +142,22 @@ public class EnumUtil {
     }
 
     // ---------- commons-lang3 thin wrappers: EnumUtils ----------
+    public static <E extends Enum<E>> E getEnum(Class<E> enumClass, String name) {
+        return EnumUtils.getEnum(enumClass, name);
+    }
+
+    public static <E extends Enum<E>> E getEnum(Class<E> enumClass, String name, E defaultEnum) {
+        return EnumUtils.getEnum(enumClass, name, defaultEnum);
+    }
+
+    public static <E extends Enum<E>> E getEnumIgnoreCase(Class<E> enumClass, String name) {
+        return EnumUtils.getEnumIgnoreCase(enumClass, name);
+    }
+
+    public static <E extends Enum<E>> E getEnumIgnoreCase(Class<E> enumClass, String name, E defaultEnum) {
+        return EnumUtils.getEnumIgnoreCase(enumClass, name, defaultEnum);
+    }
+
     public static <E extends Enum<E>> boolean isValidEnum(Class<E> enumClass, String name) {
         return EnumUtils.isValidEnum(enumClass, name);
     }

@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang;
+package cn.coderule.common.util.io;
 
 import io.netty.util.internal.PlatformDependent;
 import java.nio.ByteBuffer;

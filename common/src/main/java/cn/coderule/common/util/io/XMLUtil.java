@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.string;
+package cn.coderule.common.util.io;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;

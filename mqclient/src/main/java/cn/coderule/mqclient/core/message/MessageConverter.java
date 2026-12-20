@@ -1,6 +1,6 @@
 package cn.coderule.mqclient.core.message;
 
-import cn.coderule.common.util.lang.string.JSONUtil;
+import cn.coderule.common.util.io.JSONUtil;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 

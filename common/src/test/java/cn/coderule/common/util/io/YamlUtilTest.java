@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.bean;
+package cn.coderule.common.util.io;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;

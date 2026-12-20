@@ -1,8 +1,8 @@
-package cn.coderule.common.util.lang.xml;
+package cn.coderule.common.util.io;
 
 
 import org.junit.jupiter.api.Test;
-import cn.coderule.common.util.lang.string.XMLUtil;
+import cn.coderule.common.util.io.XMLUtil;
 
 import java.math.BigDecimal;
 

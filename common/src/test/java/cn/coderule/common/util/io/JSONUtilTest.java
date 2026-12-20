@@ -1,8 +1,8 @@
-package cn.coderule.common.util.lang;
+package cn.coderule.common.util.io;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import cn.coderule.common.util.lang.string.JSONUtil;
+import cn.coderule.common.util.io.JSONUtil;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

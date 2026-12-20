@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.xml;
+package cn.coderule.common.util.io;
 
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;

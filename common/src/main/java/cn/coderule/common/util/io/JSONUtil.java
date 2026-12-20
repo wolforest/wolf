@@ -1,5 +1,6 @@
-package cn.coderule.common.util.lang.string;
+package cn.coderule.common.util.io;
 
+import cn.coderule.common.util.lang.string.StringUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -7,7 +8,7 @@ import com.alibaba.fastjson2.JSONWriter;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import lombok.NonNull;
-import cn.coderule.common.util.lang.collection.ArrayUtil;
+import cn.coderule.common.util.collection.ArrayUtil;
 
 import java.util.HashMap;
 import java.util.List;

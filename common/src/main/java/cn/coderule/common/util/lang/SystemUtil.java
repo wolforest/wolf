@@ -18,10 +18,6 @@ public class SystemUtil {
         return ProcessHandle.current().pid();
     }
 
-    public static long getPageSize() {
-        return 0;
-    }
-
     public static boolean isWindows() {
         return System.getProperty("os.name").toLowerCase().contains("windows");
     }

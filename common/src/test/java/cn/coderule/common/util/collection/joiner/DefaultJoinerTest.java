@@ -1,8 +1,8 @@
 package cn.coderule.common.util.collection.joiner;
 
-import cn.coderule.common.util.lang.collection.joiner.CollectionJoiner;
-import cn.coderule.common.util.lang.collection.joiner.DefaultJoiner;
-import cn.coderule.common.util.lang.collection.joiner.Joiner;
+import cn.coderule.common.util.collection.joiner.CollectionJoiner;
+import cn.coderule.common.util.collection.joiner.DefaultJoiner;
+import cn.coderule.common.util.collection.joiner.Joiner;
 import lombok.Data;
 import org.junit.jupiter.api.Test;
 

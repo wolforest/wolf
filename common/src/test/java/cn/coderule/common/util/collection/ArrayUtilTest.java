@@ -1,6 +1,6 @@
 package cn.coderule.common.util.collection;
 
-import cn.coderule.common.util.lang.collection.ArrayUtil;
+import cn.coderule.common.util.collection.ArrayUtil;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;

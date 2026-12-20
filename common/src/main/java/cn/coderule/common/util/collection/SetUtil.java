@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.collection;
+package cn.coderule.common.util.collection;
 
 import com.google.common.collect.Sets;
 import java.util.Set;

@@ -1,6 +1,6 @@
 package cn.coderule.common.util.collection;
 
-import cn.coderule.common.util.lang.collection.CollectionUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
 import lombok.Data;
 import org.junit.jupiter.api.Test;
 

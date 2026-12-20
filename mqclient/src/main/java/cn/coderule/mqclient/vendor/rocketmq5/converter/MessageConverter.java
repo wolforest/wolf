@@ -1,6 +1,6 @@
 package cn.coderule.mqclient.vendor.rocketmq5.converter;
 
-import cn.coderule.common.util.lang.collection.MapUtil;
+import cn.coderule.common.util.collection.MapUtil;
 import cn.coderule.common.util.lang.string.StringUtil;
 import cn.coderule.mqclient.config.MQDefaultConst;
 import cn.coderule.mqclient.core.message.MessageContext;

@@ -1,6 +1,6 @@
 package cn.coderule.wolfno;
 
-import cn.coderule.common.util.lang.collection.CollectionUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.wolfno.config.WolfNoConfig;
 import cn.coderule.wolfno.factory.WolfNoBuilder;
 import cn.coderule.wolfno.model.WolfNoStyleEnum;

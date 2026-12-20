@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.collection.joiner.exception;
+package cn.coderule.common.util.collection.joiner.exception;
 
 import lombok.Getter;
 import cn.coderule.common.lang.exception.SystemException;

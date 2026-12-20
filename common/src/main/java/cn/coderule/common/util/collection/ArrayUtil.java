@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.collection;
+package cn.coderule.common.util.collection;
 
 import org.apache.commons.lang3.ArrayUtils;
 

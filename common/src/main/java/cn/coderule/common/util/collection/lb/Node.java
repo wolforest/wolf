@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.collection.lb;
+package cn.coderule.common.util.collection.lb;
 
 import lombok.Data;
 import lombok.NonNull;

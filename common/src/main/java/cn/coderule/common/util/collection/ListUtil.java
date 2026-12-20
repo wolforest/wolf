@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.collection;
+package cn.coderule.common.util.collection;
 
 import cn.coderule.common.lang.exception.BusinessException;
 

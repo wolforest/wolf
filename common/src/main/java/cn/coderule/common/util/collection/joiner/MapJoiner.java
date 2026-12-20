@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.collection.joiner;
+package cn.coderule.common.util.collection.joiner;
 
 /**
  * com.wolf.common.util.collection.joiner

@@ -4,7 +4,7 @@ import cn.coderule.httpclient.HttpClientConfig;
 import cn.coderule.httpclient.HttpRequestBuilder;
 import cn.coderule.httpclient.Response;
 import lombok.Data;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
 
 import java.util.Collection;
 import java.util.List;

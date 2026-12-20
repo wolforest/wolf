@@ -1,7 +1,7 @@
 package cn.coderule.common.util.net;
 
 import cn.coderule.common.util.lang.string.StringUtil;
-import cn.coderule.common.util.lang.collection.MapUtil;
+import cn.coderule.common.util.collection.MapUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.UnsupportedEncodingException;

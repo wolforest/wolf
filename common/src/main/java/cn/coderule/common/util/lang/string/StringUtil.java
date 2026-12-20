@@ -10,8 +10,8 @@ import java.util.List;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
-import cn.coderule.common.util.lang.collection.MapUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
+import cn.coderule.common.util.collection.MapUtil;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;

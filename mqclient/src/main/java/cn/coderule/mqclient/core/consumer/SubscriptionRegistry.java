@@ -1,7 +1,7 @@
 package cn.coderule.mqclient.core.consumer;
 
-import cn.coderule.common.util.lang.collection.MapUtil;
-import cn.coderule.common.util.lang.collection.SetUtil;
+import cn.coderule.common.util.collection.MapUtil;
+import cn.coderule.common.util.collection.SetUtil;
 import cn.coderule.common.util.lang.string.StringUtil;
 import cn.coderule.mqclient.config.MQConsumerConfig;
 import cn.coderule.mqclient.config.exception.MQConfigException;

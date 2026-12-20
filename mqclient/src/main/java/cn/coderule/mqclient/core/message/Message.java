@@ -1,6 +1,6 @@
 package cn.coderule.mqclient.core.message;
 
-import cn.coderule.common.util.lang.collection.MapUtil;
+import cn.coderule.common.util.collection.MapUtil;
 import cn.coderule.common.util.lang.string.StringUtil;
 import java.util.Arrays;
 import java.util.HashMap;

@@ -1,10 +1,10 @@
-package cn.coderule.common.util.lang.collection.lb;
+package cn.coderule.common.util.collection.lb;
 
 import cn.coderule.common.util.lang.string.StringUtil;
 import lombok.NonNull;
 import cn.coderule.common.lang.exception.BusinessException;
 import cn.coderule.common.lang.exception.SystemException;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
 
 import java.util.ArrayList;
 import java.util.List;

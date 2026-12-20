@@ -2,7 +2,7 @@ package cn.coderule.framework.layer.web.auth.auth;
 
 import cn.coderule.common.lang.exception.api.NoPermissionException;
 import cn.coderule.common.lang.exception.api.NotLoggedInException;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.common.util.net.AntPathUtil;
 import cn.coderule.framework.layer.web.auth.model.Space;
 import cn.coderule.framework.layer.web.auth.session.Session;

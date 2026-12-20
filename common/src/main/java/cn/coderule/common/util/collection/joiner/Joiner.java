@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.collection.joiner;
+package cn.coderule.common.util.collection.joiner;
 
 import java.util.Collection;
 import java.util.function.BiConsumer;

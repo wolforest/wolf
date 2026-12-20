@@ -1,6 +1,6 @@
 package cn.coderule.mqclient.core.producer;
 
-import cn.coderule.common.util.lang.collection.ListUtil;
+import cn.coderule.common.util.collection.ListUtil;
 import cn.coderule.mqclient.config.MQConfig;
 import cn.coderule.mqclient.config.MQProducerConfig;
 import cn.coderule.mqclient.config.MQVendorConfig;

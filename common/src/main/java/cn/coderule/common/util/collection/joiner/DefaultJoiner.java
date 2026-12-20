@@ -1,7 +1,7 @@
-package cn.coderule.common.util.lang.collection.joiner;
+package cn.coderule.common.util.collection.joiner;
 
-import cn.coderule.common.util.lang.collection.joiner.exception.InvalidGetterException;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
+import cn.coderule.common.util.collection.joiner.exception.InvalidGetterException;
+import cn.coderule.common.util.collection.CollectionUtil;
 import lombok.Getter;
 
 import java.util.Collection;

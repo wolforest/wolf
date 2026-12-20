@@ -1,6 +1,6 @@
 package cn.coderule.mqclient.core.consumer;
 
-import cn.coderule.common.util.lang.collection.CollectionUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.mqclient.core.message.Message;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;

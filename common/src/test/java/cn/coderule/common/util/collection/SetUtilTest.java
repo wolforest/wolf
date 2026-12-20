@@ -1,6 +1,6 @@
 package cn.coderule.common.util.collection;
 
-import cn.coderule.common.util.lang.collection.SetUtil;
+import cn.coderule.common.util.collection.SetUtil;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;

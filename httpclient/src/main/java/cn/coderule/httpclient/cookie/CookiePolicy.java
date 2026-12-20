@@ -3,8 +3,8 @@ package cn.coderule.httpclient.cookie;
 import cn.coderule.httpclient.HttpRequestBuilder;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
-import cn.coderule.common.util.lang.collection.ListUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
+import cn.coderule.common.util.collection.ListUtil;
 import cn.coderule.common.util.lang.string.StringUtil;
 
 import java.net.MalformedURLException;

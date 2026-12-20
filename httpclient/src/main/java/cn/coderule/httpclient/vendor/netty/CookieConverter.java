@@ -3,7 +3,7 @@ package cn.coderule.httpclient.vendor.netty;
 import io.netty.handler.codec.http.cookie.CookieHeaderNames;
 import io.netty.handler.codec.http.cookie.DefaultCookie;
 import org.springframework.beans.BeanUtils;
-import cn.coderule.common.util.lang.collection.MapUtil;
+import cn.coderule.common.util.collection.MapUtil;
 import cn.coderule.httpclient.cookie.Cookie;
 import cn.coderule.httpclient.cookie.InvalidCookieException;
 import cn.coderule.httpclient.cookie.SameSiteEnum;

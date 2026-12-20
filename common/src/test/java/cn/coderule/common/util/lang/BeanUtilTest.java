@@ -204,6 +204,26 @@ public class BeanUtilTest {
     }
 
     @Test
+    public void toMapIncludesInheritedFields() {
+        Child child = new Child();
+        child.setName("n");
+        child.setAge(7);
+
+        Map<String, Object> map = BeanUtil.toMap(child);
+
+        assertEquals("n", map.get("name"), "inherited field missing in toMap");
+        assertEquals(7, map.get("age"));
+    }
+
+    @Test
+    public void getPropertyNamesIncludesInheritedFields() {
+        java.util.List<String> names = BeanUtil.getPropertyNames(Child.class);
+
+        assertTrue(names.contains("age"));
+        assertTrue(names.contains("name"), "inherited field missing in getPropertyNames");
+    }
+
+    @Test
     public void objectUtilsWrappers() {
         assertEquals("d", BeanUtil.defaultIfNull(null, "d"));
         assertEquals("a", BeanUtil.defaultIfNull("a", "d"));

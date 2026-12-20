@@ -27,4 +27,31 @@ public class RandomUtil {
     public static int randomInt(int min, int max) {
         return ThreadLocalRandom.current().nextInt(min, max);
     }
+
+    // ---------- commons-lang3 thin wrappers: RandomStringUtils ----------
+    // note: commons-lang3 3.22+ deprecates these statics in favour of secure()/insecure() instances;
+    // on 3.20.0 (current classpath) they are not deprecated
+    public static String randomAlphabetic(int count) {
+        return RandomStringUtils.randomAlphabetic(count);
+    }
+
+    public static String randomAlphabetic(int minLengthInclusive, int maxLengthExclusive) {
+        return RandomStringUtils.randomAlphabetic(minLengthInclusive, maxLengthExclusive);
+    }
+
+    public static String randomAlphanumeric(int count) {
+        return RandomStringUtils.randomAlphanumeric(count);
+    }
+
+    public static String randomAlphanumeric(int minLengthInclusive, int maxLengthExclusive) {
+        return RandomStringUtils.randomAlphanumeric(minLengthInclusive, maxLengthExclusive);
+    }
+
+    public static String randomAscii(int count) {
+        return RandomStringUtils.randomAscii(count);
+    }
+
+    public static String randomNumeric(int minLengthInclusive, int maxLengthExclusive) {
+        return RandomStringUtils.randomNumeric(minLengthInclusive, maxLengthExclusive);
+    }
 }

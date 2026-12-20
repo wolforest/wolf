@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.type.constant;
+package cn.coderule.common.lang.constant;
 
 import java.math.BigDecimal;
 

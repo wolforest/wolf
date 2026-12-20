@@ -1,6 +1,6 @@
 package cn.coderule.mqclient.config;
 
-import cn.coderule.common.lang.type.constant.Constant;
+import cn.coderule.common.lang.constant.Constant;
 
 /**
  * com.wolf.mqclient.domain.constant

@@ -34,6 +34,10 @@ public class ArrayUtil {
         return ArrayUtils.isEmpty(tArray);
     }
 
+    public static boolean isEmpty(long[] tArray) {
+        return ArrayUtils.isEmpty(tArray);
+    }
+
     public static boolean isEmpty(Object[] tArray) {
         return ArrayUtils.isEmpty(tArray);
     }
@@ -56,4 +60,58 @@ public class ArrayUtil {
         return !inArray(t, array);
     }
 
+    // ---------- commons-lang3 thin wrappers: ArrayUtils (more) ----------
+    @SafeVarargs
+    public static <T> T[] addAll(T[] array1, T... array2) {
+        return ArrayUtils.addAll(array1, array2);
+    }
+
+    @SafeVarargs
+    public static <T> T[] insert(int index, T[] array, T... values) {
+        return ArrayUtils.insert(index, array, values);
+    }
+
+    public static <T> T[] subarray(T[] array, int startIndexInclusive, int endIndexExclusive) {
+        return ArrayUtils.subarray(array, startIndexInclusive, endIndexExclusive);
+    }
+
+    public static <T> void reverse(T[] array) {
+        ArrayUtils.reverse(array);
+    }
+
+    public static <T> void swap(T[] array, int i, int j) {
+        ArrayUtils.swap(array, i, j);
+    }
+
+    public static <T> int indexOf(T[] array, T valueToFind) {
+        return ArrayUtils.indexOf(array, valueToFind);
+    }
+
+    public static <T> int lastIndexOf(T[] array, T valueToFind) {
+        return ArrayUtils.lastIndexOf(array, valueToFind);
+    }
+
+    public static <T> T[] remove(T[] array, int index) {
+        return ArrayUtils.remove(array, index);
+    }
+
+    public static <T> T[] removeElement(T[] array, T element) {
+        return ArrayUtils.removeElement(array, element);
+    }
+
+    public static int getLength(Object array) {
+        return ArrayUtils.getLength(array);
+    }
+
+    public static boolean isSameLength(long[] array1, long[] array2) {
+        return ArrayUtils.isSameLength(array1, array2);
+    }
+
+    public static String[] nullToEmpty(String[] array) {
+        return ArrayUtils.nullToEmpty(array);
+    }
+
+    public static Long[] nullToEmpty(Long[] array) {
+        return ArrayUtils.nullToEmpty(array);
+    }
 }

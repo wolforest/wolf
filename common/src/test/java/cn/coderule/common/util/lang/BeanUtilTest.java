@@ -1,6 +1,5 @@
 package cn.coderule.common.util.lang;
 
-import cn.coderule.common.util.lang.bean.BeanUtil;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.junit.jupiter.api.Test;

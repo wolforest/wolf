@@ -2,7 +2,7 @@ package cn.coderule.common.util.collection;
 
 import cn.coderule.common.lang.exception.BusinessException;
 
-import cn.coderule.common.util.lang.bean.BeanUtil;
+import cn.coderule.common.util.lang.BeanUtil;
 import java.security.SecureRandom;
 import java.util.*;
 

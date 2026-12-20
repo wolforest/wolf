@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.bean;
+package cn.coderule.common.util.lang;
 
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;

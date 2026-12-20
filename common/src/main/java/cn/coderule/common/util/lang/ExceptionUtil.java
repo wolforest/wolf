@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.bean;
+package cn.coderule.common.util.lang;
 
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;

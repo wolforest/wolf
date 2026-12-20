@@ -3,7 +3,10 @@ package cn.coderule.common.util.collection;
 import cn.coderule.common.util.collection.ArrayUtil;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -88,5 +91,43 @@ public class ArrayUtilTest {
         assertTrue(ArrayUtil.notInArray("a"));
         assertTrue(ArrayUtil.notInArray("a", (String[]) null));
         assertFalse(ArrayUtil.notInArray("a", "b", "a"));
+    }
+
+    @Test
+    public void arrayUtilsWrappers() {
+        // long[] was the missing primitive overload
+        assertTrue(ArrayUtil.isEmpty((long[]) null));
+        assertTrue(ArrayUtil.isEmpty(new long[0]));
+        assertFalse(ArrayUtil.isEmpty(new long[]{1L}));
+
+        assertArrayEquals(new String[]{"a", "b", "c"}, ArrayUtil.addAll(new String[]{"a"}, "b", "c"));
+        assertArrayEquals(new String[]{"a", "x", "b"}, ArrayUtil.insert(1, new String[]{"a", "b"}, "x"));
+        assertArrayEquals(new String[]{"b", "c"}, ArrayUtil.subarray(new String[]{"a", "b", "c"}, 1, 3));
+        // endIndex clamps to the array length
+        assertArrayEquals(new String[]{"b", "c"}, ArrayUtil.subarray(new String[]{"a", "b", "c"}, 1, 4));
+
+        String[] array = new String[]{"a", "b"};
+        ArrayUtil.reverse(array);
+        assertArrayEquals(new String[]{"b", "a"}, array);
+        ArrayUtil.swap(array, 0, 1);
+        assertArrayEquals(new String[]{"a", "b"}, array);
+
+        assertEquals(1, ArrayUtil.indexOf(new String[]{"a", "b", "a"}, "b"));
+        assertEquals(-1, ArrayUtil.indexOf(new String[]{"a"}, "b"));
+        assertEquals(2, ArrayUtil.lastIndexOf(new String[]{"a", "b", "a"}, "a"));
+
+        assertArrayEquals(new String[]{"a", "c"}, ArrayUtil.remove(new String[]{"a", "b", "c"}, 1));
+        assertArrayEquals(new String[]{"a", "c"}, ArrayUtil.removeElement(new String[]{"a", "b", "c"}, "b"));
+
+        assertEquals(3, ArrayUtil.getLength(new String[]{"a", "b", "c"}));
+        assertEquals(0, ArrayUtil.getLength(null));
+        assertTrue(ArrayUtil.isSameLength(new long[]{1, 2}, new long[]{3, 4}));
+        assertFalse(ArrayUtil.isSameLength(new long[]{1}, new long[]{}));
+
+        // nullToEmpty never returns null: null becomes an empty array
+        assertEquals(0, ArrayUtil.nullToEmpty((String[]) null).length);
+        assertEquals(0, ArrayUtil.nullToEmpty(new String[0]).length);
+        assertEquals(0, ArrayUtil.nullToEmpty((Long[]) null).length);
+        assertEquals(1, ArrayUtil.nullToEmpty(new Long[]{1L}).length);
     }
 }

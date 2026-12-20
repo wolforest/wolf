@@ -6,6 +6,7 @@ import org.apache.commons.lang3.builder.CompareToBuilder;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.BeanWrapper;
 import org.springframework.beans.BeanWrapperImpl;
@@ -15,6 +16,7 @@ import java.beans.FeatureDescriptor;
 import java.beans.PropertyDescriptor;
 import java.lang.reflect.Field;
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -175,5 +177,46 @@ public class BeanUtil {
      */
     public static void copyProperties(@NonNull Object source, @NonNull Object target, String... ignoreProperties) {
         BeanUtils.copyProperties(source, target, ignoreProperties);
+    }
+
+    // ---------- commons-lang3 thin wrappers: ObjectUtils ----------
+    public static <T> T defaultIfNull(T object, T defaultValue) {
+        return ObjectUtils.defaultIfNull(object, defaultValue);
+    }
+
+    public static <T> T firstNonNull(T... values) {
+        return ObjectUtils.firstNonNull(values);
+    }
+
+    public static <T> T getIfNull(T object, T defaultValue) {
+        return ObjectUtils.getIfNull(object, defaultValue);
+    }
+
+    public static <T> T getIfNull(T object, Supplier<T> defaultSupplier) {
+        return ObjectUtils.getIfNull(object, defaultSupplier);
+    }
+
+    public static boolean allNull(Object... values) {
+        return ObjectUtils.allNull(values);
+    }
+
+    public static boolean anyNull(Object... values) {
+        return ObjectUtils.anyNull(values);
+    }
+
+    public static boolean allNotNull(Object... values) {
+        return ObjectUtils.allNotNull(values);
+    }
+
+    public static boolean anyNotNull(Object... values) {
+        return ObjectUtils.anyNotNull(values);
+    }
+
+    public static <T extends Comparable<? super T>> int compare(T c1, T c2) {
+        return ObjectUtils.compare(c1, c2);
+    }
+
+    public static <T extends Comparable<? super T>> int compare(T c1, T c2, boolean nullGreater) {
+        return ObjectUtils.compare(c1, c2, nullGreater);
     }
 }

@@ -3,6 +3,7 @@ package cn.coderule.common.util.security;
 import com.google.common.hash.Hashing;
 import java.nio.charset.StandardCharsets;
 import lombok.NonNull;
+import org.apache.commons.codec.digest.HmacUtils;
 
 /**
  * com.wolf.common.util.encrypt
@@ -43,5 +44,22 @@ public class HashUtil {
 
     public static String sha512(@NonNull String str) {
         return Hashing.sha512().hashBytes(str.getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    // ---------- commons-codec thin wrappers: HmacUtils ----------
+    public static String hmacSha256Hex(byte[] key, byte[] data) {
+        return HmacUtils.hmacSha256Hex(key, data);
+    }
+
+    public static String hmacSha256Hex(String key, String data) {
+        return HmacUtils.hmacSha256Hex(key, data);
+    }
+
+    public static String hmacSha512Hex(byte[] key, byte[] data) {
+        return HmacUtils.hmacSha512Hex(key, data);
+    }
+
+    public static String hmacSha512Hex(String key, String data) {
+        return HmacUtils.hmacSha512Hex(key, data);
     }
 }

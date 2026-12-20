@@ -1,13 +1,13 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.io.buffer;
 
-import cn.coderule.common.lang.io.buffer.impl.ByteBufBuffer;
-import cn.coderule.common.lang.io.buffer.impl.DirectByteBuffer;
-import cn.coderule.common.lang.io.buffer.impl.HeapByteBuffer;
-import cn.coderule.common.lang.io.buffer.impl.SegmentBuffer;
-import cn.coderule.common.lang.io.buffer.pool.DirectPool;
-import cn.coderule.common.lang.io.buffer.pool.SegmentPool;
-import cn.coderule.common.lang.io.buffer.pool.HeapPool;
-import cn.coderule.common.lang.io.buffer.pool.ByteBufPool;
+import cn.coderule.common.io.buffer.impl.ByteBufBuffer;
+import cn.coderule.common.io.buffer.impl.DirectByteBuffer;
+import cn.coderule.common.io.buffer.impl.HeapByteBuffer;
+import cn.coderule.common.io.buffer.impl.SegmentBuffer;
+import cn.coderule.common.io.buffer.pool.DirectPool;
+import cn.coderule.common.io.buffer.pool.SegmentPool;
+import cn.coderule.common.io.buffer.pool.HeapPool;
+import cn.coderule.common.io.buffer.pool.ByteBufPool;
 import io.netty.buffer.ByteBuf;
 import java.nio.ByteBuffer;
 import java.util.Objects;

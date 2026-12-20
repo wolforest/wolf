@@ -1,7 +1,7 @@
-package cn.coderule.common.lang.io.file;
+package cn.coderule.common.io.file;
 
 import lombok.extern.slf4j.Slf4j;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
 
 import java.io.File;
 import java.io.FileWriter;

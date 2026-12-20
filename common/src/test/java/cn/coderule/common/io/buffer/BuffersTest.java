@@ -1,9 +1,9 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.io.buffer;
 
-import cn.coderule.common.lang.io.buffer.pool.ByteBufPool;
-import cn.coderule.common.lang.io.buffer.pool.DirectPool;
-import cn.coderule.common.lang.io.buffer.pool.HeapPool;
-import cn.coderule.common.lang.io.buffer.pool.SegmentPool;
+import cn.coderule.common.io.buffer.pool.ByteBufPool;
+import cn.coderule.common.io.buffer.pool.DirectPool;
+import cn.coderule.common.io.buffer.pool.HeapPool;
+import cn.coderule.common.io.buffer.pool.SegmentPool;
 
 import org.junit.jupiter.api.Test;
 

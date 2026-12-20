@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.io.buffer;
 
 /**
  * A pool of fixed size cells that buffers are lent out over.

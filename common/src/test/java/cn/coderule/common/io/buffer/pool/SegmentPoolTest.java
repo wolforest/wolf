@@ -1,9 +1,9 @@
-package cn.coderule.common.lang.io.buffer.pool;
+package cn.coderule.common.io.buffer.pool;
 
-import cn.coderule.common.lang.io.buffer.Buffer;
-import cn.coderule.common.lang.io.buffer.BufferPool;
-import cn.coderule.common.lang.io.buffer.BufferType;
-import cn.coderule.common.lang.io.buffer.Buffers;
+import cn.coderule.common.io.buffer.Buffer;
+import cn.coderule.common.io.buffer.BufferPool;
+import cn.coderule.common.io.buffer.BufferType;
+import cn.coderule.common.io.buffer.Buffers;
 
 import org.junit.jupiter.api.Test;
 

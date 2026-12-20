@@ -1,10 +1,10 @@
-package cn.coderule.common.lang.io.buffer.pool;
+package cn.coderule.common.io.buffer.pool;
 
-import cn.coderule.common.lang.io.buffer.Buffer;
-import cn.coderule.common.lang.io.buffer.BufferPool;
-import cn.coderule.common.lang.io.buffer.BufferType;
-import cn.coderule.common.lang.io.buffer.Buffers;
-import cn.coderule.common.lang.io.buffer.impl.ByteBufBuffer;
+import cn.coderule.common.io.buffer.Buffer;
+import cn.coderule.common.io.buffer.BufferPool;
+import cn.coderule.common.io.buffer.BufferType;
+import cn.coderule.common.io.buffer.Buffers;
+import cn.coderule.common.io.buffer.impl.ByteBufBuffer;
 
 import io.netty.buffer.ByteBuf;
 import org.junit.jupiter.api.Test;

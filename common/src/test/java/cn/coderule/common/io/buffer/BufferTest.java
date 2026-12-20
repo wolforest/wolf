@@ -1,6 +1,6 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.io.buffer;
 
-import cn.coderule.common.lang.io.buffer.impl.ByteBufBuffer;
+import cn.coderule.common.io.buffer.impl.ByteBufBuffer;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.CompositeByteBuf;

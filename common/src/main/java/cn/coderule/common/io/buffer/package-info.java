@@ -17,4 +17,4 @@
  * implementations and the pools are package private on purpose: every one of them is self-contained,
  * reaches its storage in the way that suits it, and is created only through the facades.
  */
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.io.buffer;

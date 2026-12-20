@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.io.buffer;
 
 /**
  * Where a {@link Buffer} keeps its content.

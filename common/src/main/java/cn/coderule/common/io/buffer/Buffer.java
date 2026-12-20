@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.io.buffer;
+package cn.coderule.common.io.buffer;
 
 import java.io.Closeable;
 import java.lang.foreign.MemorySegment;

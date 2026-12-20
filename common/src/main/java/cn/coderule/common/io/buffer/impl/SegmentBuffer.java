@@ -1,11 +1,11 @@
-package cn.coderule.common.lang.io.buffer.impl;
+package cn.coderule.common.io.buffer.impl;
 
-import cn.coderule.common.lang.io.buffer.Buffer;
+import cn.coderule.common.io.buffer.Buffer;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
-import cn.coderule.common.lang.io.buffer.BufferPool;
-import cn.coderule.common.lang.io.buffer.BufferType;
-import cn.coderule.common.lang.io.buffer.pool.SegmentPool;
+import cn.coderule.common.io.buffer.BufferPool;
+import cn.coderule.common.io.buffer.BufferType;
+import cn.coderule.common.io.buffer.pool.SegmentPool;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;

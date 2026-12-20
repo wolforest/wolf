@@ -1,8 +1,8 @@
-package cn.coderule.common.lang.io.buffer.pool;
+package cn.coderule.common.io.buffer.pool;
 
-import cn.coderule.common.lang.io.buffer.BufferPool;
-import cn.coderule.common.lang.io.buffer.Buffer;
-import cn.coderule.common.lang.io.buffer.impl.HeapByteBuffer;
+import cn.coderule.common.io.buffer.BufferPool;
+import cn.coderule.common.io.buffer.Buffer;
+import cn.coderule.common.io.buffer.impl.HeapByteBuffer;
 import java.util.ArrayDeque;
 
 /**

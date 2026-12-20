@@ -1,9 +1,9 @@
 package cn.coderule.framework.layer.service.query;
 
-import cn.coderule.common.convention.container.Context;
+import cn.coderule.common.arch.container.Context;
 import cn.coderule.common.lang.exception.lang.IllegalArgumentException;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
-import cn.coderule.common.util.lang.collection.MapUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
+import cn.coderule.common.util.collection.MapUtil;
 import cn.coderule.common.util.lang.bean.BeanUtil;
 import cn.coderule.common.util.lang.string.StringUtil;
 import cn.coderule.framework.layer.api.dto.PageRequest;

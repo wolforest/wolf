@@ -1,6 +1,6 @@
 package cn.coderule.mqclient.core.message;
 
-import cn.coderule.common.convention.container.Context;
+import cn.coderule.common.arch.container.Context;
 import java.io.Serializable;
 import lombok.Data;
 

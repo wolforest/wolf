@@ -1,6 +1,6 @@
 package cn.coderule.wolfno.model;
 
-import cn.coderule.common.convention.container.Context;
+import cn.coderule.common.arch.container.Context;
 import java.time.LocalDateTime;
 import lombok.Data;
 

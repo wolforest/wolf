@@ -1,6 +1,6 @@
 package cn.coderule.mqclient.core.consumer;
 
-import cn.coderule.common.convention.container.Context;
+import cn.coderule.common.arch.container.Context;
 import cn.coderule.mqclient.config.MQConsumerConfig;
 import cn.coderule.mqclient.config.MQVendorConfig;
 import lombok.Data;

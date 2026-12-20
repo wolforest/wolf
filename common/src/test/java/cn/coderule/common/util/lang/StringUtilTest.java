@@ -728,4 +728,18 @@ public class StringUtilTest {
 
         assertEquals("x", StringUtil.substringBetween("axa", "a"));
     }
+
+    @Test
+    public void toBooleanWrappers() {
+        // commons accepts true/on/yes/y/t case-insensitively
+        assertTrue(StringUtil.toBoolean("true"));
+        assertTrue(StringUtil.toBoolean("TRUE"));
+        assertTrue(StringUtil.toBoolean("yes"));
+        assertTrue(StringUtil.toBoolean("On"));
+        assertTrue(StringUtil.toBoolean("y"));
+        assertFalse(StringUtil.toBoolean("false"));
+        assertFalse(StringUtil.toBoolean("x"));
+        assertFalse(StringUtil.toBoolean(""));
+        assertFalse(StringUtil.toBoolean(null));
+    }
 }

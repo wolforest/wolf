@@ -1,5 +1,5 @@
 
-package cn.coderule.common.util.lang;
+package cn.coderule.common.util.concurrent;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;

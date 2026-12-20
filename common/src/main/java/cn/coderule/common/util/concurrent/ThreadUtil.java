@@ -1,7 +1,7 @@
-package cn.coderule.common.util.lang;
+package cn.coderule.common.util.concurrent;
 
-import cn.coderule.common.lang.concurrent.thread.DefaultThreadFactory;
-import cn.coderule.common.lang.concurrent.thread.future.FutureThreadPoolExecutor;
+import cn.coderule.common.concurrent.thread.DefaultThreadFactory;
+import cn.coderule.common.concurrent.thread.future.FutureThreadPoolExecutor;
 import cn.coderule.common.util.lang.string.StringUtil;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;

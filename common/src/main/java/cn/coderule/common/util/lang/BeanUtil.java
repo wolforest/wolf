@@ -15,9 +15,11 @@ import cn.coderule.common.lang.exception.lang.NullPointerException;
 import java.beans.FeatureDescriptor;
 import java.beans.PropertyDescriptor;
 import java.lang.reflect.Field;
+import java.lang.reflect.InaccessibleObjectException;
 import java.util.*;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import org.apache.commons.lang3.reflect.FieldUtils;
 
 /**
  * com.wolf.common.util.lang
@@ -71,10 +73,10 @@ public class BeanUtil {
 
     public static <T> ArrayList<String> getPropertyNames(@NonNull Class<T> clazz) {
         ArrayList<String> properties = new ArrayList<>();
-        Field[] fields = clazz.getDeclaredFields();
+        List<Field> fieldList = FieldUtils.getAllFieldsList(clazz);
 
         try {
-            for (Field field : fields) {
+            for (Field field : fieldList) {
                 field.setAccessible(true);
                 properties.add(field.getName());
             }
@@ -88,14 +90,14 @@ public class BeanUtil {
 
     public static Map<String, Object> toMap(@NonNull Object object) {
         Map<String, Object> map = new HashMap<>();
-        Field[] fields = object.getClass().getDeclaredFields();
+        List<Field> fieldList = FieldUtils.getAllFieldsList(object.getClass());
 
         try {
-            for (Field field : fields) {
+            for (Field field : fieldList) {
                 field.setAccessible(true);
                 map.put(field.getName(), field.get(object));
             }
-        } catch (IllegalAccessException e) {
+        } catch (IllegalAccessException | InaccessibleObjectException e) {
             log.error("BeanUtil toMap Error:", e);
             return map;
         }

@@ -1,7 +1,6 @@
 package cn.coderule.common.lang.exception.lang;
 
 import cn.coderule.common.lang.exception.SystemException;
-import cn.coderule.common.util.lang.StringUtil;
 
 /**
  * com.wolf.common.lang.exception.lang
@@ -17,6 +16,6 @@ public class ClassNotFoundException extends SystemException {
     }
 
     public ClassNotFoundException(String className) {
-        super(500, StringUtil.join("ClassNotFoundException: ", className));
+        super(500, "ClassNotFoundException: " + className);
     }
 }

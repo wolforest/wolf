@@ -50,4 +50,18 @@ public class DecimalUtilTest {
         Assertions.assertFalse(DecimalUtil.isEqual(new BigDecimal(1), null));
         Assertions.assertFalse(DecimalUtil.isEqual(null, new BigDecimal(1)));
     }
+
+    @Test
+    public void nullArgumentThrowsIllegalArgumentException() {
+        Class expected = cn.coderule.common.lang.exception.lang.IllegalArgumentException.class;
+
+        Assertions.assertThrows(expected, () -> DecimalUtil.isGreater(null, BigDecimal.ONE));
+        Assertions.assertThrows(expected, () -> DecimalUtil.isGreater(BigDecimal.ONE, null));
+        Assertions.assertThrows(expected, () -> DecimalUtil.isGreaterOrEqual(null, BigDecimal.ONE));
+        Assertions.assertThrows(expected, () -> DecimalUtil.isGreaterOrEqual(BigDecimal.ONE, null));
+        Assertions.assertThrows(expected, () -> DecimalUtil.isLess(null, BigDecimal.ONE));
+        Assertions.assertThrows(expected, () -> DecimalUtil.isLess(BigDecimal.ONE, null));
+        Assertions.assertThrows(expected, () -> DecimalUtil.isLessOrEqual(null, BigDecimal.ONE));
+        Assertions.assertThrows(expected, () -> DecimalUtil.isLessOrEqual(BigDecimal.ONE, null));
+    }
 }

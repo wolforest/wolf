@@ -1,6 +1,5 @@
 package cn.coderule.common.collection.map;
 
-import cn.coderule.common.arch.container.Context;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import cn.coderule.common.util.collection.CollectionUtil;
@@ -16,7 +15,7 @@ import java.util.Map;
  * @author Wingle
  * @since 2020/2/29 5:20 下午
  **/
-public class ObjectMap extends JSONObject implements Map<String, Object>, Context, Serializable {
+public class ObjectMap extends JSONObject implements Map<String, Object>, Serializable {
     public static ObjectMap newInstance() {
         return new ObjectMap();
     }

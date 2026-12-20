@@ -1,6 +1,6 @@
 package cn.coderule.common.util.lang.number;
 
-import cn.coderule.common.arch.test.Assert;
+import cn.coderule.common.lang.exception.lang.IllegalArgumentException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -49,8 +49,10 @@ public class DecimalUtil {
      * @return bool
      */
     public static boolean isGreater(BigDecimal bigDecimal1, BigDecimal bigDecimal2) {
-        Assert.notNull(bigDecimal1);
-        Assert.notNull(bigDecimal2);
+        if (null == bigDecimal1 || null == bigDecimal2) {
+            throw new IllegalArgumentException("decimal arguments must not be null");
+        }
+
         return bigDecimal1.compareTo(bigDecimal2) > 0;
     }
 
@@ -62,8 +64,10 @@ public class DecimalUtil {
      * @return bool
      */
     public static boolean isGreaterOrEqual(BigDecimal bigDecimal1, BigDecimal bigDecimal2) {
-        Assert.notNull(bigDecimal1);
-        Assert.notNull(bigDecimal2);
+        if (null == bigDecimal1 || null == bigDecimal2) {
+            throw new IllegalArgumentException("decimal arguments must not be null");
+        }
+
         return bigDecimal1.compareTo(bigDecimal2) >= 0;
     }
 
@@ -75,8 +79,10 @@ public class DecimalUtil {
      * @return bool
      */
     public static boolean isLess(BigDecimal bigDecimal1, BigDecimal bigDecimal2) {
-        Assert.notNull(bigDecimal1);
-        Assert.notNull(bigDecimal2);
+        if (null == bigDecimal1 || null == bigDecimal2) {
+            throw new IllegalArgumentException("decimal arguments must not be null");
+        }
+
         return bigDecimal1.compareTo(bigDecimal2) < 0;
     }
 
@@ -88,8 +94,10 @@ public class DecimalUtil {
      * @return bool
      */
     public static boolean isLessOrEqual(BigDecimal bigDecimal1, BigDecimal bigDecimal2) {
-        Assert.notNull(bigDecimal1);
-        Assert.notNull(bigDecimal2);
+        if (null == bigDecimal1 || null == bigDecimal2) {
+            throw new IllegalArgumentException("decimal arguments must not be null");
+        }
+
         return bigDecimal1.compareTo(bigDecimal2) <= 0;
     }
 

@@ -1,7 +1,6 @@
 package cn.coderule.common.lang.exception.lang;
 
 import cn.coderule.common.lang.exception.SystemException;
-import cn.coderule.common.util.lang.StringUtil;
 
 public class FileNotFoundException extends SystemException {
     private static final String DEFAULT_MESSAGE = "FileNotFoundException";
@@ -11,6 +10,6 @@ public class FileNotFoundException extends SystemException {
     }
 
     public FileNotFoundException(String className) {
-        super(500, StringUtil.join("FileNotFoundException: ", className));
+        super(500, "FileNotFoundException: " + className);
     }
 }

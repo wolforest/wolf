@@ -141,7 +141,7 @@ public class DefaultStateGraphTest {
     }
 
     @Getter
-    enum PaymentStateEnum implements CodeBasedEnum {
+    enum PaymentStateEnum implements State, CodeBasedEnum {
         CANCELLED(120, "CANCELLED"),
         FAILURE(110, "FAILURE"),
         SUCCESS(100, "SUCCESS"),

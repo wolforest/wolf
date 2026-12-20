@@ -10,8 +10,6 @@ import java.util.List;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import cn.coderule.common.util.collection.CollectionUtil;
-import cn.coderule.common.util.collection.MapUtil;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
@@ -555,8 +553,8 @@ public class StringUtil {
         return UUID.randomUUID().toString().replace("-", "");
     }
 
-    public static String remove(String s, Collection<String> subs) {
-        if (CollectionUtil.isEmpty(subs)) {
+    public static String remove(String s, @NonNull Collection<String> subs) {
+        if (subs.isEmpty()) {
             throw new IllegalArgumentException("StringUtil.remove subs can't be empty");
         }
 
@@ -575,8 +573,8 @@ public class StringUtil {
         return remove(s, Arrays.asList(subs));
     }
 
-    public static String replace(String s, Map<String, String> map) {
-        if (MapUtil.isEmpty(map)) {
+    public static String replace(String s, @NonNull Map<String, String> map) {
+        if (map.isEmpty()) {
             return s;
         }
 

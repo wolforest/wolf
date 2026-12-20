@@ -271,4 +271,146 @@ public class FileUtil {
         return FilenameUtils.normalize(filename);
     }
 
+    // ---------- commons-io thin wrappers: FilenameUtils (path & compare) ----------
+    public static String getFullPath(String fileName) {
+        return FilenameUtils.getFullPath(fileName);
+    }
+
+    public static String getFullPathNoEndSeparator(String fileName) {
+        return FilenameUtils.getFullPathNoEndSeparator(fileName);
+    }
+
+    public static String getPath(String fileName) {
+        return FilenameUtils.getPath(fileName);
+    }
+
+    public static String getPathNoEndSeparator(String fileName) {
+        return FilenameUtils.getPathNoEndSeparator(fileName);
+    }
+
+    public static String getPrefix(String fileName) {
+        return FilenameUtils.getPrefix(fileName);
+    }
+
+    public static String getName(String fileName) {
+        return FilenameUtils.getName(fileName);
+    }
+
+    public static String separatorsToSystem(String path) {
+        return FilenameUtils.separatorsToSystem(path);
+    }
+
+    public static String separatorsToUnix(String path) {
+        return FilenameUtils.separatorsToUnix(path);
+    }
+
+    public static String separatorsToWindows(String path) {
+        return FilenameUtils.separatorsToWindows(path);
+    }
+
+    public static boolean wildcardMatch(String fileName, String wildcardMatcher) {
+        return FilenameUtils.wildcardMatch(fileName, wildcardMatcher);
+    }
+
+    public static boolean equals(String fileName1, String fileName2) {
+        return FilenameUtils.equals(fileName1, fileName2);
+    }
+
+    public static boolean equalsNormalized(String fileName1, String fileName2) {
+        return FilenameUtils.equalsNormalized(fileName1, fileName2);
+    }
+
+    public static boolean equalsNormalizedOnSystem(String fileName1, String fileName2) {
+        return FilenameUtils.equalsNormalizedOnSystem(fileName1, fileName2);
+    }
+
+    // ---------- commons-io thin wrappers: IOUtils (classpath resources) ----------
+    public static String readResourceString(String name) throws IOException {
+        return IOUtils.resourceToString(name, UTF_8);
+    }
+
+    public static byte[] readResourceBytes(String name) throws IOException {
+        return IOUtils.resourceToByteArray(name);
+    }
+
+    // ---------- commons-io thin wrappers: FileUtils (file operations) ----------
+    public static void forceDelete(File file) throws IOException {
+        FileUtils.forceDelete(file);
+    }
+
+    public static void forceMkdir(File directory) throws IOException {
+        FileUtils.forceMkdir(directory);
+    }
+
+    public static void copyFile(File srcFile, File destFile) throws IOException {
+        FileUtils.copyFile(srcFile, destFile);
+    }
+
+    public static void copyFile(File srcFile, File destFile, boolean preserveFileDate) throws IOException {
+        FileUtils.copyFile(srcFile, destFile, preserveFileDate);
+    }
+
+    public static void moveDirectory(File srcDir, File destDir) throws IOException {
+        FileUtils.moveDirectory(srcDir, destDir);
+    }
+
+    public static boolean contentEquals(File file1, File file2) throws IOException {
+        return FileUtils.contentEquals(file1, file2);
+    }
+
+    public static boolean directoryContains(File directory, File child) throws IOException {
+        return FileUtils.directoryContains(directory, child);
+    }
+
+    public static boolean isSymlink(File file) throws IOException {
+        return FileUtils.isSymlink(file);
+    }
+
+    public static boolean waitFor(File file, int seconds) {
+        return FileUtils.waitFor(file, seconds);
+    }
+
+    public static long checksumCRC32(File file) throws IOException {
+        return FileUtils.checksumCRC32(file);
+    }
+
+    public static String byteCountToDisplaySize(long size) {
+        return FileUtils.byteCountToDisplaySize(size);
+    }
+
+    public static File getFile(String... names) {
+        return FileUtils.getFile(names);
+    }
+
+    public static File getFile(File directory, String... names) {
+        return FileUtils.getFile(directory, names);
+    }
+
+    public static File getTempDirectory() {
+        return FileUtils.getTempDirectory();
+    }
+
+    public static String getTempDirectoryPath() {
+        return FileUtils.getTempDirectoryPath();
+    }
+
+    public static File getUserDirectory() {
+        return FileUtils.getUserDirectory();
+    }
+
+    public static String getUserDirectoryPath() {
+        return FileUtils.getUserDirectoryPath();
+    }
+
+    public static void copyURLToFile(URL source, File destination) throws IOException {
+        FileUtils.copyURLToFile(source, destination);
+    }
+
+    public static void copyURLToFile(URL source, File destination, int connectionTimeout, int readTimeout) throws IOException {
+        FileUtils.copyURLToFile(source, destination, connectionTimeout, readTimeout);
+    }
+
+    public static void copyInputStreamToFile(InputStream source, File destination) throws IOException {
+        FileUtils.copyInputStreamToFile(source, destination);
+    }
 }

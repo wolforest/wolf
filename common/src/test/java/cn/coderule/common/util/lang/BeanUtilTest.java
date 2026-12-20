@@ -202,4 +202,28 @@ public class BeanUtilTest {
         };
         assertTrue(BeanUtil.equals(same, same));
     }
+
+    @Test
+    public void objectUtilsWrappers() {
+        assertEquals("d", BeanUtil.defaultIfNull(null, "d"));
+        assertEquals("a", BeanUtil.defaultIfNull("a", "d"));
+        assertEquals("a", BeanUtil.firstNonNull(null, "a", "b"));
+        assertNull(BeanUtil.firstNonNull(null, null));
+        assertEquals("f", BeanUtil.getIfNull(null, "f"));
+        assertEquals("a", BeanUtil.getIfNull("a", "f"));
+        assertEquals("s", BeanUtil.getIfNull(null, () -> "s"));
+
+        assertTrue(BeanUtil.allNull(null, null));
+        assertFalse(BeanUtil.allNull(null, "x"));
+        assertFalse(BeanUtil.anyNull("x", "y"));
+        assertTrue(BeanUtil.anyNotNull("x", null));
+        assertTrue(BeanUtil.allNotNull("x", "y"));
+        assertFalse(BeanUtil.allNotNull("x", null));
+
+        assertEquals(0, BeanUtil.compare("a", "a"));
+        assertTrue(BeanUtil.compare("a", "b") < 0);
+        assertEquals(1, BeanUtil.compare("a", null));
+        assertEquals(-1, BeanUtil.compare(null, "a"));
+        assertEquals(-1, BeanUtil.compare("a", null, true));
+    }
 }

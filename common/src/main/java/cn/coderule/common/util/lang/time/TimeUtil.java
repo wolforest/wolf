@@ -5,6 +5,7 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 
 import java.util.Date;
+import java.util.TimeZone;
 
 /**
  * com.wolf.common.util
@@ -17,6 +18,17 @@ public class TimeUtil {
     public static final long MILLIS_PER_MINUTE = DateUtils.MILLIS_PER_MINUTE;
     public static final long MILLIS_PER_HOUR = DateUtils.MILLIS_PER_HOUR;
     public static final long MILLIS_PER_DAY = DateUtils.MILLIS_PER_DAY;
+
+    // ISO 8601 patterns (re-exported from DateFormatUtils' cached formatters)
+    public static final String ISO_DATETIME = DateFormatUtils.ISO_DATETIME_FORMAT.getPattern();
+    public static final String ISO_DATETIME_TIME_ZONE = DateFormatUtils.ISO_DATETIME_TIME_ZONE_FORMAT.getPattern();
+    public static final String ISO_DATE = DateFormatUtils.ISO_DATE_FORMAT.getPattern();
+    public static final String ISO_DATE_TIME_ZONE = DateFormatUtils.ISO_DATE_TIME_ZONE_FORMAT.getPattern();
+    public static final String ISO_TIME = DateFormatUtils.ISO_TIME_FORMAT.getPattern();
+    public static final String ISO_TIME_TIME_ZONE = DateFormatUtils.ISO_TIME_TIME_ZONE_FORMAT.getPattern();
+    public static final String ISO_TIME_NO_T = DateFormatUtils.ISO_TIME_NO_T_FORMAT.getPattern();
+    public static final String ISO_TIME_NO_T_TIME_ZONE = DateFormatUtils.ISO_TIME_NO_T_TIME_ZONE_FORMAT.getPattern();
+    public static final String SMTP_DATETIME = DateFormatUtils.SMTP_DATETIME_FORMAT.getPattern();
 
     // ---------- commons-lang3 thin wrappers: DurationFormatUtils ----------
     public static String formatDuration(long durationMillis, String format) {
@@ -49,5 +61,14 @@ public class TimeUtil {
 
     public static String formatUTC(Date date, String pattern) {
         return DateFormatUtils.formatUTC(date, pattern);
+    }
+
+    // ---------- commons-lang3 thin wrappers: DurationFormatUtils (more overloads) ----------
+    public static String formatDuration(long durationMillis, String format, boolean padWithZeros) {
+        return DurationFormatUtils.formatDuration(durationMillis, format, padWithZeros);
+    }
+
+    public static String formatPeriod(long durationStart, long durationEnd, String format, boolean padWithZeros, TimeZone timeZone) {
+        return DurationFormatUtils.formatPeriod(durationStart, durationEnd, format, padWithZeros, timeZone);
     }
 }

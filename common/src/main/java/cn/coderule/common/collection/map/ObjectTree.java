@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.type.map;
+package cn.coderule.common.collection.map;
 
 import com.alibaba.fastjson2.util.TypeUtils;
 import lombok.NonNull;

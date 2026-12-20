@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.type.map;
+package cn.coderule.common.collection.map;
 
 import org.junit.jupiter.api.Test;
 

@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.type.collection.bloomfilter;
+package cn.coderule.common.collection.bloomfilter;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;

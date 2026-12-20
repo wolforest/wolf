@@ -1,6 +1,6 @@
-package cn.coderule.common.type;
+package cn.coderule.common.collection;
 
-import cn.coderule.common.lang.type.map.ObjectTree;
+import cn.coderule.common.collection.map.ObjectTree;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

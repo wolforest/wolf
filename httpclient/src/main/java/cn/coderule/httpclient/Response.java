@@ -2,12 +2,12 @@ package cn.coderule.httpclient;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import cn.coderule.common.lang.type.map.ObjectMap;
+import cn.coderule.common.collection.map.ObjectMap;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import cn.coderule.common.util.lang.collection.MapUtil;
+import cn.coderule.common.util.collection.MapUtil;
 import cn.coderule.common.util.lang.string.StringUtil;
 import cn.coderule.httpclient.cookie.Cookie;
 import cn.coderule.httpclient.exception.HttpRequestFailException;

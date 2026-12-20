@@ -1,10 +1,10 @@
-package cn.coderule.common.lang.type.map;
+package cn.coderule.common.collection.map;
 
-import cn.coderule.common.convention.container.Context;
+import cn.coderule.common.arch.container.Context;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import cn.coderule.common.util.lang.collection.CollectionUtil;
-import cn.coderule.common.util.lang.string.JSONUtil;
+import cn.coderule.common.util.collection.CollectionUtil;
+import cn.coderule.common.util.io.JSONUtil;
 
 import java.io.Serializable;
 import java.math.BigDecimal;

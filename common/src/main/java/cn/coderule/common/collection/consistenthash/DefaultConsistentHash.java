@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.type.collection.consistenthash;
+package cn.coderule.common.collection.consistenthash;
 
 import com.google.common.hash.Hashing;
 import java.nio.charset.StandardCharsets;

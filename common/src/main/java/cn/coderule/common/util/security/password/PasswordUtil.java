@@ -1,4 +1,4 @@
-package cn.coderule.common.util.security;
+package cn.coderule.common.util.security.password;
 
 import cn.coderule.common.util.lang.StringUtil;
 

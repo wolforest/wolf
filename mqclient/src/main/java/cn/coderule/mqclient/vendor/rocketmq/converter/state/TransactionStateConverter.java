@@ -1,6 +1,5 @@
 package cn.coderule.mqclient.vendor.rocketmq.converter.state;
 
-import cn.coderule.common.convention.worker.Converter;
 import cn.coderule.mqclient.core.transaction.TransactionStateEnum;
 import org.apache.rocketmq.client.producer.LocalTransactionState;
 
@@ -10,7 +9,7 @@ import org.apache.rocketmq.client.producer.LocalTransactionState;
  * @author Wingle
  * @since 2021/12/16 上午12:10
  **/
-public class TransactionStateConverter implements Converter {
+public class TransactionStateConverter {
     public static LocalTransactionState toRocket(TransactionStateEnum stateEnum) {
         if (null == stateEnum) {
             return LocalTransactionState.UNKNOW;

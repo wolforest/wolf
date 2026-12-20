@@ -1,6 +1,5 @@
 package cn.coderule.mqclient.vendor.rocketmq.converter.state;
 
-import cn.coderule.common.convention.worker.Converter;
 import cn.coderule.mqclient.core.consumer.ConsumeStateEnum;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
 import org.apache.rocketmq.client.consumer.listener.ConsumeOrderlyStatus;
@@ -11,7 +10,7 @@ import org.apache.rocketmq.client.consumer.listener.ConsumeOrderlyStatus;
  * @author Wingle
  * @since 2021/12/16 下午10:19
  **/
-public class ConsumeStateConverter implements Converter {
+public class ConsumeStateConverter {
 
     public static ConsumeConcurrentlyStatus toRocket(ConsumeStateEnum stateEnum) {
         if (stateEnum == null) {

@@ -1,6 +1,5 @@
 package cn.coderule.framework.layer.service.task.retry;
 
-import cn.coderule.common.convention.ability.Retryable;
 import cn.coderule.framework.layer.service.task.retry.strategy.RetryStrategy;
 import cn.coderule.framework.layer.service.task.retry.strategy.StrategyBuilder;
 import java.time.LocalDateTime;

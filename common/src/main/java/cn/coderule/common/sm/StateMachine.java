@@ -1,7 +1,6 @@
 package cn.coderule.common.sm;
 
 import cn.coderule.common.convention.container.Context;
-import cn.coderule.common.convention.worker.Visitor;
 
 import java.util.Set;
 

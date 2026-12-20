@@ -1,13 +1,13 @@
 package cn.coderule.common.sm.impl;
 
 import cn.coderule.common.convention.container.Context;
-import cn.coderule.common.convention.worker.Visitor;
 import cn.coderule.common.sm.builder.DefaultStateMachineBuilder;
 import cn.coderule.common.sm.builder.StateMachineBuilder;
 import cn.coderule.common.sm.Event;
 import cn.coderule.common.sm.State;
 import cn.coderule.common.sm.StateMachine;
 import cn.coderule.common.sm.Transition;
+import cn.coderule.common.sm.Visitor;
 
 import java.util.Set;
 
@@ -53,6 +53,4 @@ public class DefaultStateMachine<S extends State, E extends Event, C extends Con
     public void accept(Visitor<StateMachine<S, E, C>> visitor) {
 
     }
-
-
 }

@@ -1,7 +1,7 @@
-package cn.coderule.common.convention.worker;
+package cn.coderule.common.sm;
 
 /**
- * com.wolf.common.lang.contract
+ * com.wolf.common.sm
  *
  * @author Wingle
  * @since 2020/12/2 12:02 下午

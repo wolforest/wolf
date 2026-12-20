@@ -1,6 +1,5 @@
 package cn.coderule.mqclient.vendor.rocketmq.converter.result;
 
-import cn.coderule.common.convention.worker.Converter;
 import cn.coderule.mqclient.core.producer.ProduceResult;
 import cn.coderule.mqclient.core.producer.ProduceStateEnum;
 import cn.coderule.mqclient.vendor.rocketmq.converter.state.ProduceStateConverter;
@@ -13,7 +12,7 @@ import org.apache.rocketmq.client.producer.SendResult;
  * @author Wingle
  * @since 2021/12/14 下午5:23
  **/
-public class ProduceResultConverter implements Converter {
+public class ProduceResultConverter {
     public static ProduceResult from(SendResult result) {
         return ProduceResult.builder()
                 .state(ProduceStateConverter.fromRocket(result.getSendStatus()))

@@ -3,6 +3,8 @@ package cn.coderule.common.util.concurrent;
 import cn.coderule.common.concurrent.thread.DefaultThreadFactory;
 import cn.coderule.common.concurrent.thread.future.FutureThreadPoolExecutor;
 import cn.coderule.common.util.lang.StringUtil;
+import java.time.Duration;
+import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
@@ -15,6 +17,7 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ThreadUtils;
 
 /**
  * com.wolf.common.util.lang
@@ -249,5 +252,26 @@ public class ThreadUtil {
         }
 
         return result.toString();
+    }
+
+    // ---------- commons-lang3 thin wrappers: ThreadUtils ----------
+    public static Collection<Thread> getAllThreads() {
+        return ThreadUtils.getAllThreads();
+    }
+
+    public static Collection<Thread> findThreadsByName(String threadName) {
+        return ThreadUtils.findThreadsByName(threadName);
+    }
+
+    public static Thread findThreadById(long threadId) {
+        return ThreadUtils.findThreadById(threadId);
+    }
+
+    public static void join(Thread thread, Duration duration) throws InterruptedException {
+        ThreadUtils.join(thread, duration);
+    }
+
+    public static void sleep(Duration duration) throws InterruptedException {
+        ThreadUtils.sleep(duration);
     }
 }

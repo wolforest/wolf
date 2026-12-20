@@ -1,8 +1,8 @@
-package cn.coderule.common.util.collection.joiner;
+package cn.coderule.common.collection.joiner;
 
-import cn.coderule.common.util.collection.joiner.CollectionJoiner;
-import cn.coderule.common.util.collection.joiner.DefaultJoiner;
-import cn.coderule.common.util.collection.joiner.Joiner;
+import cn.coderule.common.collection.joiner.CollectionJoiner;
+import cn.coderule.common.collection.joiner.DefaultJoiner;
+import cn.coderule.common.collection.joiner.Joiner;
 import lombok.Data;
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * com.wolf.common.util.collection.joiner
+ * com.wolf.common.collection.joiner
  *
  * @author Wingle
  * @since 2020/5/18 9:30 下午

@@ -1,6 +1,6 @@
-package cn.coderule.common.util.collection.joiner;
+package cn.coderule.common.collection.joiner;
 
-import cn.coderule.common.util.collection.joiner.exception.InvalidGetterException;
+import cn.coderule.common.collection.joiner.exception.InvalidGetterException;
 import cn.coderule.common.util.collection.CollectionUtil;
 import lombok.Getter;
 
@@ -11,7 +11,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * com.wolf.common.util.collection.joiner
+ * com.wolf.common.collection.joiner
  *
  * @author Wingle
  * @since 2020/5/18 3:13 下午

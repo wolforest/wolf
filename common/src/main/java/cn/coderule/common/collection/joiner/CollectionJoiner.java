@@ -1,11 +1,11 @@
-package cn.coderule.common.util.collection.joiner;
+package cn.coderule.common.collection.joiner;
 
 import java.util.Collection;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * com.wolf.common.util.collection.joiner
+ * com.wolf.common.collection.joiner
  *
  * @author Wingle
  * @since 2020/5/19 5:05 下午

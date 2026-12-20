@@ -1,12 +1,17 @@
 package cn.coderule.common.util;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import cn.coderule.common.lang.exception.SystemException;
 import cn.coderule.common.util.io.FileUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Slf4j
@@ -59,5 +64,27 @@ public class FileUtilTest {
         FileUtil.moveFile(src, dest);
         assertTrue(dest.exists() && !src.exists());
         assertEquals(1, FileUtil.readLines(dest, java.nio.charset.StandardCharsets.UTF_8).size());
+    }
+
+    @Test
+    public void readBytesReturnsContent(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("data.bin");
+        byte[] data = {1, 2, 3};
+        Files.write(file, data);
+
+        assertArrayEquals(data, FileUtil.readBytes(file.toString()));
+    }
+
+    @Test
+    public void readBytesMissingFileThrowsSystemException(@TempDir Path dir) {
+        String missing = dir.resolve("missing.bin").toString();
+
+        SystemException e = assertThrows(SystemException.class, () -> FileUtil.readBytes(missing));
+        assertTrue(e.getMessage().contains(missing));
+    }
+
+    @Test
+    public void readResourceStringReadsClasspathContent() throws Exception {
+        assertEquals("wolf", FileUtil.readResourceString("wolf-test-resource.txt"));
     }
 }

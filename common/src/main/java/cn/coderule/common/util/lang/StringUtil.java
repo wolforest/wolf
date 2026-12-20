@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang.string;
+package cn.coderule.common.util.lang;
 
 import com.google.common.base.CaseFormat;
 import com.google.common.base.CharMatcher;

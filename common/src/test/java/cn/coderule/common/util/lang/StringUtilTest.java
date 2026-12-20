@@ -1,6 +1,5 @@
 package cn.coderule.common.util.lang;
 
-import cn.coderule.common.util.lang.string.StringUtil;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

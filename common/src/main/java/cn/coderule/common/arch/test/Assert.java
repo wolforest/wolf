@@ -1,6 +1,6 @@
 package cn.coderule.common.arch.test;
 
-import cn.coderule.common.util.lang.string.StringUtil;
+import cn.coderule.common.util.lang.StringUtil;
 import org.springframework.lang.Nullable;
 import cn.coderule.common.lang.exception.lang.IllegalArgumentException;
 

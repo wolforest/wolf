@@ -1,4 +1,4 @@
-package cn.coderule.common.util.encrypt.password;
+package cn.coderule.common.util.security.password;
 
 import java.security.SecureRandom;
 import java.util.Base64;

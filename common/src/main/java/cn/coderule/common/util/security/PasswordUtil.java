@@ -1,4 +1,4 @@
-package cn.coderule.common.util.encrypt;
+package cn.coderule.common.util.security;
 
 import cn.coderule.common.util.lang.string.StringUtil;
 

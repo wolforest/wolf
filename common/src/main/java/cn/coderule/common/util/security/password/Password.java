@@ -1,7 +1,7 @@
-package cn.coderule.common.util.encrypt.password;
+package cn.coderule.common.util.security.password;
 
 import cn.coderule.common.lang.exception.SystemException;
-import cn.coderule.common.util.hash.HashUtil;
+import cn.coderule.common.util.security.HashUtil;
 import lombok.Data;
 import lombok.NonNull;
 

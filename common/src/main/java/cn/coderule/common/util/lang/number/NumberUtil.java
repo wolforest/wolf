@@ -1,6 +1,7 @@
 package cn.coderule.common.util.lang.number;
 
 import java.math.BigDecimal;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * com.wolf.common.util.lang
@@ -42,5 +43,62 @@ public class NumberUtil {
         }
 
         return false;
+    }
+
+    // ---------- commons-lang3 thin wrappers: NumberUtils ----------
+    public static int toInt(String str) {
+        return NumberUtils.toInt(str);
+    }
+
+    public static int toInt(String str, int defaultValue) {
+        return NumberUtils.toInt(str, defaultValue);
+    }
+
+    public static long toLong(String str) {
+        return NumberUtils.toLong(str);
+    }
+
+    public static long toLong(String str, long defaultValue) {
+        return NumberUtils.toLong(str, defaultValue);
+    }
+
+    public static float toFloat(String str) {
+        return NumberUtils.toFloat(str);
+    }
+
+    public static float toFloat(String str, float defaultValue) {
+        return NumberUtils.toFloat(str, defaultValue);
+    }
+
+    public static double toDouble(String str) {
+        return NumberUtils.toDouble(str);
+    }
+
+    public static double toDouble(String str, double defaultValue) {
+        return NumberUtils.toDouble(str, defaultValue);
+    }
+
+    public static short toShort(String str) {
+        return NumberUtils.toShort(str);
+    }
+
+    public static short toShort(String str, short defaultValue) {
+        return NumberUtils.toShort(str, defaultValue);
+    }
+
+    public static byte toByte(String str) {
+        return NumberUtils.toByte(str);
+    }
+
+    public static byte toByte(String str, byte defaultValue) {
+        return NumberUtils.toByte(str, defaultValue);
+    }
+
+    public static double toDouble(BigDecimal value) {
+        return NumberUtils.toDouble(value);
+    }
+
+    public static double toDouble(BigDecimal value, double defaultValue) {
+        return NumberUtils.toDouble(value, defaultValue);
     }
 }

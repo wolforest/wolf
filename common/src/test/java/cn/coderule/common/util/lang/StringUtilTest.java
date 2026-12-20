@@ -673,4 +673,59 @@ public class StringUtilTest {
         assertTrue(StringUtil.containControlCharacter("a\u0085b"));
         assertThrows(NullPointerException.class, () -> StringUtil.containControlCharacter(null));
     }
+
+    @Test
+    public void commonsWrappersAdditions() {
+        assertTrue(StringUtil.isAlpha("abc"));
+        assertFalse(StringUtil.isAlpha("ab1"));
+        assertTrue(StringUtil.isAlphanumericSpace("ab 1"));
+        assertFalse(StringUtil.isNumericSpace("1 a"));
+        assertTrue(StringUtil.isAllLowerCase("abc"));
+        assertTrue(StringUtil.isAllUpperCase("ABC"));
+        assertTrue(StringUtil.isWhitespace(" \t"));
+        assertTrue(StringUtil.isMixedCase("aB"));
+        assertFalse(StringUtil.isMixedCase("ab"));
+        assertTrue(StringUtil.isAsciiPrintable("abc!"));
+        assertFalse(StringUtil.isAsciiPrintable("中文"));
+
+        assertEquals("ABC def", StringUtil.swapCase("abc DEF"));
+        assertEquals("abc", StringUtil.rotate("abc", 3));
+        assertEquals("ab", StringUtil.chomp("ab\n"));
+        assertEquals("ab", StringUtil.chomp("ab\r\n"));
+        assertEquals("ab", StringUtil.chop("abc"));
+        assertEquals("'ab'", StringUtil.wrap("ab", '\''));
+        assertEquals("ab", StringUtil.unwrap("'ab'", '\''));
+        assertEquals("'ab'", StringUtil.wrapIfMissing("ab", "'"));
+        assertEquals("'ab'", StringUtil.wrapIfMissing("'ab'", "'"));
+
+        assertEquals(1, StringUtil.ordinalIndexOf("a-b-c", "-", 1));
+        assertEquals(2, StringUtil.indexOfAnyBut("aab", 'a'));
+        assertEquals(2, StringUtil.indexOfDifference("abc", "abx"));
+        assertEquals(2, StringUtil.lastIndexOfAny("abc", "x", "c"));
+        assertTrue(StringUtil.containsAnyIgnoreCase("abc", "B"));
+        assertTrue(StringUtil.equalsAny("abc", "x", "abc"));
+        assertTrue(StringUtil.equalsAnyIgnoreCase("ABC", "x", "abc"));
+        assertEquals("d", StringUtil.difference("abc", "abd"));
+        assertEquals("ab-", StringUtil.getCommonPrefix("ab-x", "ab-y"));
+        assertEquals("x", StringUtil.getIfBlank("  ", () -> "x"));
+        assertEquals("v", StringUtil.getIfEmpty("v", () -> "y"));
+
+        assertEquals("   42", StringUtil.leftPad("42", 5));
+        assertEquals("00042", StringUtil.leftPad("42", 5, '0'));
+        assertEquals("42**", StringUtil.rightPad("42", 4, '*'));
+        assertEquals(2, StringUtil.countMatches("aXbXc", 'X'));
+        assertEquals("b-a", StringUtil.reverseDelimited("a-b", '-'));
+
+        assertArrayEquals(new String[]{"a", "b", "c"}, StringUtil.splitByWholeSeparator("a b c", " "));
+        assertArrayEquals(new String[]{"ab", "Cd", "Ef"}, StringUtil.splitByCharacterTypeCamelCase("abCdEf"));
+
+        assertEquals("aXcabc", StringUtil.replaceOnce("abcabc", "b", "X"));
+        assertEquals("XXc", StringUtil.replaceEach("abc", new String[]{"a", "b"}, new String[]{"X", "X"}));
+        assertEquals("a.c", StringUtil.replaceAll("abc", "b", "."));
+        assertEquals("a.c", StringUtil.replaceFirst("abc", "b", "."));
+        assertEquals("ac", StringUtil.removeAll("abc", "b"));
+        assertEquals("ac", StringUtil.removeFirst("abc", "b"));
+
+        assertEquals("x", StringUtil.substringBetween("axa", "a"));
+    }
 }

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.annotation.Nullable;
@@ -1277,5 +1278,11 @@ public class StringUtil {
 
     public static String substringBetween(String str, String tag) {
         return StringUtils.substringBetween(str, tag);
+    }
+
+    // ---------- commons-lang3 thin wrappers: BooleanUtils ----------
+    // commons also accepts "yes"/"on"/"y"/"t" (case-insensitive), unlike wolf's isTrue which only accepts "true"
+    public static boolean toBoolean(String str) {
+        return BooleanUtils.toBoolean(str);
     }
 }

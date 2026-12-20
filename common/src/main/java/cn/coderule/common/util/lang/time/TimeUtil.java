@@ -4,6 +4,7 @@ import org.apache.commons.lang3.time.DateFormatUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 
+import java.util.Calendar;
 import java.util.Date;
 import java.util.TimeZone;
 
@@ -70,5 +71,22 @@ public class TimeUtil {
 
     public static String formatPeriod(long durationStart, long durationEnd, String format, boolean padWithZeros, TimeZone timeZone) {
         return DurationFormatUtils.formatPeriod(durationStart, durationEnd, format, padWithZeros, timeZone);
+    }
+
+    // ---------- commons-lang3 thin wrappers: DateFormatUtils (more overloads) ----------
+    public static String format(long millis, String pattern) {
+        return DateFormatUtils.format(millis, pattern);
+    }
+
+    public static String format(long millis, String pattern, TimeZone timeZone) {
+        return DateFormatUtils.format(millis, pattern, timeZone);
+    }
+
+    public static String format(Calendar calendar, String pattern) {
+        return DateFormatUtils.format(calendar, pattern);
+    }
+
+    public static String format(Calendar calendar, String pattern, TimeZone timeZone) {
+        return DateFormatUtils.format(calendar, pattern, timeZone);
     }
 }

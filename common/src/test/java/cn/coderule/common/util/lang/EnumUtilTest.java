@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,5 +58,16 @@ public class EnumUtilTest {
 
         assertEquals(list.size(), EnumUtil.getEnumMap(GenderEnum.class, Enum::name).size());
         assertEquals(list.size(), EnumUtil.stream(GenderEnum.class).count());
+    }
+
+    @Test
+    public void getEnumWrappers() {
+        assertEquals(Color.RED, EnumUtil.getEnum(Color.class, "RED"));
+        assertNull(EnumUtil.getEnum(Color.class, "white"));
+        assertEquals(Color.BLUE, EnumUtil.getEnum(Color.class, "white", Color.BLUE));
+
+        assertEquals(Color.RED, EnumUtil.getEnumIgnoreCase(Color.class, "red"));
+        assertNull(EnumUtil.getEnumIgnoreCase(Color.class, "white"));
+        assertEquals(Color.BLUE, EnumUtil.getEnumIgnoreCase(Color.class, "white", Color.BLUE));
     }
 }

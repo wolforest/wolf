@@ -119,8 +119,7 @@ public class FileUtil {
 
     public static byte[] readBytes(String path) {
         try {
-            InputStream inputStream = Files.newInputStream(Path.of(path));
-            return IOUtils.toByteArray(inputStream);
+            return Files.readAllBytes(Path.of(path));
         } catch (IOException e) {
             log.error(e.getMessage(), e);
             throw new SystemException("fail to convert inputSteam to byte array : " + path);
@@ -325,12 +324,19 @@ public class FileUtil {
     }
 
     // ---------- commons-io thin wrappers: IOUtils (classpath resources) ----------
+    // commons-io's no-loader resource lookup resolves names relative to IOUtils' own package,
+    // so pass an explicit (root-relative) classloader here
+    private static ClassLoader resourceClassLoader() {
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        return loader == null ? FileUtil.class.getClassLoader() : loader;
+    }
+
     public static String readResourceString(String name) throws IOException {
-        return IOUtils.resourceToString(name, UTF_8);
+        return IOUtils.resourceToString(name, UTF_8, resourceClassLoader());
     }
 
     public static byte[] readResourceBytes(String name) throws IOException {
-        return IOUtils.resourceToByteArray(name);
+        return IOUtils.resourceToByteArray(name, resourceClassLoader());
     }
 
     // ---------- commons-io thin wrappers: FileUtils (file operations) ----------

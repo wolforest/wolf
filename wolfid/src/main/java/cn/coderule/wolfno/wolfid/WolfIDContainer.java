@@ -1,6 +1,6 @@
 package cn.coderule.wolfno.wolfid;
 
-import cn.coderule.common.lang.concurrent.lock.LockMap;
+import cn.coderule.common.concurrent.lock.LockMap;
 import cn.coderule.common.lang.exception.SystemException;
 import cn.coderule.wolfno.config.WolfNoConfig;
 import cn.coderule.wolfno.model.WolfNoContext;

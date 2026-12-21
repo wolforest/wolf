@@ -17,7 +17,7 @@ import java.util.Objects;
  * pool of every type, and {@link #pool(int, int)} for a pool of the off-heap cells behind
  * {@link #allocateDirect(int)}.
  *
- * The static factories of the buffer package, one entry for every way to create or wrap a
+ * <p>The static factories of the buffer package, one entry for every way to create or wrap a
  * {@link Buffer}: {@link #allocate(int)} on the heap, {@link #allocateDirect(int)} off the heap,
  * {@link #allocate(BufferType, int)} for a type of the caller's choice, and the {@code wrap}
  * methods around storage that exists already.
@@ -136,7 +136,8 @@ public final class Buffers {
 
     /**
      * What the ByteBuf holds, over its whole capacity. The buffer does not own the ByteBuf:
-     * closing it frees nothing, not even its reference count. A composite ByteBuf is refused.
+     * closing it frees nothing, not even its reference count. A composite ByteBuf is wrapped
+     * as-is; only the single-ByteBuffer views (asByteBuffer and asSegment) are unavailable.
      */
     public static Buffer wrap(ByteBuf byteBuf) {
         return ByteBufBuffer.wrap(byteBuf);

@@ -2,6 +2,9 @@ package cn.coderule.common.util.security.password;
 
 import cn.coderule.common.lang.exception.SystemException;
 import cn.coderule.common.util.security.HashUtil;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import lombok.Data;
 import lombok.NonNull;
 
@@ -19,7 +22,13 @@ public class Password {
     }
 
     public static boolean match(@NonNull String requestPassword, @NonNull String salt, @NonNull String password) {
-        return password.equals(encrypt(requestPassword, salt));
+        // String.equals returns at the first differing char, so its time tracks the matching
+        // prefix; MessageDigest.isEqual always scans both arrays and folds the diff into an
+        // accumulator, so the compare time does not depend on how much of the guess matched
+        return MessageDigest.isEqual(
+            password.getBytes(StandardCharsets.UTF_8),
+            encrypt(requestPassword, salt).getBytes(StandardCharsets.UTF_8)
+        );
     }
 
     public static String encrypt(String userPassword, String salt) {

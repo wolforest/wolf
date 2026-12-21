@@ -157,6 +157,10 @@ public class StringUtil {
         String s;
         boolean isFirst = true;
         for (Object o : r) {
+            if (null == o) {
+                continue;
+            }
+
             s = o.toString();
             if (isBlank(s)) {
                 continue;
@@ -284,8 +288,8 @@ public class StringUtil {
             return s;
         }
 
-        String sPrefix = s.substring(0, prefixLen);
-        if (!sPrefix.equals(prefix)) {
+        // startsWith also covers a string shorter than the prefix
+        if (!s.startsWith(prefix)) {
             return s;
         }
 
@@ -298,13 +302,12 @@ public class StringUtil {
             return s;
         }
 
-        int sLen = s.length();
-        String sSuffix = s.substring(sLen - suffixLen);
-        if (!sSuffix.equals(suffix)) {
+        // endsWith also covers a string shorter than the suffix
+        if (!s.endsWith(suffix)) {
             return s;
         }
 
-        return s.substring(0, sLen - suffixLen);
+        return s.substring(0, s.length() - suffixLen);
     }
 
     public static String substringFrom(String s, String separator) {

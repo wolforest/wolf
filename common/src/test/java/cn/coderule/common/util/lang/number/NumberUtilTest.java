@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NumberUtilTest {
 
@@ -24,5 +28,28 @@ public class NumberUtilTest {
 
         assertEquals((byte) 3, NumberUtil.toByte("3", (byte) 0));
         assertEquals((short) 4, NumberUtil.toShort("4", (short) 0));
+    }
+
+    @Test
+    public void hasZeroChecksTheActualValue() {
+        // a Number whose intValue truncates to 0 is not zero
+        assertFalse(NumberUtil.hasZero(0.5d));
+        assertFalse(NumberUtil.hasZero(0.0001f));
+        assertTrue(NumberUtil.hasZero(0.0d));
+        assertTrue(NumberUtil.hasZero(0));
+        assertTrue(NumberUtil.hasZero(0L));
+        assertTrue(NumberUtil.hasZero(new BigDecimal("0.00")));
+        assertFalse(NumberUtil.hasZero(1, 2, 0.5d));
+    }
+
+    @Test
+    public void addNullContractAndScale() {
+        // pinned current behaviour: both null returns null, one null throws NPE,
+        // and scale only applies to the BigDecimal + BigDecimal path
+        assertNull(NumberUtil.add(null, null));
+        assertThrows(NullPointerException.class, () -> NumberUtil.add(1, null));
+
+        assertEquals(new BigDecimal("1.01"), NumberUtil.add(new BigDecimal("1.005"), BigDecimal.ZERO, 2));
+        assertEquals(1.005d, NumberUtil.add(1.005d, 0d, 2).doubleValue(), 1e-9);
     }
 }

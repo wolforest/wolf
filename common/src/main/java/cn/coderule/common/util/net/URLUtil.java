@@ -46,20 +46,21 @@ public class URLUtil {
         }
 
         String[] sArr = StringUtil.split(query, "&");
-        String[] kvArr;
-        String key, value;
         for (String s : sArr) {
             if (StringUtil.isBlank(s)) {
                 continue;
             }
-            kvArr = StringUtil.split(s, "=");
-            if (2 != kvArr.length) {
+
+            // everything after the first '=' belongs to the value; a pair without a key is skipped
+            int eq = s.indexOf('=');
+            if (eq <= 0) {
                 continue;
             }
 
-            key = kvArr[0];
-            value = kvArr[1];
+            String key = s.substring(0, eq);
+            String value = s.substring(eq + 1);
             if (decode) {
+                key = URLDecoder.decode(key, enc);
                 value = URLDecoder.decode(value, enc);
             }
             result.put(key, value);
@@ -98,7 +99,7 @@ public class URLUtil {
                 }
                 isFirst = false;
 
-                query.append(entry.getKey())
+                query.append(URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8.name()))
                         .append("=")
                         .append(sV);
             } catch (UnsupportedEncodingException e) {

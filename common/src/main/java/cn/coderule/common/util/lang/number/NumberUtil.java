@@ -14,6 +14,13 @@ public class NumberUtil {
         return add(a, b, 4);
     }
 
+    /**
+     * Sums two numbers.
+     *
+     * <p>The scale only applies when both operands are BigDecimal; the other type combinations
+     * return the plain sum in the wider of the two types, ignoring the scale. Two null operands
+     * return null, a single null operand throws NullPointerException.
+     */
     public static Number add(Number a, Number b, int scale) {
         if(a instanceof BigDecimal && b instanceof BigDecimal) {
             BigDecimal result = ((BigDecimal) a).add((BigDecimal) b);
@@ -37,7 +44,8 @@ public class NumberUtil {
 
     public static boolean hasZero(Number... arr) {
         for (Number i : arr) {
-            if (0 == i.intValue()) {
+            // compare as double: an intValue() truncation would report 0.5 as zero
+            if (i.doubleValue() == 0d) {
                 return true;
             }
         }

@@ -87,4 +87,21 @@ public class FileUtilTest {
     public void readResourceStringReadsClasspathContent() throws Exception {
         assertEquals("wolf", FileUtil.readResourceString("wolf-test-resource.txt"));
     }
+
+    @Test
+    public void readStringUsesUtf8AndTheWrapsCarryTheCause(@TempDir Path dir) throws Exception {
+        // writeString writes UTF-8; readString must read UTF-8 back regardless of the platform charset
+        Path file = dir.resolve("utf8.txt");
+        String content = "价格 wolf";
+        FileUtil.writeString(content, file.toString());
+        assertEquals(content, FileUtil.readString(file.toString()));
+
+        // a wrapped IOException keeps the original as its cause
+        String unwritable = dir.resolve("no-such-dir").resolve("child").resolve("f.txt").toString();
+        cn.coderule.common.lang.exception.lang.IOException e = assertThrows(
+            cn.coderule.common.lang.exception.lang.IOException.class,
+            () -> FileUtil.writeString("x", unwritable)
+        );
+        assertTrue(e.getCause() instanceof IOException, "the original IOException is the cause");
+    }
 }

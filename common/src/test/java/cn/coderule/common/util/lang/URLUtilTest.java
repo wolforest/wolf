@@ -28,4 +28,21 @@ public class URLUtilTest {
         assertEquals(data.get("payerEmail"), "sklds@gmail.com", "UrlUtil.parseUrl parse fail");
 
     }
+
+    @Test
+    public void parseQueryDecodesKeysAndSplitsOnTheFirstEquals() {
+        Map<String, String> parsed = URLUtil.parseQuery("a%2Bb=c%2Bd&k%26y=v");
+        assertEquals("c+d", parsed.get("a+b"), "both the key and the value are decoded");
+        assertEquals("v", parsed.get("k&y"), "an encoded ampersand inside the key");
+
+        // everything after the first '=' belongs to the value
+        Map<String, String> withEquals = URLUtil.parseQuery("a=b=c");
+        assertEquals("b=c", withEquals.get("a"), "a value containing '=' survives");
+    }
+
+    @Test
+    public void encodeQueryEncodesKeys() {
+        assertEquals("a%26b=c", URLUtil.encodeQuery(Map.of("a&b", "c")), "the key is encoded");
+        assertEquals("a%3Db=c", URLUtil.encodeQuery(Map.of("a=b", "c")), "an '=' inside the key is encoded");
+    }
 }

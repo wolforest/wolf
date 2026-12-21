@@ -137,6 +137,10 @@ public class NetworkUtil {
 
     public static SocketAddress toSocketAddress(final String addr) {
         int split = addr.lastIndexOf(":");
+        if (split < 0) {
+            throw new IllegalArgumentException("address without a port: " + addr);
+        }
+
         String host = addr.substring(0, split);
         String port = addr.substring(split + 1);
         return new InetSocketAddress(host, Integer.parseInt(port));

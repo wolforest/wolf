@@ -742,4 +742,20 @@ public class StringUtilTest {
         assertFalse(StringUtil.toBoolean(""));
         assertFalse(StringUtil.toBoolean(null));
     }
+
+    @Test
+    public void ltrimAndRtrimWithShortStrings() {
+        // a string shorter than the affix comes back unchanged, not out of bounds
+        assertEquals("ab", StringUtil.ltrim("ab", "abc"));
+        assertEquals("ab", StringUtil.rtrim("ab", "abcdef"));
+
+        assertEquals("abcdef", StringUtil.ltrim("abcdef", "x"));
+        assertEquals("abcdef", StringUtil.rtrim("abcdef", "x"));
+    }
+
+    @Test
+    public void joinSkipBlankSkipsNullElements() {
+        assertEquals("a,b", StringUtil.joinSkipBlank(",", "a", null, "b"));
+        assertEquals("a,b", StringUtil.joinSkipBlank(",", null, "a", " ", "b", ""));
+    }
 }

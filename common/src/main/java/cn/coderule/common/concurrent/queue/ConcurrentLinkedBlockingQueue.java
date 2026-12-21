@@ -80,6 +80,19 @@ public final class ConcurrentLinkedBlockingQueue<E> extends AbstractQueue<E>
 
     @Override
     public E poll(long timeout, TimeUnit unit) throws InterruptedException {
+        // BlockingQueue semantics: a zero (or negative) timeout still makes one non-blocking attempt
+        if (unit.toNanos(timeout) <= 0) {
+            if (!availableItems.tryAcquire()) {
+                return null;
+            }
+            E value = pollFromQueue();
+            if (value != null) {
+                releaseSpaces(1);
+                return value;
+            }
+            return null;
+        }
+
         long deadline = System.nanoTime() + unit.toNanos(timeout);
         long remainingNanos = unit.toNanos(timeout);
         while (remainingNanos > 0) {

@@ -2,6 +2,7 @@
 package cn.coderule.common.concurrent.thread.local;
 
 import java.util.Random;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class ThreadLocalSequence {
     private final static int POSITIVE_MASK = 0x7FFFFFFF;
@@ -18,13 +19,13 @@ public class ThreadLocalSequence {
     }
 
     public int incrementAndGet() {
-        Integer index = this.index.get();
-        if (null == index) {
-            index = random.nextInt();
-        }
+        Integer current = this.index.get();
+        int index = current == null ? random.nextInt() : current;
 
-        index = index & POSITIVE_MASK;
-        this.index.set(++index);
+        index &= POSITIVE_MASK;
+        // wraps at Integer.MAX_VALUE back to 0, staying non-negative
+        index = (index == Integer.MAX_VALUE) ? 0 : index + 1;
+        this.index.set(index);
         return index;
     }
 

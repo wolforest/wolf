@@ -66,7 +66,7 @@ public class FileUtil {
         try (OutputStream os = Files.newOutputStream(Path.of(file.getAbsolutePath()))) {
             os.write(content.getBytes(UTF_8));
         } catch (IOException e) {
-            throw new cn.coderule.common.lang.exception.lang.IOException(e.getMessage());
+            throw new cn.coderule.common.lang.exception.lang.IOException(e.getMessage(), e);
         }
     }
 
@@ -74,7 +74,7 @@ public class FileUtil {
         try (OutputStream os = Files.newOutputStream(Path.of(path))) {
             os.write(content.getBytes(UTF_8));
         } catch (IOException e) {
-            throw new cn.coderule.common.lang.exception.lang.IOException(e.getMessage());
+            throw new cn.coderule.common.lang.exception.lang.IOException(e.getMessage(), e);
         }
     }
 
@@ -97,7 +97,7 @@ public class FileUtil {
             return JSON.parseObject(inputStream, JSONObject.class, JSONReader.Feature.ErrorOnEnumNotMatch);
         } catch (Exception e) {
             log.error(e.getMessage(), e);
-            throw new SystemException("read file failed : " + path);
+            throw new SystemException("read file failed : " + path, e);
         }
     }
 
@@ -110,10 +110,11 @@ public class FileUtil {
     }
 
     public static String readString(String path) {
-        try (Reader reader = new InputStreamReader(Files.newInputStream(Path.of(path)))) {
+        // explicit UTF-8: writeString writes UTF-8, the round trip must not depend on the platform charset
+        try (Reader reader = new InputStreamReader(Files.newInputStream(Path.of(path)), UTF_8)) {
             return FileCopyUtils.copyToString(reader);
         } catch (IOException e) {
-            throw new cn.coderule.common.lang.exception.lang.IOException(e.getMessage());
+            throw new cn.coderule.common.lang.exception.lang.IOException(e.getMessage(), e);
         }
     }
 
@@ -122,7 +123,7 @@ public class FileUtil {
             return Files.readAllBytes(Path.of(path));
         } catch (IOException e) {
             log.error(e.getMessage(), e);
-            throw new SystemException("fail to convert inputSteam to byte array : " + path);
+            throw new SystemException("fail to convert inputSteam to byte array : " + path, e);
         }
     }
 

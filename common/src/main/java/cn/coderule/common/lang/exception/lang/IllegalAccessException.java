@@ -18,4 +18,8 @@ public class IllegalAccessException extends SystemException {
     public IllegalAccessException(String message) {
         super(500, message);
     }
+
+    public IllegalAccessException(String message, Throwable cause) {
+        super(500, message, cause);
+    }
 }

@@ -16,4 +16,8 @@ public class EnumNotFoundException extends SystemException {
     public EnumNotFoundException(long code, String message) {
         super(code, message);
     }
+
+    public EnumNotFoundException(String message, Throwable cause) {
+        super(500, message, cause);
+    }
 }

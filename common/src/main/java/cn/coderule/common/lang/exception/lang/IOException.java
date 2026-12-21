@@ -17,4 +17,8 @@ public class IOException extends SystemException {
     public IOException(long code, String message) {
         super(code, message);
     }
+
+    public IOException(String message, Throwable cause) {
+        super(100601, message, cause);
+    }
 }

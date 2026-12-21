@@ -18,4 +18,8 @@ public class InterruptedException extends SystemException {
     public InterruptedException(String message) {
         super(500, message);
     }
+
+    public InterruptedException(String message, Throwable cause) {
+        super(500, message, cause);
+    }
 }

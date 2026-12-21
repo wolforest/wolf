@@ -19,4 +19,12 @@ public class SystemException extends BaseException {
     public SystemException(long code, String message) {
         super(code, message);
     }
+
+    public SystemException(String message, Throwable cause) {
+        super(500, message, cause);
+    }
+
+    public SystemException(long code, String message, Throwable cause) {
+        super(code, message, cause);
+    }
 }

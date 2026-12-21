@@ -18,4 +18,8 @@ public class IllegalArgumentException extends BusinessException {
     public IllegalArgumentException(String message) {
         super(500, message);
     }
+
+    public IllegalArgumentException(String message, Throwable cause) {
+        super(500, message, cause);
+    }
 }

@@ -16,4 +16,8 @@ public class UnsupportedEnumCodeException extends SystemException {
     public UnsupportedEnumCodeException(int code, String message) {
         super(code, message);
     }
+
+    public UnsupportedEnumCodeException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }

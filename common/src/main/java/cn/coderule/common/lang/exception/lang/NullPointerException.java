@@ -18,4 +18,8 @@ public class NullPointerException extends SystemException {
     public NullPointerException(String className) {
         super(500, "NullPointerException: " + className);
     }
+
+    public NullPointerException(String className, Throwable cause) {
+        super(500, "NullPointerException: " + className, cause);
+    }
 }

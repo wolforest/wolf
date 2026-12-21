@@ -12,4 +12,8 @@ public class FileNotFoundException extends SystemException {
     public FileNotFoundException(String className) {
         super(500, "FileNotFoundException: " + className);
     }
+
+    public FileNotFoundException(String className, Throwable cause) {
+        super(500, "FileNotFoundException: " + className, cause);
+    }
 }

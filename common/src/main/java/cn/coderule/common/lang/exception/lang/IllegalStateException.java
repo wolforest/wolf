@@ -18,4 +18,8 @@ public class IllegalStateException extends BusinessException {
     public IllegalStateException(String message) {
         super(500, message);
     }
+
+    public IllegalStateException(String message, Throwable cause) {
+        super(500, message, cause);
+    }
 }

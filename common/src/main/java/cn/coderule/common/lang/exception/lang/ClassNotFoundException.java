@@ -18,4 +18,8 @@ public class ClassNotFoundException extends SystemException {
     public ClassNotFoundException(String className) {
         super(500, "ClassNotFoundException: " + className);
     }
+
+    public ClassNotFoundException(String className, Throwable cause) {
+        super(500, "ClassNotFoundException: " + className, cause);
+    }
 }

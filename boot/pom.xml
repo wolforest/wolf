@@ -24,6 +24,7 @@
         <module>wolf-maven-dependencies</module>
         <module>wolf-dependencies-parent</module>
         <module>wolf-utils-dependencies</module>
+        <module>wolf-test-dependencies</module>
         <module>wolf-middleware-dependencies</module>
         <module>wolf-framework-dependencies</module>
         <module>wolf-db-dependencies</module>
@@ -43,6 +44,7 @@
 
         <wolf-dependencies.version>${revision}</wolf-dependencies.version>
         <wolf-utils-dependencies.version>${revision}</wolf-utils-dependencies.version>
+        <wolf-test-dependencies.version>${revision}</wolf-test-dependencies.version>
         <wolf-middleware-dependencies.version>${revision}</wolf-middleware-dependencies.version>
         <wolf-db-dependencies.version>${revision}</wolf-db-dependencies.version>
         <wolf-dubbo-dependencies.version>${revision}</wolf-dubbo-dependencies.version>
@@ -67,6 +69,14 @@
                 <artifactId>wolf-utils-dependencies</artifactId>
                 <type>pom</type>
                 <version>${wolf-utils-dependencies.version}</version>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>cn.coderule</groupId>
+                <artifactId>wolf-test-dependencies</artifactId>
+                <type>pom</type>
+                <version>${wolf-test-dependencies.version}</version>
                 <scope>import</scope>
             </dependency>
 

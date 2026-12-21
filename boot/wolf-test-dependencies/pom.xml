@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>cn.coderule</groupId>
+        <artifactId>wolf-dependencies-parent</artifactId>
+        <version>${revision}</version>
+        <relativePath>../wolf-dependencies-parent/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>wolf-test-dependencies</artifactId>
+    <name>wolf-test-dependencies</name>
+    <url>https://github.com/wolforest/wolf</url>
+    <scm>
+        <connection>scm:git:https://github.com/wolforest/wolf.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/wolforest/wolf.git</developerConnection>
+        <url>https://github.com/wolforest/wolf</url>
+    </scm>
+    <packaging>pom</packaging>
+
+    <description>wolf test libraries bom</description>
+
+    <properties>
+        <!-- version is managed by the junit-bom import below -->
+        <junit.version>6.1.3</junit.version>
+        <mockito.version>5.24.0</mockito.version>
+        <testng.version>7.12.0</testng.version>
+        <archunit.version>1.5.1</archunit.version>
+        <jmh.version>1.37</jmh.version>
+
+        <!-- planned additions (decided 2026-12-21, not referenced anywhere yet):
+             jqwik for property-based tests on pure codecs,
+             pitest-junit5-plugin as the runtime bridge between pitest-maven and JUnit 5,
+             awaitility managed but unused: the projects use their own Await helper -->
+        <jqwik.version>1.10.2</jqwik.version>
+        <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
+        <awaitility.version>4.4.1</awaitility.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.junit/junit-bom -->
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.mockito/mockito-core -->
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-core</artifactId>
+                <version>${mockito.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.testng</groupId>
+                <artifactId>testng</artifactId>
+                <version>${testng.version}</version>
+            </dependency>
+
+            <!-- https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter -->
+            <!-- version is managed by junit-bom above -->
+
+            <!-- Source: https://mvnrepository.com/artifact/com.tngtech.archunit/archunit -->
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit</artifactId>
+                <version>${archunit.version}</version>
+                <scope>test</scope>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.openjdk.jmh/jmh-core -->
+            <dependency>
+                <groupId>org.openjdk.jmh</groupId>
+                <artifactId>jmh-core</artifactId>
+                <version>${jmh.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.openjdk.jmh/jmh-generator-annprocess -->
+            <dependency>
+                <groupId>org.openjdk.jmh</groupId>
+                <artifactId>jmh-generator-annprocess</artifactId>
+                <version>${jmh.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/net.jqwik/jqwik -->
+            <!-- aggregate: brings jqwik-api and jqwik-engine -->
+            <dependency>
+                <groupId>net.jqwik</groupId>
+                <artifactId>jqwik</artifactId>
+                <version>${jqwik.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.pitest/pitest-junit5-plugin -->
+            <dependency>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-junit5-plugin</artifactId>
+                <version>${pitest-junit5-plugin.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.awaitility/awaitility -->
+            <!-- managed but unused: keep the decision visible, drop the entry if it stays unused -->
+            <dependency>
+                <groupId>org.awaitility</groupId>
+                <artifactId>awaitility</artifactId>
+                <version>${awaitility.version}</version>
+            </dependency>
+
+            <!-- Maven plugins are NOT managed by a bom import: Maven 3 imports
+                 dependencyManagement only, not pluginManagement. Pin their versions
+                 where the plugin is declared (wolfmq root pom surefire section for now):
+                 org.jacoco:jacoco-maven-plugin 0.8.16 (0.8.14+ is the first line
+                     officially supporting Java 25 bytecode)
+                 org.pitest:pitest-maven 1.31.0 (minimum runtime Java 17;
+                     needs pitest-junit5-plugin above to run against JUnit 5)
+
+                 Deliberately NOT managed here (decided 2026-12-21):
+                 org.assertj - native assertions are enough
+                 org.testcontainers - no container-shaped test target yet (bom latest 2.0.5)
+                 org.openjdk.jcstress - no maven plugin on central, needs a standalone
+                     jcstress project (jcstress-core latest 0.16) -->
+
+        </dependencies>
+    </dependencyManagement>
+
+</project>

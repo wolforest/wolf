@@ -139,6 +139,36 @@ public class ByteBufPoolTest {
     }
 
     @Test
+    public void test_recycle_refuses_a_same_type_cell_the_pool_never_lent() {
+        try (ByteBufPool pool = new ByteBufPool(8)) {
+            // byte buffer storage, but never lent by a pool: the refusal must be the documented
+            // IllegalArgumentException, not a netty release of storage the pool does not own
+            Buffer foreign = Buffers.allocate(BufferType.BYTEBUF, 8);
+
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> pool.recycle(foreign),
+                "a same-type foreign buffer is refused"
+            );
+            foreign.close();
+        }
+    }
+
+    @Test
+    public void test_recycle_then_close_is_a_no_op() {
+        try (ByteBufPool pool = new ByteBufPool(8)) {
+            Buffer buffer = pool.acquire();
+            pool.recycle(buffer);
+
+            assertDoesNotThrow(buffer::close, "closing an already returned buffer is a no-op");
+
+            Buffer again = pool.acquire();
+            assertTrue(again.capacity() >= pool.cellSize(), "the cell is lent out again");
+            again.close();
+        }
+    }
+
+    @Test
     public void test_a_bounded_pool_that_grows_hands_out_non_pooled_buffers_past_the_cap() {
         ByteBufPool pool = new ByteBufPool(100, 1, true);
         Buffer tracked = pool.acquire();

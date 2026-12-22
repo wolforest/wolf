@@ -214,6 +214,36 @@ public class DirectPoolTest {
     }
 
     @Test
+    public void test_recycle_refuses_a_same_type_cell_the_pool_never_lent() {
+        try (DirectPool pool = new DirectPool(1, 8)) {
+            // direct storage, but never lent by a pool: the refusal must be the documented
+            // IllegalArgumentException, not an AssertionError from the cell accessor
+            Buffer foreign = Buffers.allocate(BufferType.BUFFER, 8);
+
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> pool.recycle(foreign),
+                "a same-type foreign buffer is refused"
+            );
+            foreign.close();
+        }
+    }
+
+    @Test
+    public void test_recycle_then_close_is_a_no_op() {
+        try (DirectPool pool = new DirectPool(1, 8)) {
+            Buffer buffer = pool.acquire();
+            pool.recycle(buffer);
+
+            assertDoesNotThrow(buffer::close, "closing an already returned cell is a no-op");
+
+            Buffer again = pool.acquire();
+            assertEquals(8, again.capacity(), "the cell is lent out again exactly once");
+            again.close();
+        }
+    }
+
+    @Test
     public void test_the_pool_rejects_a_broken_configuration() {
         assertThrows(IllegalArgumentException.class, () -> new DirectPool(0, 8), "no cells");
         assertThrows(IllegalArgumentException.class, () -> new DirectPool(1, 0), "no size");

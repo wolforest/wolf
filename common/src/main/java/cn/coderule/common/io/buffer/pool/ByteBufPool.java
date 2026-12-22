@@ -15,8 +15,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Netty, and closing the buffer hands the memory back to that pool. There is no bookkeeping of
  * our own: no cell count, no exhaustion, and nothing to free on {@link #close()}, because the
  * pool of Netty is global and outlives this pool. The capacity is rounded up to a size class, so
- * {@link Buffer#capacity()} may be more than the cell size, and the content of an acquired buffer
- * is the residue of its previous use, never zeroed — write before you read.
+ * {@link Buffer#capacity()} may be more than the cell size. The content of an acquired buffer is
+ * the residue of its previous use, never zeroed — write before you read — unless the pool was
+ * built with {@code zeroOnRecycle}, which clears the buffer on its way back; a buffer handed
+ * out by the grow path over the cap is fresh storage of its own, zeroed.
  *
  * <p>Where {@link SegmentPool} trades elasticity for a life of its own, this pool trades the leak
  * ledger for the recycling quality of Netty. Tuning the pool, its leak detection included, is the

@@ -68,9 +68,11 @@ public final class HeapPool implements BufferPool {
 
     /**
      * Wraps a free cell into a buffer over the whole cell: position 0, limit the cell size,
-     * writable, big-endian. The content is the residue of its previous use. When no cell is
-     * free, the pool grows by default: the buffer is created over storage of its own, and
-     * closing it leaves that storage to the GC. A pool that does not grow throws instead.
+     * writable, big-endian. The content is the residue of its previous use, unless the pool was
+     * built with {@code zeroOnRecycle}, which clears the cell on its way back. When no cell is
+     * free, the pool grows by default: the buffer is created over fresh, zeroed storage of its
+     * own, and closing it leaves that storage to the GC. A pool that does not grow throws
+     * instead.
      *
      * @throws IllegalStateException if the pool is closed or, without growing, no cell is free
      */

@@ -114,7 +114,7 @@ public final class ByteBufBuffer implements Buffer {
         return new ByteBufBuffer(buf);
     }
 
-    /** the allocator of the {@link #allocate} owner buffers: the pooled allocator of Netty */
+    /** the allocator of the {@link #allocate} owner buffers: the unpooled allocator of Netty */
     private static final ByteBufAllocator ALLOCATOR = UnpooledByteBufAllocator.DEFAULT;
 
     /**

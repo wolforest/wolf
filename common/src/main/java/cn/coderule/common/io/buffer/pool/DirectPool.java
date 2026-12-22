@@ -11,10 +11,10 @@ import java.util.ArrayDeque;
  * A pool of fixed size direct cells that {@link DirectByteBuffer} is handed out over.
  *
  * <p>The pool owns one {@code ByteBuffer} per cell for its whole lifetime: they are allocated
- * once, lent out and returned, and only {@link #close()} releases them, as far as the runtime
- * allows it. Where the pool of Netty is a global singleton whose memory comes and goes with the
- * reference count, this pool has an explicit life of its own, a leak ledger, and cells of one
- * fixed size.
+ * once, lent out and returned, and only {@link #close()} lets go of them, leaving the direct
+ * memory to the JVM Cleaner. Where the pool of Netty is a global singleton whose memory comes
+ * and goes with the reference count, this pool has an explicit life of its own, a leak ledger,
+ * and cells of one fixed size.
  *
  * <p>The pool fails fast: acquiring from a closed pool throws, and a pool with cells still out
  * refuses to close, so that a lost cell is seen instead of quietly leaked.
@@ -76,9 +76,10 @@ public final class DirectPool implements BufferPool {
 
     /**
      * Wraps a free cell into a buffer over the whole cell: position 0, limit the cell size,
-     * writable, big-endian. The content is the residue of its previous use. When no cell is
-     * free, the pool grows by default: the buffer is created over storage of its own, and
-     * closing it releases that storage. A pool that does not grow throws instead.
+     * writable, big-endian. The content is the residue of its previous use, unless the pool was
+     * built with {@code zeroOnRecycle}, which clears the cell on its way back. When no cell is
+     * free, the pool grows by default: the buffer is created over fresh, zeroed storage of its
+     * own, and closing it releases that storage. A pool that does not grow throws instead.
      *
      * @throws IllegalStateException if the pool is closed or, without growing, no cell is free
      */
@@ -132,9 +133,9 @@ public final class DirectPool implements BufferPool {
     }
 
     /**
-     * Releases every free cell, as far as the runtime allows it. The JDK has no public API for
-     * releasing a direct ByteBuffer, and from JDK 25 on the helper refuses: there the Cleaner of
-     * the JVM frees the cell once it is unreachable.
+     * Lets go of every free cell, leaving the direct memory to the JVM Cleaner: there is no
+     * public API for releasing a direct ByteBuffer, and the helper of {@link ByteUtil} is a
+     * no-op today, the JDK 25 having removed the Unsafe access paths it would use.
      *
      * @throws IllegalStateException if cells are still out; return them and close again
      */
@@ -151,11 +152,7 @@ public final class DirectPool implements BufferPool {
         }
         ByteBuffer cell;
         while ((cell = free.poll()) != null) {
-            try {
-                ByteUtil.cleanBuffer(cell);
-            } catch (UnsupportedOperationException e) {
-                // nothing to do: the cell stays reachable through this pool until both are collected
-            }
+            ByteUtil.cleanBuffer(cell);
         }
     }
 

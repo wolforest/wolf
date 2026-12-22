@@ -5,8 +5,10 @@ package cn.coderule.common.io.buffer;
  *
  * <p>{@link #acquire()} wraps a free cell into a buffer; closing that buffer returns the cell to
  * the pool. The content of an acquired buffer is the residue of its previous use, never zeroed —
- * whoever acquires it has to write before it reads. The cursor is clean, position 0, limit the
- * cell size, and the byte order is big-endian, like any other buffer.
+ * whoever acquires it has to write before it reads — unless the pool was built with
+ * {@code zeroOnRecycle}, which clears the cell on its way back; a buffer handed out by the grow
+ * path is fresh storage of its own, zeroed. The cursor is clean, position 0, limit the cell
+ * size, and the byte order is big-endian, like any other buffer.
  *
  * <p>{@link #recycle(Buffer)} is the return path the borrowed buffer takes on close; it is not
  * for application code. Implementations defend it: a buffer that was not lent by the pool, or
@@ -37,6 +39,7 @@ public interface BufferPool extends AutoCloseable {
      *
      * @throws IllegalArgumentException if the buffer was not lent by this pool, or was returned
      *                                  already
+     * @throws IllegalStateException    if the pool is closed
      */
     void recycle(Buffer buffer);
 

@@ -12,8 +12,8 @@ import java.util.ArrayDeque;
  *
  * <p>The pool owns one long-lived shared arena and carves {@code cells} cells of {@code cellSize}
  * bytes from it. {@link #acquire()} wraps a free cell into a buffer; closing that buffer returns
- * the cell to the pool and nothing is freed. {@link #close()} closes the arena, which frees every
- * cell at once, whether it is out or not.
+ * the cell to the pool and nothing is freed. {@link #close()} refuses while cells are still out;
+ * once all of them are back it closes the arena, which frees every cell at once.
  *
  * <p>By default, the pool grows when its cells run out: acquire then hands out a buffer over
  * storage of its own, whose close frees that storage instead of returning a cell to the pool.
@@ -77,10 +77,11 @@ public final class SegmentPool implements BufferPool {
 
     /**
      * Wraps a free cell into a buffer over the whole cell: position 0, limit the cell size,
-     * writable, big-endian. The content is the residue of its previous use. When no cell is
-     * free, the pool grows by default: the buffer is created over storage of its own, and
-     * closing it frees that storage instead of returning a cell. A pool that does not grow
-     * throws instead.
+     * writable, big-endian. The content is the residue of its previous use, unless the pool was
+     * built with {@code zeroOnRecycle}, which clears the cell on its way back. When no cell is
+     * free, the pool grows by default: the buffer is created over fresh, zeroed storage of its
+     * own, confined to the acquiring thread (see {@link SegmentBuffer#allocate}), and closing it
+     * frees that storage instead of returning a cell. A pool that does not grow throws instead.
      *
      * @throws IllegalStateException if the pool is closed or, without growing, no cell is free
      */

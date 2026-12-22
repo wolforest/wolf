@@ -108,4 +108,21 @@ class CrossTypeCopyTest {
             }
         }
     }
+
+    @Test
+    void test_absolute_put_of_an_out_of_range_source_throws_index_out_of_bounds() {
+        int size = 16;
+        for (BufferType srcType : TYPES) {
+            Buffer src = filled(srcType, size);
+            for (BufferType dstType : TYPES) {
+                Buffer dst = allocate(dstType, size);
+                assertThrows(IndexOutOfBoundsException.class, () -> dst.put(0, src, size, 4),
+                    dstType + " <- " + srcType + " srcIndex past the end");
+                assertThrows(IndexOutOfBoundsException.class, () -> dst.put(0, src, size - 2, 4),
+                    dstType + " <- " + srcType + " length past the end");
+                dst.close();
+            }
+            src.close();
+        }
+    }
 }

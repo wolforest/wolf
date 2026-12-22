@@ -269,6 +269,24 @@ public class BufferTest {
     }
 
     @Test
+    public void test_absolute_bulk_accessors_round_trip_whole_arrays() {
+        for (BufferType type : BufferType.values()) {
+            Buffer buffer = owned(type, 8);
+
+            buffer.put(2, bytes(0, 4));
+            buffer.put(6, bytes(4, 6));
+
+            byte[] read = new byte[4];
+            buffer.get(2, read);
+
+            assertArrayEquals(bytes(0, 4), read, type + ": the absolute bulk read");
+            assertEquals(4, buffer.get(6), type + ": the absolute bulk write");
+            assertEquals(5, buffer.get(7), type + ": the absolute bulk write");
+            assertEquals(0, buffer.position(), type + ": the absolute bulk accessors should not move the position");
+        }
+    }
+
+    @Test
     public void test_bulk_accessors_reject_a_range_beyond_the_array() {
         Buffer buffer = Buffers.allocate(8);
         byte[] small = new byte[3];
@@ -1241,6 +1259,31 @@ public class BufferTest {
                 assertEquals(4, dst.position(), dstType + " dst position");
                 for (int i = 0; i < 4; i++) {
                     assertEquals((byte) (i + 4), dst.get(i), dstType + " content at " + i);
+                }
+                dst.close();
+            }
+        } finally {
+            src.close();
+        }
+    }
+
+    @Test
+    public void test_absolute_put_from_a_composite_source_takes_the_fallback() {
+        CompositeByteBuf composite = Unpooled.compositeBuffer();
+        composite.addComponent(true, Unpooled.wrappedBuffer(bytes(0, 4)));
+        composite.addComponent(true, Unpooled.wrappedBuffer(bytes(4, 8)));
+        Buffer src = Buffers.wrap(composite);
+
+        try {
+            // a composite has no single nio view, so every dst but ByteBuf takes the fallback path
+            for (BufferType dstType : BufferType.values()) {
+                Buffer dst = Buffers.allocate(dstType, 8);
+                dst.put(3, src, 5, 2);
+
+                assertEquals(0, dst.position(), dstType + " dst position");
+                assertEquals(0, src.position(), dstType + " src position");
+                for (int i = 0; i < 2; i++) {
+                    assertEquals((byte) (i + 5), dst.get(3 + i), dstType + " content at " + i);
                 }
                 dst.close();
             }

@@ -214,6 +214,22 @@ public class DirectPoolTest {
     }
 
     @Test
+    public void test_zero_on_recycle_clears_a_cell_larger_than_the_zero_block() {
+        // a cell beyond the 4 KiB zero block is wiped in one memset
+        try (DirectPool pool = new DirectPool(1, 1 << 13, true, true)) {
+            Buffer first = pool.acquire();
+            first.put(0, (byte) 1);
+            first.put(first.capacity() - 1, (byte) 1);
+            first.close();
+
+            Buffer second = pool.acquire();
+            assertEquals(0, second.get(0), "the head of the cell should be zeroed");
+            assertEquals(0, second.get(second.capacity() - 1), "the tail of the cell should be zeroed");
+            second.close();
+        }
+    }
+
+    @Test
     public void test_recycle_refuses_a_same_type_cell_the_pool_never_lent() {
         try (DirectPool pool = new DirectPool(1, 8)) {
             // direct storage, but never lent by a pool: the refusal must be the documented

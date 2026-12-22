@@ -370,6 +370,25 @@ public class BufferTest {
     }
 
     @Test
+    public void test_get_copies_into_a_sliced_byte_buffer() {
+        for (BufferType type : BufferType.values()) {
+            Buffer buffer = owned(type, 8);
+            buffer.put(bytes(0, 8)).flip();
+
+            // a slice sits at a non-zero array offset: the copy must land at offset + target index
+            ByteBuffer backing = ByteBuffer.allocate(10);
+            backing.position(4);
+            ByteBuffer target = backing.slice();
+
+            buffer.get(0, target, 1, 4);
+
+            assertArrayEquals(new byte[] {0, 0, 0, 0, 0, 0, 1, 2, 3, 0}, content(backing),
+                type + ": the copy should land at the offset of the slice");
+            assertEquals(0, buffer.position(), type + ": the absolute copy should not move the position");
+        }
+    }
+
+    @Test
     public void test_get_into_a_byte_buffer_fails_on_underflow_and_a_read_only_target() {
         Buffer buffer = Buffers.allocate(3).put(bytes(0, 3)).flip();
         ByteBuffer tooSmall = ByteBuffer.allocate(4);

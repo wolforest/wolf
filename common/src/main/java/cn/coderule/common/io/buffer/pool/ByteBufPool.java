@@ -124,22 +124,32 @@ public final class ByteBufPool implements BufferPool {
      */
     @Override
     public Buffer acquire() {
-        if (maxBorrowed > 0) {
-            int seen = borrowed.get();
-            while (true) {
-                if (seen >= maxBorrowed) {
-                    if (!grow) {
-                        throw new IllegalStateException("pool exhausted: all " + maxBorrowed + " buffers are out");
-                    }
-                    // over the cap: the buffer is not tracked, its close releases the memory itself
-                    return ByteBufBuffer.allocate(cellSize);
-                }
-                if (borrowed.compareAndSet(seen, seen + 1)) {
-                    break;
-                }
-                seen = borrowed.get();
+        if (maxBorrowed > 0 && !reserveSlot()) {
+            if (!grow) {
+                throw new IllegalStateException("pool exhausted: all " + maxBorrowed + " buffers are out");
             }
+            // over the cap: the buffer is not tracked, its close releases the memory itself
+            return ByteBufBuffer.allocate(cellSize);
         }
+        return allocateCell();
+    }
+
+    /** claims one slot of the cap, or reports that every slot is out; called on a capped pool */
+    private boolean reserveSlot() {
+        int seen = borrowed.get();
+        while (true) {
+            if (seen >= maxBorrowed) {
+                return false;
+            }
+            if (borrowed.compareAndSet(seen, seen + 1)) {
+                return true;
+            }
+            seen = borrowed.get();
+        }
+    }
+
+    /** allocates a cell through the allocator of Netty, undoing the slot claim if it fails */
+    private Buffer allocateCell() {
         // outside any lock: the allocator of Netty is thread safe on its own
         ByteBuf cell;
         try {

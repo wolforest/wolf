@@ -779,20 +779,29 @@ public final class ByteBufBuffer implements Buffer {
         if (closed || !(boolean) CLOSED.compareAndSet(this, false, true)) {
             return;
         }
-        if (root == this) {
-            // this buffer controls the storage: it releases it, or returns its cell to the pool
-            if (pool != null) {
-                // a manual recycle claimed the return already: closing now only marks it unusable
-                if (!returned) {
-                    try {
-                        pool.recycle(this);
-                    } catch (IllegalArgumentException claimed) {
-                        // a concurrent manual recycle won the claim first: close remains a no-op
-                    }
-                }
-            } else {
-                byteBuf.release();
-            }
+        // a view owns no storage: its controller releases it
+        if (root != this) {
+            return;
+        }
+        // this buffer controls the storage: a pooled one returns its cell, an owned one releases
+        // its ByteBuf
+        if (pool != null) {
+            returnToPool();
+        } else {
+            byteBuf.release();
+        }
+    }
+
+    /** returns the cell of a pooled buffer, unless a manual recycle claimed the return first */
+    private void returnToPool() {
+        // a manual recycle claimed the return already: closing now only marks it unusable
+        if (returned) {
+            return;
+        }
+        try {
+            pool.recycle(this);
+        } catch (IllegalArgumentException claimed) {
+            // a concurrent manual recycle won the claim first: close remains a no-op
         }
     }
 

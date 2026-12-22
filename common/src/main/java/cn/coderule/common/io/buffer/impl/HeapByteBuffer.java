@@ -742,15 +742,27 @@ public final class HeapByteBuffer implements Buffer {
         if (closed || !(boolean) CLOSED.compareAndSet(this, false, true)) {
             return;
         }
-        // a manual recycle claimed the return already: closing now only marks the buffer unusable
-        if (root == this && pool != null && !returned) {
-            try {
-                pool.recycle(this);
-            } catch (IllegalArgumentException claimed) {
-                // a concurrent manual recycle won the claim first: close remains a no-op
-            }
+        // a view owns no storage: its controller closes it
+        if (root != this) {
+            return;
         }
-        // the heap is left to the GC
+        // a pooled cell goes back to its pool; an owned buffer leaves the heap to the GC
+        if (pool != null) {
+            returnToPool();
+        }
+    }
+
+    /** returns the cell of a pooled buffer, unless a manual recycle claimed the return first */
+    private void returnToPool() {
+        // a manual recycle claimed the return already: closing now only marks the buffer unusable
+        if (returned) {
+            return;
+        }
+        try {
+            pool.recycle(this);
+        } catch (IllegalArgumentException claimed) {
+            // a concurrent manual recycle won the claim first: close remains a no-op
+        }
     }
 
     /** whether the pool has taken the cell of this pooled buffer back already */

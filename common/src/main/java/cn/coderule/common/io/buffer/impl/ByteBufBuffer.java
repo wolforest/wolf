@@ -9,6 +9,7 @@ import cn.coderule.common.io.buffer.BufferType;
 import cn.coderule.common.io.buffer.pool.ByteBufPool;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
+import io.netty.buffer.CompositeByteBuf;
 import io.netty.buffer.Unpooled;
 import java.lang.foreign.MemorySegment;
 import java.nio.BufferOverflowException;
@@ -56,6 +57,8 @@ public final class ByteBufBuffer implements Buffer {
     private ByteOrder order = ByteOrder.BIG_ENDIAN;
     private int position;
     private int limit;
+    /** the single ByteBuffer view of the storage, created on first use; a composite keeps none */
+    private ByteBuffer nioView;
 
     /** storage of the caller: foreign, or lent by a pool */
     ByteBufBuffer(ByteBuf byteBuf, BufferPool pool) {
@@ -407,7 +410,7 @@ public final class ByteBufBuffer implements Buffer {
                 source.ensureOpenForCopies();
                 byteBuf.setBytes(position, window(source.bb, src.position(), length));
             }
-            case SegmentBuffer source -> byteBuf.setBytes(position, window(source.asSegment().asByteBuffer(), src.position(), length));
+            case SegmentBuffer source -> byteBuf.setBytes(position, window(source.copyView(), src.position(), length));
             default -> {
                 byte[] tmp = new byte[length];
                 // absolute read: the shared advance below moves the source position once
@@ -613,7 +616,7 @@ public final class ByteBufBuffer implements Buffer {
             source.ensureOpenForCopies();
             byteBuf.setBytes(index, window(source.bb, srcIndex, length));
         } else if (src instanceof SegmentBuffer source) {
-            byteBuf.setBytes(index, window(source.asSegment().asByteBuffer(), srcIndex, length));
+            byteBuf.setBytes(index, window(source.copyView(), srcIndex, length));
         } else {
             byte[] tmp = new byte[length];
             src.get(srcIndex, tmp, 0, length);
@@ -685,7 +688,19 @@ public final class ByteBufBuffer implements Buffer {
 
     /** the single ByteBuffer view, or null for a composite ByteBuf; for the cross-type copies */
     ByteBuffer nioBufferOrNull() {
-        return byteBuf.nioBufferCount() == 1 ? nioBuffer() : null;
+        if (byteBuf.nioBufferCount() != 1) {
+            return null;
+        }
+        ByteBuffer view = nioView;
+        if (view == null) {
+            view = nioBuffer();
+            // a composite may add a component behind the wrapper's back: only a single
+            // ByteBuf keeps its view for good
+            if (!(byteBuf instanceof CompositeByteBuf)) {
+                nioView = view;
+            }
+        }
+        return view;
     }
 
     /** a positioned duplicate of a window, for the netty copy calls that read from a position */

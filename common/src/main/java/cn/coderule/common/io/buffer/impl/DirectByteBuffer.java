@@ -309,7 +309,7 @@ public final class DirectByteBuffer implements Buffer {
 
     @Override
     public Buffer get(byte[] dst, int dstOffset, int length) {
-        java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
+        Objects.checkFromIndexSize(dstOffset, length, dst.length);
         int index = next(length);
         bb.get(index, dst, dstOffset, length);
         return this;
@@ -317,7 +317,7 @@ public final class DirectByteBuffer implements Buffer {
 
     @Override
     public Buffer get(ByteBuffer dst) {
-        java.util.Objects.requireNonNull(dst, "dst");
+        Objects.requireNonNull(dst, "dst");
         int length = dst.remaining();
         ensureOpen();
         if (length > limit - position) {
@@ -336,7 +336,7 @@ public final class DirectByteBuffer implements Buffer {
 
     @Override
     public Buffer put(byte[] src, int srcOffset, int length) {
-        java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
+        Objects.checkFromIndexSize(srcOffset, length, src.length);
         int index = nextWritable(length);
         bb.put(index, src, srcOffset, length);
         return this;
@@ -344,7 +344,7 @@ public final class DirectByteBuffer implements Buffer {
 
     @Override
     public Buffer put(ByteBuffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         int length = src.remaining();
         ensureWritable();
         if (length > limit - position) {
@@ -358,7 +358,7 @@ public final class DirectByteBuffer implements Buffer {
 
     @Override
     public Buffer put(Buffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         if (src == this) {
             throw new IllegalArgumentException("a buffer can not be copied into itself");
         }
@@ -382,7 +382,7 @@ public final class DirectByteBuffer implements Buffer {
                 source.ensureOpenForCopies();
                 bb.put(position, source.bb, src.position(), length);
             }
-            case SegmentBuffer source -> bb.put(position, source.asSegment().asByteBuffer(), src.position(), length);
+            case SegmentBuffer source -> bb.put(position, source.copyView(), src.position(), length);
             case ByteBufBuffer source when source.nioBufferOrNull() != null -> {
                 source.ensureOpenForCopies();
                 bb.put(position, source.nioBufferOrNull(), src.position(), length);
@@ -515,14 +515,14 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer get(int index, byte[] dst, int dstOffset, int length) {
         ensureOpen();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
+        Objects.checkFromIndexSize(dstOffset, length, dst.length);
         bb.get(index, dst, dstOffset, length);
         return this;
     }
 
     @Override
     public Buffer get(int index, ByteBuffer dst) {
-        java.util.Objects.requireNonNull(dst, "dst");
+        Objects.requireNonNull(dst, "dst");
         return get(index, dst, dst.position(), dst.remaining());
     }
 
@@ -530,7 +530,7 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer get(int index, ByteBuffer dst, int dstIndex, int length) {
         ensureOpen();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(dstIndex, length, dst.limit());
+        Objects.checkFromIndexSize(dstIndex, length, dst.limit());
         read(index, dst, dstIndex, length);
         return this;
     }
@@ -544,7 +544,7 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer put(int index, byte[] src, int srcOffset, int length) {
         ensureWritable();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
+        Objects.checkFromIndexSize(srcOffset, length, src.length);
         bb.put(index, src, srcOffset, length);
         return this;
     }
@@ -558,14 +558,14 @@ public final class DirectByteBuffer implements Buffer {
     public Buffer put(int index, ByteBuffer src, int srcIndex, int length) {
         ensureWritable();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(srcIndex, length, src.limit());
+        Objects.checkFromIndexSize(srcIndex, length, src.limit());
         bb.put(index, src, srcIndex, length);
         return this;
     }
 
     @Override
     public Buffer put(int index, Buffer src) {
-        java.util.Objects.requireNonNull(src, "src");
+        Objects.requireNonNull(src, "src");
         return put(index, src, src.position(), src.remaining());
     }
 
@@ -584,7 +584,7 @@ public final class DirectByteBuffer implements Buffer {
             source.ensureOpenForCopies();
             bb.put(index, source.bb, srcIndex, length);
         } else if (src instanceof SegmentBuffer source) {
-            bb.put(index, source.asSegment().asByteBuffer(), srcIndex, length);
+            bb.put(index, source.copyView(), srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
             source.ensureOpenForCopies();
             bb.put(index, source.nioBufferOrNull(), srcIndex, length);
@@ -684,7 +684,7 @@ public final class DirectByteBuffer implements Buffer {
     @Override
     public Buffer order(ByteOrder order) {
         ensureOpen();
-        bb.order(java.util.Objects.requireNonNull(order, "order"));
+        bb.order(Objects.requireNonNull(order, "order"));
         return this;
     }
 
@@ -833,7 +833,13 @@ public final class DirectByteBuffer implements Buffer {
 
     /** copies length bytes of this buffer from index into dst at dstIndex; the ranges are checked by the caller */
     private void read(int index, ByteBuffer dst, int dstIndex, int length) {
-        // ByteBuffer has no absolute bulk get, so both sides are addressed through a duplicate
+        if (dst.hasArray()) {
+            // zero allocation: the absolute bulk get of the JDK copies straight into the array;
+            // a read-only or direct dst has no array and takes the duplicate path below
+            bb.get(index, dst.array(), dst.arrayOffset() + dstIndex, length);
+            return;
+        }
+        // ByteBuffer has no absolute bulk get into a ByteBuffer, so both sides go through a duplicate
         ByteBuffer source = bb.duplicate();
         source.limit(index + length).position(index);
         ByteBuffer target = dst.duplicate();

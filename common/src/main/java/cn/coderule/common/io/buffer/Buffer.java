@@ -1,5 +1,8 @@
 package cn.coderule.common.io.buffer;
 
+import cn.coderule.common.io.buffer.impl.DirectByteBuffer;
+import cn.coderule.common.io.buffer.impl.HeapByteBuffer;
+import cn.coderule.common.io.buffer.impl.SegmentBuffer;
 import java.io.Closeable;
 import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;

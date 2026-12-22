@@ -73,6 +73,8 @@ public final class SegmentBuffer implements Buffer {
     private ByteOrder order = ByteOrder.BIG_ENDIAN;
     private int position;
     private int limit;
+    /** the window as a ByteBuffer, created on first use; shared by the copy paths */
+    private ByteBuffer copyBuffer;
 
     /** storage of the caller: allocated inside the arena (owner), or lent by a pool */
     private SegmentBuffer(MemorySegment segment, Arena arena, BufferPool pool) {
@@ -308,9 +310,9 @@ public final class SegmentBuffer implements Buffer {
 
     @Override
     public Buffer get(byte[] dst, int dstOffset, int length) {
-        java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
+        Objects.checkFromIndexSize(dstOffset, length, dst.length);
         int index = next(length);
-        MemorySegment.ofArray(dst).asSlice(dstOffset, length).copyFrom(segment.asSlice(index, length));
+        MemorySegment.copy(segment, index, MemorySegment.ofArray(dst), dstOffset, length);
         return this;
     }
 
@@ -338,9 +340,9 @@ public final class SegmentBuffer implements Buffer {
 
     @Override
     public Buffer put(byte[] src, int srcOffset, int length) {
-        java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
+        Objects.checkFromIndexSize(srcOffset, length, src.length);
         int index = nextWritable(length);
-        segment.asSlice(index, length).copyFrom(MemorySegment.ofArray(src).asSlice(srcOffset, length));
+        MemorySegment.copy(MemorySegment.ofArray(src), srcOffset, segment, index, length);
         return this;
     }
 
@@ -352,9 +354,9 @@ public final class SegmentBuffer implements Buffer {
         if (length > limit - position) {
             throw new BufferOverflowException();
         }
-        // through one view of the window: the JDK absolute bulk put is memmove-safe, so even
+        // through the view of the window: the JDK absolute bulk put is memmove-safe, so even
         // a src that shares this storage is copied correctly
-        segment.asByteBuffer().put(position, src, src.position(), length);
+        copyView().put(position, src, src.position(), length);
         position += length;
         src.position(src.position() + length);
         return this;
@@ -515,8 +517,8 @@ public final class SegmentBuffer implements Buffer {
     public Buffer get(int index, byte[] dst, int dstOffset, int length) {
         ensureOpen();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(dstOffset, length, dst.length);
-        MemorySegment.ofArray(dst).asSlice(dstOffset, length).copyFrom(segment.asSlice(index, length));
+        Objects.checkFromIndexSize(dstOffset, length, dst.length);
+        MemorySegment.copy(segment, index, MemorySegment.ofArray(dst), dstOffset, length);
         return this;
     }
 
@@ -530,7 +532,7 @@ public final class SegmentBuffer implements Buffer {
     public Buffer get(int index, ByteBuffer dst, int dstIndex, int length) {
         ensureOpen();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(dstIndex, length, dst.limit());
+        Objects.checkFromIndexSize(dstIndex, length, dst.limit());
         if (dst.isReadOnly()) {
             throw new ReadOnlyBufferException();
         }
@@ -551,8 +553,8 @@ public final class SegmentBuffer implements Buffer {
     public Buffer put(int index, byte[] src, int srcOffset, int length) {
         ensureWritable();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(srcOffset, length, src.length);
-        segment.asSlice(index, length).copyFrom(MemorySegment.ofArray(src).asSlice(srcOffset, length));
+        Objects.checkFromIndexSize(srcOffset, length, src.length);
+        MemorySegment.copy(MemorySegment.ofArray(src), srcOffset, segment, index, length);
         return this;
     }
 
@@ -565,10 +567,10 @@ public final class SegmentBuffer implements Buffer {
     public Buffer put(int index, ByteBuffer src, int srcIndex, int length) {
         ensureWritable();
         checkIndex(index, length);
-        java.util.Objects.checkFromIndexSize(srcIndex, length, src.limit());
+        Objects.checkFromIndexSize(srcIndex, length, src.limit());
         // the srcIndex is absolute within the buffer: view the whole [0, limit) and slice it;
         // the JDK absolute bulk put is memmove-safe, so a shared storage is copied correctly
-        segment.asByteBuffer().put(index, src, srcIndex, length);
+        copyView().put(index, src, srcIndex, length);
         return this;
     }
 
@@ -654,6 +656,20 @@ public final class SegmentBuffer implements Buffer {
         return segment.isReadOnly() ? view.asReadOnlyBuffer() : view;
     }
 
+    /**
+     * the ByteBuffer view over the whole window, created on first use and shared by the copy
+     * paths; the public view is created fresh on every call
+     */
+    ByteBuffer copyView() {
+        ensureOpen();
+        ByteBuffer view = copyBuffer;
+        if (view == null) {
+            view = segment.asByteBuffer();
+            copyBuffer = view;
+        }
+        return view;
+    }
+
     @Override
     public MemorySegment asSegment() {
         ensureOpen();
@@ -706,7 +722,7 @@ public final class SegmentBuffer implements Buffer {
         if (position > 0 && length > 0) {
             // even from a buffer into itself: one view of the window, and the JDK absolute
             // bulk put over it is memmove-safe
-            ByteBuffer self = segment.asByteBuffer();
+            ByteBuffer self = copyView();
             self.put(0, self.duplicate(), position, length);
         }
         position = length;
@@ -773,7 +789,6 @@ public final class SegmentBuffer implements Buffer {
     }
 
     /**
-     * the ByteBuffer view of the storage, created on first use; byte order follows this buffer
      * copies src into dst through the FFM bulk copy. The two may share native storage
      * (duplicate views, compact): copyFrom does not handle overlap, so a shared range goes
      * through a temporary array instead. A heap segment never overlaps the native storage.

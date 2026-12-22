@@ -14,6 +14,10 @@ package cn.coderule.common.io.buffer;
  * for application code. Implementations defend it: a buffer that was not lent by the pool, or
  * that was returned already, is refused.
  *
+ * <p>The pools are thread safe: acquire, recycle and close may be called from any thread. One
+ * pool serializes its operations on a single monitor, so a hot path shared by many threads
+ * shards its load over several pools instead of contending on one.
+ *
  * <p>Everything else is strategy: a pool may own a fixed set of cells, see {@link SegmentPool},
  * or borrow its memory from a global allocator, see {@link ByteBufPool}; one grows over its
  * cells when they run out and grows without limit beyond them, the other never runs out. What

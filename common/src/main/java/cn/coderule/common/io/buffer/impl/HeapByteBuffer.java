@@ -398,7 +398,7 @@ public final class HeapByteBuffer implements Buffer {
                 source.ensureOpenForCopies();
                 bb.put(position, source.bb, src.position(), length);
             }
-            case SegmentBuffer source -> bb.put(position, source.asSegment().asByteBuffer(), src.position(), length);
+            case SegmentBuffer source -> bb.put(position, source.copyView(), src.position(), length);
             case ByteBufBuffer source when source.nioBufferOrNull() != null -> {
                 source.ensureOpenForCopies();
                 bb.put(position, source.nioBufferOrNull(), src.position(), length);
@@ -600,7 +600,7 @@ public final class HeapByteBuffer implements Buffer {
             source.ensureOpenForCopies();
             bb.put(index, source.bb, srcIndex, length);
         } else if (src instanceof SegmentBuffer source) {
-            bb.put(index, source.asSegment().asByteBuffer(), srcIndex, length);
+            bb.put(index, source.copyView(), srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
             source.ensureOpenForCopies();
             bb.put(index, source.nioBufferOrNull(), srcIndex, length);
@@ -835,7 +835,13 @@ public final class HeapByteBuffer implements Buffer {
 
     /** copies length bytes of this buffer from index into dst at dstIndex; the ranges are checked by the caller */
     private void read(int index, ByteBuffer dst, int dstIndex, int length) {
-        // ByteBuffer has no absolute bulk get, so both sides are addressed through a duplicate
+        if (dst.hasArray()) {
+            // zero allocation: the absolute bulk get of the JDK copies straight into the array;
+            // a read-only or direct dst has no array and takes the duplicate path below
+            bb.get(index, dst.array(), dst.arrayOffset() + dstIndex, length);
+            return;
+        }
+        // ByteBuffer has no absolute bulk get into a ByteBuffer, so both sides go through a duplicate
         ByteBuffer source = bb.duplicate();
         source.limit(index + length).position(index);
         ByteBuffer target = dst.duplicate();

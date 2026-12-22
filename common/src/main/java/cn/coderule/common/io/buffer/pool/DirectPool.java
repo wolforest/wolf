@@ -4,6 +4,7 @@ import cn.coderule.common.io.buffer.impl.DirectByteBuffer;
 import cn.coderule.common.util.io.ByteUtil;
 import cn.coderule.common.io.buffer.BufferPool;
 import cn.coderule.common.io.buffer.Buffer;
+import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 
@@ -118,18 +119,20 @@ public final class DirectPool implements BufferPool {
             }
             ByteBuffer cell = pooled.pooledCell();
             if (zeroOnRecycle) {
-                int index = 0;
-                int remaining = cellSize;
-                while (remaining > 0) {
-                    int chunk = Math.min(remaining, ZEROS.length);
-                    cell.put(index, ZEROS, 0, chunk);
-                    index += chunk;
-                    remaining -= chunk;
-                }
+                zero(cell);
             }
             borrowed--;
             free.push(cell);
         }
+    }
+
+    /** writes 0 over the cell: one bulk put within the zero block, a single memset beyond it */
+    private void zero(ByteBuffer cell) {
+        if (cellSize <= ZEROS.length) {
+            cell.put(0, ZEROS, 0, cellSize);
+            return;
+        }
+        MemorySegment.ofBuffer(cell).fill((byte) 0);
     }
 
     /**

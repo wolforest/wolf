@@ -690,6 +690,25 @@ public class BufferTest {
     }
 
     @Test
+    public void test_read_only_view_shares_the_cursors() {
+        for (BufferType type : BufferType.values()) {
+            Buffer buffer = owned(type, 8);
+            buffer.put(bytes(0, 8));
+            buffer.position(2).limit(6);
+
+            Buffer view = buffer.asReadOnly();
+
+            assertEquals(2, view.position(), type + ": position");
+            assertEquals(6, view.limit(), type + ": limit");
+            assertArrayEquals(bytes(2, 6), view.toArray(), type + ": the content from position to limit");
+
+            view.position(3).limit(5);
+            assertEquals(2, buffer.position(), type + ": the position of the buffer should not move");
+            assertEquals(6, buffer.limit(), type + ": the limit of the buffer should not move");
+        }
+    }
+
+    @Test
     public void test_views_of_a_read_only_buffer_are_read_only() {
         Buffer buffer = Buffers.allocate(16).asReadOnly();
 

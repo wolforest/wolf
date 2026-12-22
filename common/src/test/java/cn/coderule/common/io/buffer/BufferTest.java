@@ -1204,6 +1204,32 @@ public class BufferTest {
         return content;
     }
 
+    @Test
+    public void test_a_composite_source_position_advances_once() {
+        CompositeByteBuf composite = Unpooled.compositeBuffer();
+        composite.addComponent(true, Unpooled.wrappedBuffer(bytes(0, 4)));
+        composite.addComponent(true, Unpooled.wrappedBuffer(bytes(4, 8)));
+        Buffer src = Buffers.wrap(composite);
+
+        try {
+            // a composite has no single nio view, so every dst but ByteBuf takes the fallback path
+            for (BufferType dstType : BufferType.values()) {
+                Buffer dst = Buffers.allocate(dstType, 8);
+                src.position(4);
+                dst.put(src);
+
+                assertEquals(8, src.position(), dstType + " src advances by the copied length only");
+                assertEquals(4, dst.position(), dstType + " dst position");
+                for (int i = 0; i < 4; i++) {
+                    assertEquals((byte) (i + 4), dst.get(i), dstType + " content at " + i);
+                }
+                dst.close();
+            }
+        } finally {
+            src.close();
+        }
+    }
+
     // ------------------------------------------------------------------------
     // misc
     // ------------------------------------------------------------------------

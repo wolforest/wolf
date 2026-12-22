@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -133,7 +133,7 @@ public class DirectPoolTest {
 
             assertArrayEquals(bytes(0, 4), one.flip().toArray(), "the first cell");
             assertEquals(0x01020304, two.getInt(0), "the second cell");
-            assertNotSame(one.asSegment(), two.asSegment(), "two cells are two memories");
+            assertNotEquals(one.asSegment().address(), two.asSegment().address(), "two cells are two memories");
 
             one.close();
             two.close();

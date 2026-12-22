@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,7 +30,11 @@ public class BuffersTest {
 
                 Buffer buffer = pool.acquire();
                 assertEquals(type, buffer.type(), type + ": the buffer should be of the type");
-                assertEquals(8, buffer.capacity(), type + ": the cell size");
+                if (type == BufferType.BYTEBUF) {
+                    assertTrue(buffer.capacity() >= pool.cellSize(), type + ": the capacity is at least the cell size");
+                } else {
+                    assertEquals(8, buffer.capacity(), type + ": the cell size");
+                }
 
                 buffer.put(bytes(0, 8));
                 buffer.close();

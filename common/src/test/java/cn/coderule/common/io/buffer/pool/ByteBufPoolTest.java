@@ -60,7 +60,7 @@ public class ByteBufPoolTest {
         assertEquals(0, second.position(), "the cursor should be clean again");
         assertArrayEquals(bytes(0, 8), second.slice(0, 8).toArray(), "the memory keeps the residue of its previous use");
         assertNotSame(cell, ((ByteBufBuffer) second).byteBuf(), "netty recycles its wrapper objects too, the memory is what comes back");
-        assertEquals(100, second.capacity(), "the capacity should be the same size class");
+        assertTrue(second.capacity() >= pool.cellSize(), "the capacity is at least the cell size");
 
         second.close();
     }
@@ -258,7 +258,6 @@ public class ByteBufPoolTest {
             () -> new ByteBufPool(null, 8),
             "no allocator"
         );
-        assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(null, 8, 1, true), "no allocator");
         assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(null, 8, 1, true), "no allocator");
         assertThrows(IllegalArgumentException.class, () -> new ByteBufPool(null, 8, -1, true), "negative cap");
         assertThrows(

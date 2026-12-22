@@ -139,7 +139,16 @@ public final class ByteBufPool implements BufferPool {
             }
         }
         // outside any lock: the allocator of Netty is thread safe on its own
-        ByteBuf cell = allocator.directBuffer(cellSize);
+        ByteBuf cell;
+        try {
+            cell = allocator.directBuffer(cellSize);
+        } catch (RuntimeException | Error e) {
+            // a failed allocation must not consume the slot reserved above
+            if (maxBorrowed > 0) {
+                borrowed.decrementAndGet();
+            }
+            throw e;
+        }
         return ByteBufBuffer.pooled(cell, this);
     }
 
@@ -158,7 +167,10 @@ public final class ByteBufPool implements BufferPool {
             if (zeroOnRecycle) {
                 cell.setZero(0, cell.capacity());
             }
-            borrowed.decrementAndGet();
+            if (maxBorrowed > 0) {
+                // only a tracked buffer was counted on acquire
+                borrowed.decrementAndGet();
+            }
             cell.release();
         }
     }

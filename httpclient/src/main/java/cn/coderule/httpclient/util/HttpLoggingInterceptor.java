@@ -12,8 +12,8 @@ import java.io.IOException;
 /**
  * Okhttp 日志输出到logback
  *
- * @author: YIK
- * @since: 2022/1/28 10:50 AM
+ * @author YIK
+ * @since 2022/1/28 10:50 AM
  */
 @Slf4j
 public class HttpLoggingInterceptor implements Interceptor {

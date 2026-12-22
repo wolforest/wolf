@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * HealthCheck
  *
- * @author: YIK
- * @since: 2022/3/9 6:21 PM
+ * @author YIK
+ * @since 2022/3/9 6:21 PM
  */
 @RestController
 public class HealthCheck {

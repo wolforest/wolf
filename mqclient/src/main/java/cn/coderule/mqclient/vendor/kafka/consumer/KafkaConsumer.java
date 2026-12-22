@@ -27,8 +27,8 @@ import org.apache.kafka.common.TopicPartition;
 /**
  * The Kafka Consumer implement
  *
- * @author: YIK
- * @since: 2022/2/24 7:01 PM
+ * @author YIK
+ * @since 2022/2/24 7:01 PM
  */
 @Slf4j
 public class KafkaConsumer implements VendorConsumer {

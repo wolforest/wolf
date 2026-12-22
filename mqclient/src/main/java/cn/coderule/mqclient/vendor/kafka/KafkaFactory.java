@@ -16,8 +16,8 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 /**
  * Kafka Factory
  *
- * @author: YIK
- * @since: 2022/2/24 7:02 PM
+ * @author YIK
+ * @since 2022/2/24 7:02 PM
  */
 @Slf4j
 public class KafkaFactory {

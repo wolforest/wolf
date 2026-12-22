@@ -20,8 +20,8 @@ import org.apache.kafka.clients.producer.RecordMetadata;
 /**
  * The kafka mq producer implement
  *
- * @author: YIK
- * @since: 2022/2/25 1:46 PM
+ * @author YIK
+ * @since 2022/2/25 1:46 PM
  */
 @Slf4j
 public class KafkaProducer implements VendorProducer {

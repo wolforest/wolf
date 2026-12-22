@@ -690,6 +690,8 @@ public final class ByteBufBuffer implements Buffer {
 
     /** a positioned duplicate of a window, for the netty copy calls that read from a position */
     private static ByteBuffer window(ByteBuffer source, int index, int length) {
+        // check the range up front, so that a bad source window fails like the other copies
+        Objects.checkFromIndexSize(index, length, source.limit());
         ByteBuffer view = source.duplicate();
         view.position(index).limit(index + length);
         return view;

@@ -632,7 +632,11 @@ public final class SegmentBuffer implements Buffer {
         if (segment.isReadOnly()) {
             return this;
         }
-        return newView(segment.asReadOnly());
+        // the view over the read-only window shares the cursors of this buffer, like duplicate()
+        SegmentBuffer readOnly = newView(segment.asReadOnly());
+        readOnly.position = position;
+        readOnly.limit = limit;
+        return readOnly;
     }
 
     /** a view over an already sliced window; it shares the order of this buffer */

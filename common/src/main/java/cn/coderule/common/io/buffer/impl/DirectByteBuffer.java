@@ -729,7 +729,10 @@ public final class DirectByteBuffer implements Buffer {
         if (root == this) {
             // this buffer controls the storage: it frees it, or returns its cell to the pool
             if (pool != null) {
-                pool.recycle(this);
+                // a manual recycle claimed the return already: closing now only marks it unusable
+                if (!returned) {
+                    pool.recycle(this);
+                }
             } else {
                 free();
             }
@@ -737,7 +740,7 @@ public final class DirectByteBuffer implements Buffer {
     }
 
     /** whether the pool has taken the cell of this pooled buffer back already */
-    private boolean returned;
+    private volatile boolean returned;
 
     /**
      * Internal protocol of the {@link BufferPool} implementations, not application API: claims

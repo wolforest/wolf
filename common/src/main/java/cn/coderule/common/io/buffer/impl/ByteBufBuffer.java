@@ -764,7 +764,10 @@ public final class ByteBufBuffer implements Buffer {
         if (root == this) {
             // this buffer controls the storage: it releases it, or returns its cell to the pool
             if (pool != null) {
-                pool.recycle(this);
+                // a manual recycle claimed the return already: closing now only marks it unusable
+                if (!returned) {
+                    pool.recycle(this);
+                }
             } else {
                 byteBuf.release();
             }
@@ -772,7 +775,7 @@ public final class ByteBufBuffer implements Buffer {
     }
 
     /** whether the pool has taken the cell of this pooled buffer back already */
-    private boolean returned;
+    private volatile boolean returned;
 
     /**
      * Internal protocol of the {@link BufferPool} implementations, not application API: claims

@@ -742,14 +742,15 @@ public final class HeapByteBuffer implements Buffer {
         if (closed || !(boolean) CLOSED.compareAndSet(this, false, true)) {
             return;
         }
-        if (root == this && pool != null) {
+        // a manual recycle claimed the return already: closing now only marks the buffer unusable
+        if (root == this && pool != null && !returned) {
             pool.recycle(this);
         }
         // the heap is left to the GC
     }
 
     /** whether the pool has taken the cell of this pooled buffer back already */
-    private boolean returned;
+    private volatile boolean returned;
 
     /**
      * Internal protocol of the {@link BufferPool} implementations, not application API: claims

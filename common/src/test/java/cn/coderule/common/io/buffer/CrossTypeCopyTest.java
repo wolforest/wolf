@@ -92,4 +92,20 @@ class CrossTypeCopyTest {
             }
         }
     }
+
+    @Test
+    void test_absolute_put_refuses_a_closed_source() {
+        int size = 16;
+        for (BufferType srcType : TYPES) {
+            Buffer src = filled(srcType, size);
+            src.close();
+
+            for (BufferType dstType : TYPES) {
+                Buffer dst = allocate(dstType, size);
+                assertThrows(IllegalStateException.class, () -> dst.put(0, src, 0, 4),
+                    dstType + " must refuse a closed " + srcType + " source");
+                dst.close();
+            }
+        }
+    }
 }

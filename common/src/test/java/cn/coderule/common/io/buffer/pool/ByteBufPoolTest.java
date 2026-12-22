@@ -7,6 +7,7 @@ import cn.coderule.common.io.buffer.Buffers;
 import cn.coderule.common.io.buffer.impl.ByteBufBuffer;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.PooledByteBufAllocator;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -211,6 +212,29 @@ public class ByteBufPoolTest {
 
         Buffer again = assertDoesNotThrow(pool::acquire, "a returned buffer should make room again");
         again.close();
+    }
+
+    @Test
+    public void test_an_allocation_failure_does_not_lose_the_cap() {
+        PooledByteBufAllocator failing = new PooledByteBufAllocator(true) {
+            private int calls;
+
+            @Override
+            protected ByteBuf newDirectBuffer(int initialCapacity, int maxCapacity) {
+                if (calls++ == 0) {
+                    throw new OutOfMemoryError("allocation failed for the test");
+                }
+                return super.newDirectBuffer(initialCapacity, maxCapacity);
+            }
+        };
+        ByteBufPool pool = new ByteBufPool(failing, 8, 1, false);
+
+        assertThrows(OutOfMemoryError.class, pool::acquire, "the allocation failure should reach the caller");
+
+        // the failed attempt must not take the only slot of the cap: the pool lends it again
+        Buffer buffer = pool.acquire();
+        assertTrue(buffer.capacity() >= 8, "the pool should lend the slot out after a failed allocation");
+        buffer.close();
     }
 
     @Test

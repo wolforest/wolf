@@ -108,8 +108,6 @@ public final class SegmentPool implements BufferPool {
         if (!(buffer instanceof SegmentBuffer pooled)) {
             throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
         }
-        MemorySegment cell = pooled.pooledCell();
-        assert cell != null;
 
         synchronized (this) {
             if (closed) {
@@ -119,6 +117,7 @@ public final class SegmentPool implements BufferPool {
             if (!pooled.takeBack(this)) {
                 throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
             }
+            MemorySegment cell = pooled.pooledCell();
             if (zeroOnRecycle) {
                 cell.fill((byte) 0);
             }

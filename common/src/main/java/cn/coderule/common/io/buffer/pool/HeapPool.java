@@ -98,8 +98,6 @@ public final class HeapPool implements BufferPool {
         if (!(buffer instanceof HeapByteBuffer pooled)) {
             throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
         }
-        byte[] cell = pooled.pooledCell();
-        assert cell != null;
 
         synchronized (this) {
             if (closed) {
@@ -109,6 +107,7 @@ public final class HeapPool implements BufferPool {
             if (!pooled.takeBack(this)) {
                 throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
             }
+            byte[] cell = pooled.pooledCell();
             if (zeroOnRecycle) {
                 java.util.Arrays.fill(cell, (byte) 0);
             }

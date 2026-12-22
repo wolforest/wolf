@@ -388,7 +388,8 @@ public final class SegmentBuffer implements Buffer {
                 sourceSegment = src.asSegment().asSlice(src.position(), length);
             } catch (UnsupportedOperationException e) {
                 byte[] tmp = new byte[length];
-                src.get(tmp);
+                // absolute read: the shared advance below moves the source position once
+                src.get(src.position(), tmp, 0, length);
                 sourceSegment = MemorySegment.ofArray(tmp);
             }
             copyInto(segment.asSlice(position, length), sourceSegment);

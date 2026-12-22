@@ -409,7 +409,8 @@ public final class ByteBufBuffer implements Buffer {
             case SegmentBuffer source -> byteBuf.setBytes(position, window(source.asSegment().asByteBuffer(), src.position(), length));
             default -> {
                 byte[] tmp = new byte[length];
-                src.get(tmp);
+                // absolute read: the shared advance below moves the source position once
+                src.get(src.position(), tmp, 0, length);
                 byteBuf.setBytes(position, tmp, 0, length);
             }
         }

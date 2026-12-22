@@ -405,7 +405,8 @@ public final class HeapByteBuffer implements Buffer {
             }
             default -> {
                 byte[] tmp = new byte[length];
-                src.get(tmp);
+                // absolute read: the shared advance below moves the source position once
+                src.get(src.position(), tmp, 0, length);
                 bb.put(position, tmp, 0, length);
             }
         }

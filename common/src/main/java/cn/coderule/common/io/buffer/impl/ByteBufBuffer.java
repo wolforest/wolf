@@ -398,8 +398,14 @@ public final class ByteBufBuffer implements Buffer {
 
             // cross-type: one memcpy, no temporary array; the source windows are zero based, and
             // netty reads a ByteBuffer from its position
-            case DirectByteBuffer source -> byteBuf.setBytes(position, window(source.bb, src.position(), length));
-            case HeapByteBuffer source -> byteBuf.setBytes(position, window(source.bb, src.position(), length));
+            case DirectByteBuffer source -> {
+                source.ensureOpenForCopies();
+                byteBuf.setBytes(position, window(source.bb, src.position(), length));
+            }
+            case HeapByteBuffer source -> {
+                source.ensureOpenForCopies();
+                byteBuf.setBytes(position, window(source.bb, src.position(), length));
+            }
             case SegmentBuffer source -> byteBuf.setBytes(position, window(source.asSegment().asByteBuffer(), src.position(), length));
             default -> {
                 byte[] tmp = new byte[length];
@@ -599,8 +605,10 @@ public final class ByteBufBuffer implements Buffer {
         // cross-type: one memcpy, no temporary array; the source windows are zero based, and
         // netty reads a ByteBuffer from its position
         if (src instanceof DirectByteBuffer source) {
+            source.ensureOpenForCopies();
             byteBuf.setBytes(index, window(source.bb, srcIndex, length));
         } else if (src instanceof HeapByteBuffer source) {
+            source.ensureOpenForCopies();
             byteBuf.setBytes(index, window(source.bb, srcIndex, length));
         } else if (src instanceof SegmentBuffer source) {
             byteBuf.setBytes(index, window(source.asSegment().asByteBuffer(), srcIndex, length));

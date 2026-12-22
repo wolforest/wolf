@@ -378,10 +378,15 @@ public final class DirectByteBuffer implements Buffer {
             }
 
             // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
-            case HeapByteBuffer source -> bb.put(position, source.bb, src.position(), length);
+            case HeapByteBuffer source -> {
+                source.ensureOpenForCopies();
+                bb.put(position, source.bb, src.position(), length);
+            }
             case SegmentBuffer source -> bb.put(position, source.asSegment().asByteBuffer(), src.position(), length);
-            case ByteBufBuffer source when source.nioBufferOrNull() != null ->
+            case ByteBufBuffer source when source.nioBufferOrNull() != null -> {
+                source.ensureOpenForCopies();
                 bb.put(position, source.nioBufferOrNull(), src.position(), length);
+            }
             default -> {
                 byte[] tmp = new byte[length];
                 src.get(tmp);
@@ -575,10 +580,12 @@ public final class DirectByteBuffer implements Buffer {
         }
         // cross-type: one memcpy through the JDK absolute bulk ops, no temporary array
         if (src instanceof HeapByteBuffer source) {
+            source.ensureOpenForCopies();
             bb.put(index, source.bb, srcIndex, length);
         } else if (src instanceof SegmentBuffer source) {
             bb.put(index, source.asSegment().asByteBuffer(), srcIndex, length);
         } else if (src instanceof ByteBufBuffer source && source.nioBufferOrNull() != null) {
+            source.ensureOpenForCopies();
             bb.put(index, source.nioBufferOrNull(), srcIndex, length);
         } else {
             byte[] tmp = new byte[length];

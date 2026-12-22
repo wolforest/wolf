@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.EnumMap;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,12 @@ class CrossTypeCopyTest {
 
     private Buffer source(BufferType type, int size) {
         return sources.computeIfAbsent(type, t -> filled(t, size));
+    }
+
+    @AfterEach
+    void closeTheSources() {
+        sources.values().forEach(Buffer::close);
+        sources.clear();
     }
 
     @Test

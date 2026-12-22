@@ -148,16 +148,19 @@ public final class ByteBufPool implements BufferPool {
         if (!(buffer instanceof ByteBufBuffer pooled)) {
             throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
         }
-        // claims the return once: a foreign buffer, or one that came back already, is refused
-        if (!pooled.takeBack(this)) {
-            throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
+
+        synchronized (this) {
+            // claims the return once: a foreign buffer, or one that came back already, is refused
+            if (!pooled.takeBack(this)) {
+                throw new IllegalArgumentException("the buffer was not lent by this pool, or was returned already");
+            }
+            ByteBuf cell = pooled.byteBuf();
+            if (zeroOnRecycle) {
+                cell.setZero(0, cell.capacity());
+            }
+            borrowed.decrementAndGet();
+            cell.release();
         }
-        ByteBuf cell = pooled.byteBuf();
-        if (zeroOnRecycle) {
-            cell.setZero(0, cell.capacity());
-        }
-        borrowed.decrementAndGet();
-        cell.release();
     }
 
     /**

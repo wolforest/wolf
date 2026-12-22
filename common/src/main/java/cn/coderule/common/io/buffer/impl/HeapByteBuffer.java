@@ -744,7 +744,11 @@ public final class HeapByteBuffer implements Buffer {
         }
         // a manual recycle claimed the return already: closing now only marks the buffer unusable
         if (root == this && pool != null && !returned) {
-            pool.recycle(this);
+            try {
+                pool.recycle(this);
+            } catch (IllegalArgumentException claimed) {
+                // a concurrent manual recycle won the claim first: close remains a no-op
+            }
         }
         // the heap is left to the GC
     }

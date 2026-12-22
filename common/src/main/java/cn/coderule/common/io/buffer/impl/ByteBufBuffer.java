@@ -769,7 +769,11 @@ public final class ByteBufBuffer implements Buffer {
             if (pool != null) {
                 // a manual recycle claimed the return already: closing now only marks it unusable
                 if (!returned) {
-                    pool.recycle(this);
+                    try {
+                        pool.recycle(this);
+                    } catch (IllegalArgumentException claimed) {
+                        // a concurrent manual recycle won the claim first: close remains a no-op
+                    }
                 }
             } else {
                 byteBuf.release();

@@ -101,9 +101,9 @@ public final class ByteBufBuffer implements Buffer {
     }
 
     /**
-     * creates zeroed direct storage of the size, and owns it. The memory comes from the pooled
-     * allocator of Netty, whose capacity is rounded up to a size class, and is zeroed explicitly:
-     * pooled memory carries the residue of its previous use.
+     * creates zeroed direct storage of the size, and owns it. The memory comes from the
+     * unpooled allocator of Netty at the exact capacity, and is zeroed explicitly, so the
+     * content never carries the residue of a previous use.
      */
     public static Buffer allocate(int capacity) {
         if (capacity < 0) {
@@ -119,7 +119,8 @@ public final class ByteBufBuffer implements Buffer {
 
     /**
      * What the ByteBuf holds, over its whole capacity. The buffer does not own the ByteBuf:
-     * closing it frees nothing, not even its reference count. A composite ByteBuf is refused.
+     * closing it frees nothing, not even its reference count. A composite ByteBuf is wrapped
+     * as-is; only the single-ByteBuffer views (asByteBuffer and asSegment) are unavailable.
      */
     public static Buffer wrap(ByteBuf byteBuf) {
         Objects.requireNonNull(byteBuf, "byteBuf");

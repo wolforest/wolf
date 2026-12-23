@@ -6,10 +6,13 @@ import com.alibaba.fastjson2.JSONReader;
 import cn.coderule.common.lang.exception.SystemException;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
+import java.nio.file.OpenOption;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.io.IOCase;
 import org.apache.commons.io.IOUtils;
 import org.springframework.core.io.Resource;
 import org.springframework.util.FileCopyUtils;
@@ -78,6 +81,38 @@ public class FileUtil {
         }
     }
 
+    /**
+     * Appends to the file, or overwrites it when append is false. Like the other write methods
+     * here, the parent directory must exist; {@link #openOutputStream(File)} creates it.
+     */
+    public static void writeString(String content, File file, boolean append) {
+        writeToFile(content.getBytes(UTF_8), file, append);
+    }
+
+    public static void writeBytes(byte[] data, String path) {
+        writeBytes(data, new File(path));
+    }
+
+    public static void writeBytes(byte[] data, File file) {
+        writeBytes(data, file, false);
+    }
+
+    /** Appends to the file, or overwrites it when append is false; the parent directory must exist */
+    public static void writeBytes(byte[] data, File file, boolean append) {
+        writeToFile(Objects.requireNonNull(data, "data"), file, append);
+    }
+
+    private static void writeToFile(byte[] data, File file, boolean append) {
+        OpenOption[] options = append
+            ? new OpenOption[]{StandardOpenOption.CREATE, StandardOpenOption.APPEND}
+            : new OpenOption[]{StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING};
+        try (OutputStream os = Files.newOutputStream(file.toPath(), options)) {
+            os.write(data);
+        } catch (IOException e) {
+            throw new cn.coderule.common.lang.exception.lang.IOException(e.getMessage(), e);
+        }
+    }
+
     public static String getExtension(String filename) {
         return getExtension(filename, false);
     }
@@ -125,6 +160,14 @@ public class FileUtil {
             log.error(e.getMessage(), e);
             throw new SystemException("fail to convert inputSteam to byte array : " + path, e);
         }
+    }
+
+    public static String readString(File file) {
+        return readString(Objects.requireNonNull(file, "file").getAbsolutePath());
+    }
+
+    public static byte[] readBytes(File file) {
+        return readBytes(Objects.requireNonNull(file, "file").getAbsolutePath());
     }
 
     public static boolean exists(String path) {
@@ -324,6 +367,30 @@ public class FileUtil {
         return FilenameUtils.equalsNormalizedOnSystem(fileName1, fileName2);
     }
 
+    /** null when either argument is null */
+    public static String concat(String basePath, String fullFileNameToAdd) {
+        return FilenameUtils.concat(basePath, fullFileNameToAdd);
+    }
+
+    public static int getPrefixLength(String fileName) {
+        return FilenameUtils.getPrefixLength(fileName);
+    }
+
+    /** a drive root such as "c:/" is kept as is */
+    public static String normalizeNoEndSeparator(String fileName) {
+        return FilenameUtils.normalizeNoEndSeparator(fileName);
+    }
+
+    /** case-insensitive on Windows, where the file system ignores case */
+    public static boolean equalsOnSystem(String fileName1, String fileName2) {
+        return FilenameUtils.equalsOnSystem(fileName1, fileName2);
+    }
+
+    /** case-insensitive on Windows, where the file system ignores case */
+    public static boolean wildcardMatchOnSystem(String fileName, String wildcardMatcher) {
+        return FilenameUtils.wildcardMatch(fileName, wildcardMatcher, IOCase.SYSTEM);
+    }
+
     // ---------- commons-io thin wrappers: IOUtils (classpath resources) ----------
     // commons-io's no-loader resource lookup resolves names relative to IOUtils' own package,
     // so pass an explicit (root-relative) classloader here
@@ -338,6 +405,19 @@ public class FileUtil {
 
     public static byte[] readResourceBytes(String name) throws IOException {
         return IOUtils.resourceToByteArray(name, resourceClassLoader());
+    }
+
+    public static URL getResourceURL(String name) throws IOException {
+        return IOUtils.resourceToURL(name, resourceClassLoader());
+    }
+
+    /** root-relative like the readers above; the caller closes the stream */
+    public static InputStream getResourceStream(String name) {
+        InputStream in = resourceClassLoader().getResourceAsStream(name);
+        if (in == null) {
+            throw new FileNotFoundException(name);
+        }
+        return in;
     }
 
     // ---------- commons-io thin wrappers: FileUtils (file operations) ----------
@@ -419,5 +499,36 @@ public class FileUtil {
 
     public static void copyInputStreamToFile(InputStream source, File destination) throws IOException {
         FileUtils.copyInputStreamToFile(source, destination);
+    }
+
+    public static void copyFileToDirectory(File srcFile, File destDir) throws IOException {
+        FileUtils.copyFileToDirectory(srcFile, destDir);
+    }
+
+    public static void moveFileToDirectory(File srcFile, File destDir, boolean createDestDir) throws IOException {
+        FileUtils.moveFileToDirectory(srcFile, destDir, createDestDir);
+    }
+
+    /** the source directory ends up as a subdirectory of destDir */
+    public static void moveDirectoryToDirectory(File source, File destDir, boolean createDestDir) throws IOException {
+        FileUtils.moveDirectoryToDirectory(source, destDir, createDestDir);
+    }
+
+    public static boolean contentEqualsIgnoreEOL(File file1, File file2, String charsetName) throws IOException {
+        return FileUtils.contentEqualsIgnoreEOL(file1, file2, charsetName);
+    }
+
+    public static FileInputStream openInputStream(File file) throws IOException {
+        return FileUtils.openInputStream(file);
+    }
+
+    /** the parent directories are created when missing */
+    public static FileOutputStream openOutputStream(File file) throws IOException {
+        return FileUtils.openOutputStream(file);
+    }
+
+    /** the parent directories are created when missing */
+    public static FileOutputStream openOutputStream(File file, boolean append) throws IOException {
+        return FileUtils.openOutputStream(file, append);
     }
 }

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -98,6 +99,29 @@ public class DirUtil {
 
     public static void forceMkdirParent(File file) throws IOException {
         FileUtils.forceMkdirParent(file);
+    }
+
+    public static boolean isEmpty(File directory) throws IOException {
+        return FileUtils.isEmptyDirectory(directory);
+    }
+
+    /**
+     * Extensions are compared case-sensitively on every platform, with or without the leading
+     * dot: "xml" and ".xml" both match "a.xml". {@code null} lists every file, an empty array
+     * lists none. Directories are never listed.
+     */
+    public static Collection<File> listFilesByExtension(File directory, String[] extensions, boolean recursive) {
+        return FileUtils.listFiles(directory, extensions, recursive);
+    }
+
+    /** the source directory ends up as a subdirectory of destDir */
+    public static void copyDirectoryToDirectory(File sourceDir, File destDir) throws IOException {
+        FileUtils.copyDirectoryToDirectory(sourceDir, destDir);
+    }
+
+    /** works for a file and for a directory, a directory ends up as a subdirectory of destination */
+    public static void copyToDirectory(File source, File destination) throws IOException {
+        FileUtils.copyToDirectory(source, destination);
     }
 
 }

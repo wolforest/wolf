@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.Reader;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -38,6 +41,42 @@ public class XMLUtil {
             return xmlMapper.readValue(xmlContent, valueType);
         } catch (JsonProcessingException e) {
             log.error("XML parseToObject  occur error, errorMessage: " + e.getMessage() + ", objectType: " + valueType + " , xmlContent: " + xmlContent, e);
+        }
+        return null;
+    }
+
+    /**
+     * Parse XML from a stream to typed object, for documents too large to be held as a String.
+     * The stream is closed once parsing is done.
+     * Returns null (if parse error)
+     *
+     * @param xml xml content
+     * @param valueType object class type
+     * @param <T>
+     * @return parsed Object or null (if parse error)
+     */
+    public static <T> T toObject(InputStream xml, Class<T> valueType) {
+        try {
+            return xmlMapper.readValue(xml, valueType);
+        } catch (IOException e) {
+            log.error("XML parseToObject occur error, errorMessage: " + e.getMessage() + ", objectType: " + valueType, e);
+        }
+        return null;
+    }
+
+    /**
+     * Parse XML from a reader to typed object. The reader is closed once parsing is done.
+     *
+     * @param xml xml content
+     * @param valueType object class type
+     * @param <T>
+     * @return parsed Object or null (if parse error)
+     */
+    public static <T> T toObject(Reader xml, Class<T> valueType) {
+        try {
+            return xmlMapper.readValue(xml, valueType);
+        } catch (IOException e) {
+            log.error("XML parseToObject occur error, errorMessage: " + e.getMessage() + ", objectType: " + valueType, e);
         }
         return null;
     }

@@ -1,6 +1,7 @@
 package cn.coderule.common.io.buffer.util;
 
 import cn.coderule.common.io.buffer.Buffer;
+import cn.coderule.common.util.io.ForyUtil;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -8,6 +9,7 @@ import java.net.SocketAddress;
 import java.net.UnknownHostException;
 import java.net.UnixDomainSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -17,6 +19,9 @@ import java.util.Objects;
  *    port as a 4-byte big-endian int, the same layout as NetworkUtil.socketAddress2Bytes; a file
  *    socket address is the path as a length-prefixed UTF-8 string (INT prefix)
  *  - a string: a length prefix in the given unit followed by the UTF-8 bytes
+ *  - a map: a length prefix in the given unit followed by the Fory-serialized map bytes,
+ *    supporting {@code Map<String, String>}, {@code Map<String, Integer>} and
+ *    {@code Map<String, Long>}
  *
  * <p>Every read returns only the decoded value and leaves the cursor of the buffer untouched.
  */
@@ -50,8 +55,7 @@ public class BufferUtil {
         Objects.requireNonNull(unit, "unit");
 
         byte[] bytes = str.getBytes(StandardCharsets.UTF_8);
-        int prefixLength = writeLength(buffer, index, bytes.length, unit);
-        buffer.put(index + prefixLength, bytes);
+        writePrefixedBytes(buffer, index, bytes, unit);
     }
 
     public static void writeBytes(Buffer buffer, int index, String str) {
@@ -60,6 +64,42 @@ public class BufferUtil {
 
     public static void writeBytes(Buffer buffer, int index, String str, LengthUnit unit) {
         writeString(buffer, index, str, unit);
+    }
+
+    public static void writeStringMap(Buffer buffer, int index, Map<String, String> map) {
+        writeStringMap(buffer, index, map, LengthUnit.INT);
+    }
+
+    public static void writeStringMap(Buffer buffer, int index, Map<String, String> map, LengthUnit unit) {
+        Objects.requireNonNull(buffer, "buffer");
+        Objects.requireNonNull(map, "map");
+        Objects.requireNonNull(unit, "unit");
+
+        writePrefixedBytes(buffer, index, ForyUtil.serializeStringMap(map), unit);
+    }
+
+    public static void writeIntegerMap(Buffer buffer, int index, Map<String, Integer> map) {
+        writeIntegerMap(buffer, index, map, LengthUnit.INT);
+    }
+
+    public static void writeIntegerMap(Buffer buffer, int index, Map<String, Integer> map, LengthUnit unit) {
+        Objects.requireNonNull(buffer, "buffer");
+        Objects.requireNonNull(map, "map");
+        Objects.requireNonNull(unit, "unit");
+
+        writePrefixedBytes(buffer, index, ForyUtil.serializeIntegerMap(map), unit);
+    }
+
+    public static void writeLongMap(Buffer buffer, int index, Map<String, Long> map) {
+        writeLongMap(buffer, index, map, LengthUnit.INT);
+    }
+
+    public static void writeLongMap(Buffer buffer, int index, Map<String, Long> map, LengthUnit unit) {
+        Objects.requireNonNull(buffer, "buffer");
+        Objects.requireNonNull(map, "map");
+        Objects.requireNonNull(unit, "unit");
+
+        writePrefixedBytes(buffer, index, ForyUtil.serializeLongMap(map), unit);
     }
 
     /**
@@ -103,6 +143,30 @@ public class BufferUtil {
         byte[] bytes = new byte[length];
         buffer.get(index + unit.size(), bytes);
         return bytes;
+    }
+
+    public static Map<String, String> readStringMap(Buffer buffer, int index) {
+        return readStringMap(buffer, index, LengthUnit.INT);
+    }
+
+    public static Map<String, String> readStringMap(Buffer buffer, int index, LengthUnit unit) {
+        return ForyUtil.deserializeStringMap(readBytes(buffer, index, unit));
+    }
+
+    public static Map<String, Integer> readIntegerMap(Buffer buffer, int index) {
+        return readIntegerMap(buffer, index, LengthUnit.INT);
+    }
+
+    public static Map<String, Integer> readIntegerMap(Buffer buffer, int index, LengthUnit unit) {
+        return ForyUtil.deserializeIntegerMap(readBytes(buffer, index, unit));
+    }
+
+    public static Map<String, Long> readLongMap(Buffer buffer, int index) {
+        return readLongMap(buffer, index, LengthUnit.INT);
+    }
+
+    public static Map<String, Long> readLongMap(Buffer buffer, int index, LengthUnit unit) {
+        return ForyUtil.deserializeLongMap(readBytes(buffer, index, unit));
     }
 
     private static SocketAddressType resolveSocketAddressType(SocketAddress address, SocketAddressType type) {
@@ -156,6 +220,11 @@ public class BufferUtil {
             // unreachable: ip is 4 or 16 bytes long
             throw new IllegalArgumentException("illegal ip bytes", e);
         }
+    }
+
+    private static void writePrefixedBytes(Buffer buffer, int index, byte[] bytes, LengthUnit unit) {
+        int prefixLength = writeLength(buffer, index, bytes.length, unit);
+        buffer.put(index + prefixLength, bytes);
     }
 
     /** writes the length prefix in the unit, returns how many bytes it takes */

@@ -2,11 +2,13 @@ package cn.coderule.common.io.buffer.util;
 
 import cn.coderule.common.io.buffer.Buffer;
 import cn.coderule.common.io.buffer.Buffers;
+import cn.coderule.common.util.io.ForyUtil;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.net.UnixDomainSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -198,6 +200,86 @@ public class BufferUtilTest {
         byte[] read = BufferUtil.readBytes(buffer, 2, LengthUnit.SHORT);
 
         assertArrayEquals(utf8, read, "the bytes should round trip");
+    }
+
+    @Test
+    public void writeAndReadStringMap() {
+        Map<String, String> map = Map.of("name", "wolf", "version", "1.0.0");
+
+        for (LengthUnit unit : LengthUnit.values()) {
+            Buffer buffer = Buffers.allocate(256);
+            BufferUtil.writeStringMap(buffer, 3, map, unit);
+
+            Map<String, String> result = BufferUtil.readStringMap(buffer, 3, unit);
+
+            assertEquals(map, result, unit + ": the string map should round trip");
+            assertEquals(0, buffer.position(), "the read should not move the cursor");
+        }
+
+        Buffer buffer = Buffers.allocate(256);
+        BufferUtil.writeStringMap(buffer, 0, map);
+        assertEquals(map, BufferUtil.readStringMap(buffer, 0), "the default unit is INT");
+    }
+
+    @Test
+    public void writeAndReadIntegerMap() {
+        Map<String, Integer> map = Map.of("one", 1, "two", 2);
+
+        for (LengthUnit unit : LengthUnit.values()) {
+            Buffer buffer = Buffers.allocate(256);
+            BufferUtil.writeIntegerMap(buffer, 3, map, unit);
+
+            Map<String, Integer> result = BufferUtil.readIntegerMap(buffer, 3, unit);
+
+            assertEquals(map, result, unit + ": the integer map should round trip");
+            assertEquals(Integer.class, result.get("one").getClass());
+        }
+
+        Buffer buffer = Buffers.allocate(256);
+        BufferUtil.writeIntegerMap(buffer, 0, map);
+        assertEquals(map, BufferUtil.readIntegerMap(buffer, 0), "the default unit is INT");
+    }
+
+    @Test
+    public void writeAndReadLongMap() {
+        Map<String, Long> map = Map.of("one", 1L, "two", 2L);
+
+        for (LengthUnit unit : LengthUnit.values()) {
+            Buffer buffer = Buffers.allocate(256);
+            BufferUtil.writeLongMap(buffer, 3, map, unit);
+
+            Map<String, Long> result = BufferUtil.readLongMap(buffer, 3, unit);
+
+            assertEquals(map, result, unit + ": the long map should round trip");
+            assertEquals(Long.class, result.get("one").getClass());
+        }
+
+        Buffer buffer = Buffers.allocate(256);
+        BufferUtil.writeLongMap(buffer, 0, map);
+        assertEquals(map, BufferUtil.readLongMap(buffer, 0), "the default unit is INT");
+    }
+
+    @Test
+    public void writeMapWritesALengthPrefixedForyPayload() {
+        Buffer buffer = Buffers.allocate(256);
+        Map<String, String> map = Map.of("key", "value");
+
+        BufferUtil.writeStringMap(buffer, 4, map, LengthUnit.SHORT);
+
+        int payloadLength = Short.toUnsignedInt(buffer.getShort(4));
+        assertEquals(
+            ForyUtil.serializeStringMap(map).length,
+            payloadLength,
+            "a map should be a length prefix followed by the Fory payload"
+        );
+        assertEquals(map, BufferUtil.readStringMap(buffer, 4, LengthUnit.SHORT));
+    }
+
+    @Test
+    public void writeMapRejectsNullMap() {
+        Buffer buffer = Buffers.allocate(64);
+
+        assertThrows(NullPointerException.class, () -> BufferUtil.writeStringMap(buffer, 0, null));
     }
 
     @Test

@@ -1,4 +1,4 @@
-package cn.coderule.common.io.buffer.util;
+package cn.coderule.common.io.buffer.codec;
 
 public enum SocketAddressType {
     FILE,

@@ -6,6 +6,12 @@
  * facade      Buffers (static factories: allocate, allocateDirect, wrap, pool)
  * vocabulary  BufferType (enum: ARRAY, BUFFER, SEGMENT, BYTEBUF)
  *
+ * codec/
+ *   BufferWriter       (writes wire values at an absolute index)
+ *   BufferReader       (reads wire values at an absolute index)
+ *   LengthPrefix       (width of a length prefix: BYTE, SHORT, INT, LONG)
+ *   SocketAddressType  (address layout of the wire value)
+ *
  * impl/
  *   HeapByteBuffer     ◀── pool/HeapPool      (byte[] cells, the heap is left to the GC)
  *   DirectByteBuffer   ◀── pool/DirectPool    (direct ByteBuffer cells, released on close)

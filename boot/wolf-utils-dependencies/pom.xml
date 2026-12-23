@@ -35,6 +35,7 @@
         <snakeyaml.version>2.7</snakeyaml.version>
         <fastjson2.version>2.0.66</fastjson2.version>
         <fastjson2.spring.version>2.0.66</fastjson2.spring.version>
+        <fory.version>1.7.8</fory.version>
         <disruptor.version>4.0.0</disruptor.version>
         <disruptor-conversantmedia.version>1.2.21</disruptor-conversantmedia.version>
 
@@ -107,6 +108,13 @@
                 <groupId>com.alibaba.fastjson2</groupId>
                 <artifactId>fastjson2-extension-spring6</artifactId>
                 <version>${fastjson2.spring.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.apache.fory/fory-core -->
+            <dependency>
+                <groupId>org.apache.fory</groupId>
+                <artifactId>fory-core</artifactId>
+                <version>${fory.version}</version>
             </dependency>
 
             <dependency>

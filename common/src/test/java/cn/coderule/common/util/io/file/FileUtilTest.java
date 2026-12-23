@@ -6,8 +6,12 @@ import cn.coderule.common.lang.exception.SystemException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -102,5 +106,163 @@ public class FileUtilTest {
             () -> FileUtil.writeString("x", unwritable)
         );
         assertTrue(e.getCause() instanceof IOException, "the original IOException is the cause");
+    }
+
+    @Test
+    public void readStringAndReadBytesAcceptFiles(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("data.txt");
+        FileUtil.writeBytes("价格 wolf".getBytes(java.nio.charset.StandardCharsets.UTF_8), file.toString());
+
+        assertEquals("价格 wolf", FileUtil.readString(file.toFile()));
+        assertArrayEquals("价格 wolf".getBytes(java.nio.charset.StandardCharsets.UTF_8), FileUtil.readBytes(file.toFile()));
+    }
+
+    @Test
+    public void readFileVariantsRejectNullAndReportMissingFilesLikeThePathVariants(@TempDir Path dir) {
+        assertThrows(NullPointerException.class, () -> FileUtil.readString((File) null));
+        assertThrows(NullPointerException.class, () -> FileUtil.readBytes((File) null));
+        assertThrows(SystemException.class, () -> FileUtil.readBytes(dir.resolve("missing.bin").toFile()));
+    }
+
+    @Test
+    public void writeBytesOverwritesThenAppends(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("bytes.bin");
+
+        FileUtil.writeBytes(new byte[]{1, 2}, file.toString());
+        assertArrayEquals(new byte[]{1, 2}, Files.readAllBytes(file));
+
+        FileUtil.writeBytes(new byte[]{3}, file.toFile(), true);
+        assertArrayEquals(new byte[]{1, 2, 3}, Files.readAllBytes(file));
+
+        FileUtil.writeBytes(new byte[]{9}, file.toFile(), false);
+        assertArrayEquals(new byte[]{9}, Files.readAllBytes(file), "append false overwrites");
+    }
+
+    @Test
+    public void writeStringAppendsWhenAsked(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("lines.txt");
+
+        FileUtil.writeString("a\n", file.toFile(), false);
+        FileUtil.writeString("b\n", file.toFile(), true);
+
+        assertEquals("a\nb\n", Files.readString(file));
+    }
+
+    @Test
+    public void writeBytesWrapsTheCauseAndRejectsNullData(@TempDir Path dir) {
+        Path unwritable = dir.resolve("no-such-dir").resolve("f.bin");
+
+        cn.coderule.common.lang.exception.lang.IOException e = assertThrows(
+            cn.coderule.common.lang.exception.lang.IOException.class,
+            () -> FileUtil.writeBytes(new byte[]{1}, unwritable.toString())
+        );
+        assertTrue(e.getCause() instanceof IOException, "the original IOException is the cause");
+        assertThrows(NullPointerException.class, () -> FileUtil.writeBytes(null, dir.resolve("x.bin").toFile()));
+    }
+
+    @Test
+    public void openOutputStreamCreatesTheParentDirectories(@TempDir Path dir) throws Exception {
+        File nested = dir.resolve("a").resolve("b").resolve("c.txt").toFile();
+
+        try (FileOutputStream out = FileUtil.openOutputStream(nested)) {
+            out.write('x');
+        }
+        assertEquals("x", Files.readString(nested.toPath()));
+
+        try (FileOutputStream appending = FileUtil.openOutputStream(nested, true)) {
+            appending.write('y');
+        }
+        assertEquals("xy", Files.readString(nested.toPath()));
+
+        try (FileInputStream in = FileUtil.openInputStream(nested)) {
+            assertEquals('x', in.read());
+        }
+    }
+
+    @Test
+    public void copyAndMoveIntoDirectories(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("a.txt");
+        FileUtil.writeString("a", file.toString());
+
+        File copyDest = dir.resolve("copy-dest").toFile();
+        FileUtil.copyFileToDirectory(file.toFile(), copyDest);
+        assertEquals("a", Files.readString(copyDest.toPath().resolve("a.txt")));
+        assertTrue(Files.exists(file), "copying keeps the source");
+
+        File moveDest = dir.resolve("move-dest").toFile();
+        FileUtil.moveFileToDirectory(file.toFile(), moveDest, true);
+        assertFalse(Files.exists(file), "moving drops the source");
+        assertEquals("a", Files.readString(moveDest.toPath().resolve("a.txt")), "the destination directory is created on the way");
+
+        Path tree = dir.resolve("tree");
+        Files.createDirectories(tree);
+        FileUtil.writeString("t", tree.resolve("t.txt").toString());
+        FileUtil.moveDirectoryToDirectory(tree.toFile(), moveDest, true);
+        assertEquals("t", Files.readString(moveDest.toPath().resolve("tree").resolve("t.txt")));
+        assertFalse(Files.exists(tree));
+    }
+
+    @Test
+    public void contentEqualsIgnoreEOL(@TempDir Path dir) throws Exception {
+        Path lf = dir.resolve("lf.txt");
+        Path crlf = dir.resolve("crlf.txt");
+        Path other = dir.resolve("other.txt");
+        Files.writeString(lf, "a\nb\n");
+        Files.writeString(crlf, "a\r\nb\r\n");
+        Files.writeString(other, "a\r\nb \r\n");
+
+        assertTrue(FileUtil.contentEqualsIgnoreEOL(lf.toFile(), crlf.toFile(), "UTF-8"));
+        assertFalse(FileUtil.contentEqualsIgnoreEOL(lf.toFile(), other.toFile(), "UTF-8"), "a trailing space is still a difference");
+    }
+
+    @Test
+    public void concatJoinsAndNormalizes() {
+        assertEquals("a/b.txt", FileUtil.separatorsToUnix(FileUtil.concat("a", "b.txt")));
+        assertEquals("a/b.txt", FileUtil.separatorsToUnix(FileUtil.concat("a/", "b.txt")));
+        assertEquals("a/b/d", FileUtil.separatorsToUnix(FileUtil.concat("a/b", "c/../d")));
+        assertNull(FileUtil.concat(null, "b.txt"));
+        assertNull(FileUtil.concat("a", null));
+    }
+
+    @Test
+    public void prefixLengthAndNormalizeNoEndSeparator() {
+        assertEquals(3, FileUtil.getPrefixLength("C:/a"), "a drive prefix");
+        assertEquals(1, FileUtil.getPrefixLength("/a"), "an absolute path");
+        assertEquals(0, FileUtil.getPrefixLength("a"), "a relative path");
+
+        assertEquals("a/b", FileUtil.normalizeNoEndSeparator("a/b/"));
+        assertEquals("a/b", FileUtil.normalizeNoEndSeparator("a/b"));
+        assertEquals("c:/", FileUtil.normalizeNoEndSeparator("c:/"), "a drive root is kept");
+    }
+
+    @Test
+    public void onSystemComparisonsFollowTheFileSystem() {
+        boolean caseInsensitive = System.getProperty("os.name").toLowerCase().contains("win");
+
+        assertEquals(caseInsensitive, FileUtil.equalsOnSystem("a", "A"), "case only matters on a case-sensitive file system");
+        assertEquals(caseInsensitive, FileUtil.wildcardMatchOnSystem("README.MD", "*.md"));
+        assertTrue(FileUtil.wildcardMatchOnSystem("README.MD", "README.MD"));
+        assertFalse(FileUtil.wildcardMatchOnSystem("README", "*.md"));
+    }
+
+    @Test
+    public void getResourceStreamAndUrlReadClasspathContent() throws Exception {
+        try (InputStream in = FileUtil.getResourceStream("wolf-test-resource.txt")) {
+            assertEquals("wolf", new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        assertNotNull(FileUtil.getResourceURL("wolf-test-resource.txt"));
+    }
+
+    @Test
+    public void missingResourcesAreReported() {
+        cn.coderule.common.lang.exception.lang.FileNotFoundException notFound = assertThrows(
+            cn.coderule.common.lang.exception.lang.FileNotFoundException.class,
+            () -> FileUtil.getResourceStream("no/such/resource.txt")
+        );
+        assertTrue(notFound.getMessage().contains("no/such/resource.txt"), notFound.getMessage());
+
+        IOException io = assertThrows(IOException.class, () -> FileUtil.getResourceURL("no/such/resource.txt"));
+        assertTrue(io.getMessage().contains("no/such/resource.txt"), io.getMessage());
     }
 }

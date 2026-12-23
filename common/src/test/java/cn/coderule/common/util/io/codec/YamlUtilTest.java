@@ -9,6 +9,7 @@ import lombok.Data;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -68,6 +69,65 @@ public class YamlUtilTest {
     public void load_should_throw_when_file_not_found() {
         assertThrows(IOException.class,
                 () -> YamlUtil.load("/not/exists/yaml_util_test.yaml", YamlSample.class));
+    }
+
+    @Test
+    public void parse_should_map_yaml_text_to_object() {
+        YamlSample sample = YamlUtil.parse(YAML_CONTENT, YamlSample.class);
+
+        assertNotNull(sample, "YamlUtil.parse should not return null");
+        assertEquals("wolf", sample.getName(), "YamlUtil.parse failed to map name");
+        assertEquals(List.of("java", "yaml"), sample.getTags(), "YamlUtil.parse failed to map tags");
+        assertEquals(8080, sample.getServer().getPort(), "YamlUtil.parse failed to map server.port");
+    }
+
+    @Test
+    public void load_should_map_a_stream_and_leave_it_to_the_caller() {
+        CloseTrackingInputStream in = new CloseTrackingInputStream(YAML_CONTENT);
+
+        YamlSample sample = YamlUtil.load(in, YamlSample.class);
+
+        assertEquals("wolf", sample.getName(), "YamlUtil.load failed to map a stream");
+        assertFalse(in.closed, "a stream handed in is not closed");
+    }
+
+    @Test
+    public void dump_and_parse_should_round_trip() {
+        YamlSample sample = new YamlSample();
+        sample.setName("wolf");
+        sample.setVersion("1.0.0");
+        sample.setEnabled(true);
+        sample.setTags(List.of("java", "yaml"));
+        Server server = new Server();
+        server.setHost("127.0.0.1");
+        server.setPort(8080);
+        sample.setServer(server);
+
+        String yaml = YamlUtil.dump(sample);
+
+        assertTrue(yaml.contains("name: wolf"), yaml);
+        assertFalse(yaml.contains("!!"), "no class tags: the default Yaml refuses them when reading, " + yaml);
+        assertEquals(sample, YamlUtil.parse(yaml, YamlSample.class), "YamlUtil.dump and parse are inverse");
+    }
+
+    @Test
+    public void parse_should_report_malformed_yaml() {
+        assertThrows(org.yaml.snakeyaml.error.YAMLException.class,
+                () -> YamlUtil.parse("name: [unclosed", YamlSample.class));
+    }
+
+    private static class CloseTrackingInputStream extends java.io.ByteArrayInputStream {
+        private boolean closed;
+
+        CloseTrackingInputStream(String content) {
+            super(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            super.close();
+        }
     }
 
     @Data

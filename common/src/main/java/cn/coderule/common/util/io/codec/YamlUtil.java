@@ -1,4 +1,4 @@
-package cn.coderule.common.util.io;
+package cn.coderule.common.util.io.codec;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;

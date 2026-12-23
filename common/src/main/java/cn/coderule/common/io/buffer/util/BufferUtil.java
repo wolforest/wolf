@@ -1,7 +1,7 @@
 package cn.coderule.common.io.buffer.util;
 
 import cn.coderule.common.io.buffer.Buffer;
-import cn.coderule.common.util.io.SerializeUtil;
+import cn.coderule.common.util.io.codec.SerializeUtil;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;

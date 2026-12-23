@@ -1,4 +1,4 @@
-package cn.coderule.common.util.io;
+package cn.coderule.common.util.io.codec;
 
 import cn.coderule.common.util.lang.StringUtil;
 import com.alibaba.fastjson2.JSON;

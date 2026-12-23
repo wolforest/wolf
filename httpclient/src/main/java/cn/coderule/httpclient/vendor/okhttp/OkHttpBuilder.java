@@ -8,7 +8,7 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import cn.coderule.common.util.collection.MapUtil;
 import cn.coderule.common.util.lang.BeanUtil;
-import cn.coderule.common.util.io.JSONUtil;
+import cn.coderule.common.util.io.codec.JSONUtil;
 import cn.coderule.common.util.lang.StringUtil;
 import cn.coderule.httpclient.HttpRequestBuilder;
 

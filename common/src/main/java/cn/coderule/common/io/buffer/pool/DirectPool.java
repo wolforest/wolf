@@ -1,7 +1,7 @@
 package cn.coderule.common.io.buffer.pool;
 
 import cn.coderule.common.io.buffer.impl.DirectByteBuffer;
-import cn.coderule.common.util.io.ByteUtil;
+import cn.coderule.common.util.io.binary.ByteUtil;
 import cn.coderule.common.io.buffer.BufferPool;
 import cn.coderule.common.io.buffer.Buffer;
 import java.lang.foreign.MemorySegment;

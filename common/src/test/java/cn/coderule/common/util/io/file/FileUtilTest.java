@@ -1,9 +1,8 @@
-package cn.coderule.common.util;
+package cn.coderule.common.util.io.file;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import cn.coderule.common.lang.exception.SystemException;
-import cn.coderule.common.util.io.FileUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedReader;

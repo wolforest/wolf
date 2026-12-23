@@ -3,7 +3,7 @@ package cn.coderule.common.collection.map;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import cn.coderule.common.util.collection.CollectionUtil;
-import cn.coderule.common.util.io.JSONUtil;
+import cn.coderule.common.util.io.codec.JSONUtil;
 
 import java.io.Serializable;
 import java.math.BigDecimal;

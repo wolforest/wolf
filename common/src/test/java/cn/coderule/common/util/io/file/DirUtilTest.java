@@ -1,4 +1,4 @@
-package cn.coderule.common.util.io;
+package cn.coderule.common.util.io.file;
 
 import cn.coderule.common.util.lang.StringUtil;
 import org.junit.jupiter.api.Test;

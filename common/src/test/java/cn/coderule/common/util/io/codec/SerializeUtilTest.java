@@ -1,4 +1,4 @@
-package cn.coderule.common.util.io;
+package cn.coderule.common.util.io.codec;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -14,14 +14,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 
-public class ForyUtilTest {
+public class SerializeUtilTest {
 
     @Test
     public void serializeAndDeserializePojo() {
         Item item = new Item(1, "apple", List.of("fruit", "red"), Map.of("price", 12));
 
-        byte[] data = ForyUtil.serialize(item);
-        Item result = ForyUtil.deserialize(data);
+        byte[] data = SerializeUtil.serialize(item);
+        Item result = SerializeUtil.deserialize(data);
 
         assertItemEquals(item, result);
     }
@@ -30,8 +30,8 @@ public class ForyUtilTest {
     public void deserializeWithClass() {
         Item item = new Item(2, "banana", List.of("fruit"), Map.of("price", 5));
 
-        byte[] data = ForyUtil.serialize(item);
-        Item result = ForyUtil.deserialize(data, Item.class);
+        byte[] data = SerializeUtil.serialize(item);
+        Item result = SerializeUtil.deserialize(data, Item.class);
 
         assertItemEquals(item, result);
     }
@@ -42,8 +42,8 @@ public class ForyUtilTest {
         items.add(new Item(1, "apple", List.of("fruit", "red"), Map.of("price", 12)));
         items.add(new Item(2, "banana", List.of("fruit"), Map.of("price", 5)));
 
-        byte[] data = ForyUtil.serialize(items);
-        List<Item> result = ForyUtil.deserialize(data);
+        byte[] data = SerializeUtil.serialize(items);
+        List<Item> result = SerializeUtil.deserialize(data);
 
         assertEquals(2, result.size());
         assertItemEquals(items.get(0), result.get(0));
@@ -54,8 +54,8 @@ public class ForyUtilTest {
     public void serializeAndDeserializeStringMap() {
         Map<String, String> map = Map.of("name", "wolf", "version", "1.0.0");
 
-        byte[] data = ForyUtil.serializeStringMap(map);
-        Map<String, String> result = ForyUtil.deserializeStringMap(data);
+        byte[] data = SerializeUtil.serializeStringMap(map);
+        Map<String, String> result = SerializeUtil.deserializeStringMap(data);
 
         assertEquals(map, result);
         assertEquals(String.class, result.get("name").getClass());
@@ -65,8 +65,8 @@ public class ForyUtilTest {
     public void serializeAndDeserializeIntegerMap() {
         Map<String, Integer> map = Map.of("one", 1, "two", 2);
 
-        byte[] data = ForyUtil.serializeIntegerMap(map);
-        Map<String, Integer> result = ForyUtil.deserializeIntegerMap(data);
+        byte[] data = SerializeUtil.serializeIntegerMap(map);
+        Map<String, Integer> result = SerializeUtil.deserializeIntegerMap(data);
 
         assertEquals(map, result);
         assertEquals(Integer.class, result.get("one").getClass());
@@ -76,8 +76,8 @@ public class ForyUtilTest {
     public void serializeAndDeserializeLongMap() {
         Map<String, Long> map = Map.of("one", 1L, "two", 2L);
 
-        byte[] data = ForyUtil.serializeLongMap(map);
-        Map<String, Long> result = ForyUtil.deserializeLongMap(data);
+        byte[] data = SerializeUtil.serializeLongMap(map);
+        Map<String, Long> result = SerializeUtil.deserializeLongMap(data);
 
         assertEquals(map, result);
         assertEquals(Long.class, result.get("one").getClass());
@@ -85,30 +85,30 @@ public class ForyUtilTest {
 
     @Test
     public void nullIsPassedThrough() {
-        assertNull(ForyUtil.serialize(null));
-        assertNull(ForyUtil.deserialize(null));
-        assertNull(ForyUtil.deserialize(null, Item.class));
-        assertNull(ForyUtil.copy(null));
-        assertNull(ForyUtil.serializeStringMap(null));
-        assertNull(ForyUtil.deserializeStringMap(null));
-        assertNull(ForyUtil.serializeIntegerMap(null));
-        assertNull(ForyUtil.deserializeIntegerMap(null));
-        assertNull(ForyUtil.serializeLongMap(null));
-        assertNull(ForyUtil.deserializeLongMap(null));
+        assertNull(SerializeUtil.serialize(null));
+        assertNull(SerializeUtil.deserialize(null));
+        assertNull(SerializeUtil.deserialize(null, Item.class));
+        assertNull(SerializeUtil.copy(null));
+        assertNull(SerializeUtil.serializeStringMap(null));
+        assertNull(SerializeUtil.deserializeStringMap(null));
+        assertNull(SerializeUtil.serializeIntegerMap(null));
+        assertNull(SerializeUtil.deserializeIntegerMap(null));
+        assertNull(SerializeUtil.serializeLongMap(null));
+        assertNull(SerializeUtil.deserializeLongMap(null));
     }
 
     @Test
     public void deserializeWithNullClassIsRejected() {
-        byte[] data = ForyUtil.serialize(new Item(1, "apple", List.of(), Map.of()));
+        byte[] data = SerializeUtil.serialize(new Item(1, "apple", List.of(), Map.of()));
 
-        assertThrows(NullPointerException.class, () -> ForyUtil.deserialize(data, null));
+        assertThrows(NullPointerException.class, () -> SerializeUtil.deserialize(data, null));
     }
 
     @Test
     public void copyCreatesDeepCopy() {
         Item item = new Item(1, "apple", new ArrayList<>(List.of("fruit")), new HashMap<>(Map.of("price", 12)));
 
-        Item copy = ForyUtil.copy(item);
+        Item copy = SerializeUtil.copy(item);
 
         assertNotSame(item, copy);
         assertItemEquals(item, copy);
@@ -128,7 +128,7 @@ public class ForyUtilTest {
                 futures.add(executor.submit(() -> {
                     for (int i = 0; i < iterations; i++) {
                         Item item = new Item(i, "worker-" + workerId, List.of("tag-" + i), Map.of("worker", workerId));
-                        Item result = ForyUtil.deserialize(ForyUtil.serialize(item), Item.class);
+                        Item result = SerializeUtil.deserialize(SerializeUtil.serialize(item), Item.class);
                         assertItemEquals(item, result);
                     }
                 }));

@@ -2,7 +2,7 @@ package cn.coderule.common.io.buffer.util;
 
 import cn.coderule.common.io.buffer.Buffer;
 import cn.coderule.common.io.buffer.Buffers;
-import cn.coderule.common.util.io.ForyUtil;
+import cn.coderule.common.util.io.codec.SerializeUtil;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -268,7 +268,7 @@ public class BufferUtilTest {
 
         int payloadLength = Short.toUnsignedInt(buffer.getShort(4));
         assertEquals(
-            ForyUtil.serializeStringMap(map).length,
+            SerializeUtil.serializeStringMap(map).length,
             payloadLength,
             "a map should be a length prefix followed by the Fory payload"
         );

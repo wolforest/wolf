@@ -1,6 +1,6 @@
 package cn.coderule.httpclient.util;
 
-import cn.coderule.common.util.io.FileUtil;
+import cn.coderule.common.util.io.file.FileUtil;
 import lombok.Getter;
 import lombok.NonNull;
 import cn.coderule.common.lang.exception.lang.IllegalArgumentException;

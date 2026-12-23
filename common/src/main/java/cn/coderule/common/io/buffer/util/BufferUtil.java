@@ -1,7 +1,7 @@
 package cn.coderule.common.io.buffer.util;
 
 import cn.coderule.common.io.buffer.Buffer;
-import cn.coderule.common.util.io.ForyUtil;
+import cn.coderule.common.util.io.SerializeUtil;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -75,7 +75,7 @@ public class BufferUtil {
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(unit, "unit");
 
-        writePrefixedBytes(buffer, index, ForyUtil.serializeStringMap(map), unit);
+        writePrefixedBytes(buffer, index, SerializeUtil.serializeStringMap(map), unit);
     }
 
     public static void writeIntegerMap(Buffer buffer, int index, Map<String, Integer> map) {
@@ -87,7 +87,7 @@ public class BufferUtil {
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(unit, "unit");
 
-        writePrefixedBytes(buffer, index, ForyUtil.serializeIntegerMap(map), unit);
+        writePrefixedBytes(buffer, index, SerializeUtil.serializeIntegerMap(map), unit);
     }
 
     public static void writeLongMap(Buffer buffer, int index, Map<String, Long> map) {
@@ -99,7 +99,7 @@ public class BufferUtil {
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(unit, "unit");
 
-        writePrefixedBytes(buffer, index, ForyUtil.serializeLongMap(map), unit);
+        writePrefixedBytes(buffer, index, SerializeUtil.serializeLongMap(map), unit);
     }
 
     /**
@@ -150,7 +150,7 @@ public class BufferUtil {
     }
 
     public static Map<String, String> readStringMap(Buffer buffer, int index, LengthUnit unit) {
-        return ForyUtil.deserializeStringMap(readBytes(buffer, index, unit));
+        return SerializeUtil.deserializeStringMap(readBytes(buffer, index, unit));
     }
 
     public static Map<String, Integer> readIntegerMap(Buffer buffer, int index) {
@@ -158,7 +158,7 @@ public class BufferUtil {
     }
 
     public static Map<String, Integer> readIntegerMap(Buffer buffer, int index, LengthUnit unit) {
-        return ForyUtil.deserializeIntegerMap(readBytes(buffer, index, unit));
+        return SerializeUtil.deserializeIntegerMap(readBytes(buffer, index, unit));
     }
 
     public static Map<String, Long> readLongMap(Buffer buffer, int index) {
@@ -166,7 +166,7 @@ public class BufferUtil {
     }
 
     public static Map<String, Long> readLongMap(Buffer buffer, int index, LengthUnit unit) {
-        return ForyUtil.deserializeLongMap(readBytes(buffer, index, unit));
+        return SerializeUtil.deserializeLongMap(readBytes(buffer, index, unit));
     }
 
     private static SocketAddressType resolveSocketAddressType(SocketAddress address, SocketAddressType type) {

@@ -13,14 +13,14 @@ import org.apache.fory.config.Language;
  * safe to call from multiple threads. Class registration is disabled to allow serializing any
  * POJO without pre-registering it; never deserialize bytes from an untrusted source.
  */
-public class ForyUtil {
+public class SerializeUtil {
 
     private static final ThreadSafeFory FORY = Fory.builder()
         .withLanguage(Language.JAVA)
         .requireClassRegistration(false)
         .buildThreadLocalFory();
 
-    private ForyUtil() {
+    private SerializeUtil() {
     }
 
     public static byte[] serialize(Object obj) {

@@ -51,11 +51,50 @@ public class ForyUtilTest {
     }
 
     @Test
+    public void serializeAndDeserializeStringMap() {
+        Map<String, String> map = Map.of("name", "wolf", "version", "1.0.0");
+
+        byte[] data = ForyUtil.serializeStringMap(map);
+        Map<String, String> result = ForyUtil.deserializeStringMap(data);
+
+        assertEquals(map, result);
+        assertEquals(String.class, result.get("name").getClass());
+    }
+
+    @Test
+    public void serializeAndDeserializeIntegerMap() {
+        Map<String, Integer> map = Map.of("one", 1, "two", 2);
+
+        byte[] data = ForyUtil.serializeIntegerMap(map);
+        Map<String, Integer> result = ForyUtil.deserializeIntegerMap(data);
+
+        assertEquals(map, result);
+        assertEquals(Integer.class, result.get("one").getClass());
+    }
+
+    @Test
+    public void serializeAndDeserializeLongMap() {
+        Map<String, Long> map = Map.of("one", 1L, "two", 2L);
+
+        byte[] data = ForyUtil.serializeLongMap(map);
+        Map<String, Long> result = ForyUtil.deserializeLongMap(data);
+
+        assertEquals(map, result);
+        assertEquals(Long.class, result.get("one").getClass());
+    }
+
+    @Test
     public void nullIsPassedThrough() {
         assertNull(ForyUtil.serialize(null));
         assertNull(ForyUtil.deserialize(null));
         assertNull(ForyUtil.deserialize(null, Item.class));
         assertNull(ForyUtil.copy(null));
+        assertNull(ForyUtil.serializeStringMap(null));
+        assertNull(ForyUtil.deserializeStringMap(null));
+        assertNull(ForyUtil.serializeIntegerMap(null));
+        assertNull(ForyUtil.deserializeIntegerMap(null));
+        assertNull(ForyUtil.serializeLongMap(null));
+        assertNull(ForyUtil.deserializeLongMap(null));
     }
 
     @Test

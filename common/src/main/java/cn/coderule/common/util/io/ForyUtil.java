@@ -1,5 +1,6 @@
 package cn.coderule.common.util.io;
 
+import java.util.Map;
 import java.util.Objects;
 import org.apache.fory.Fory;
 import org.apache.fory.ThreadSafeFory;
@@ -50,5 +51,38 @@ public class ForyUtil {
             return null;
         }
         return FORY.copy(obj);
+    }
+
+    /**
+     * Serializes a {@code Map<String, String>}.
+     */
+    public static byte[] serializeStringMap(Map<String, String> map) {
+        return serialize(map);
+    }
+
+    public static Map<String, String> deserializeStringMap(byte[] data) {
+        return deserialize(data);
+    }
+
+    /**
+     * Serializes a {@code Map<String, Integer>}.
+     */
+    public static byte[] serializeIntegerMap(Map<String, Integer> map) {
+        return serialize(map);
+    }
+
+    public static Map<String, Integer> deserializeIntegerMap(byte[] data) {
+        return deserialize(data);
+    }
+
+    /**
+     * Serializes a {@code Map<String, Long>}.
+     */
+    public static byte[] serializeLongMap(Map<String, Long> map) {
+        return serialize(map);
+    }
+
+    public static Map<String, Long> deserializeLongMap(byte[] data) {
+        return deserialize(data);
     }
 }

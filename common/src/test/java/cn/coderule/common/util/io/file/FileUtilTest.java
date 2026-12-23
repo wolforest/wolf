@@ -3,15 +3,17 @@ package cn.coderule.common.util.io.file;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import cn.coderule.common.lang.exception.SystemException;
+import cn.coderule.common.util.io.stream.StreamUtil;
+import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -37,17 +39,26 @@ public class FileUtilTest {
     }
 
     @Test
-
-    public void test_resource_reader_work() {
-        FileReader fileReader = FileUtil.getResourceFileReader("resource_read_test.txt");
-        BufferedReader bufferedReader = new BufferedReader(fileReader);
-
-        try {
-            String line = bufferedReader.readLine();
-            assertEquals("wolf", line, "FileUtil.getResourceFileReader fail");
-        } catch (IOException e) {
-            log.error("resource_read_test.txt doesn't exists");
+    public void getResourceReaderReadsClasspathContent() throws Exception {
+        try (BufferedReader reader = new BufferedReader(FileUtil.getResourceReader("resource_read_test.txt"))) {
+            assertEquals("wolf", reader.readLine(), "FileUtil.getResourceReader reads the resource");
         }
+    }
+
+    @Test
+    public void getResourceReaderDecodesUtf8() throws Exception {
+        try (Reader reader = FileUtil.getResourceReader("wolf-test-resource-utf8.txt")) {
+            assertEquals("价格 wolf", StreamUtil.toString(reader), "the reader decodes UTF-8, not the platform charset");
+        }
+    }
+
+    @Test
+    public void missingResourcesAreRejectedByTheReader() {
+        cn.coderule.common.lang.exception.lang.FileNotFoundException e = assertThrows(
+            cn.coderule.common.lang.exception.lang.FileNotFoundException.class,
+            () -> FileUtil.getResourceReader("no/such/resource.txt")
+        );
+        assertTrue(e.getMessage().contains("no/such/resource.txt"), e.getMessage());
     }
 
     @Test
@@ -264,5 +275,24 @@ public class FileUtilTest {
 
         IOException io = assertThrows(IOException.class, () -> FileUtil.getResourceURL("no/such/resource.txt"));
         assertTrue(io.getMessage().contains("no/such/resource.txt"), io.getMessage());
+    }
+
+    @Test
+    public void readJSONParsesAFile(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("data.json");
+        Files.writeString(file, "{\"name\":\"wolf\",\"tags\":[\"a\",\"b\"]}");
+
+        JSONObject json = FileUtil.readJSON(file.toString());
+
+        assertEquals("wolf", json.getString("name"));
+        assertEquals(2, json.getJSONArray("tags").size());
+    }
+
+    @Test
+    public void readJSONReportsMissingFilesAsSystemException(@TempDir Path dir) {
+        String missing = dir.resolve("missing.json").toString();
+
+        SystemException e = assertThrows(SystemException.class, () -> FileUtil.readJSON(missing));
+        assertTrue(e.getMessage().contains(missing), e.getMessage());
     }
 }

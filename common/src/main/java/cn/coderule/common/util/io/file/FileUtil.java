@@ -127,8 +127,7 @@ public class FileUtil {
     }
 
     public static JSONObject readJSON(String path) {
-        try {
-            InputStream inputStream = Files.newInputStream(Path.of(path));
+        try (InputStream inputStream = Files.newInputStream(Path.of(path))) {
             return JSON.parseObject(inputStream, JSONObject.class, JSONReader.Feature.ErrorOnEnumNotMatch);
         } catch (Exception e) {
             log.error(e.getMessage(), e);
@@ -228,19 +227,6 @@ public class FileUtil {
             return file.delete();
         } catch (Exception var2) {
             return false;
-        }
-    }
-
-    public static FileReader getResourceFileReader(String path) {
-        URL url = Thread.currentThread().getContextClassLoader().getResource(path);
-        if (url == null) {
-            throw new FileNotFoundException(path);
-        }
-
-        try {
-            return new FileReader(url.getFile());
-        } catch (java.io.FileNotFoundException e) {
-            throw new FileNotFoundException(path);
         }
     }
 
@@ -418,6 +404,14 @@ public class FileUtil {
             throw new FileNotFoundException(name);
         }
         return in;
+    }
+
+    /**
+     * Reads a classpath resource as characters, from the file system or from inside a jar.
+     * UTF-8; the caller closes the reader.
+     */
+    public static Reader getResourceReader(String name) {
+        return new InputStreamReader(getResourceStream(name), UTF_8);
     }
 
     // ---------- commons-io thin wrappers: FileUtils (file operations) ----------

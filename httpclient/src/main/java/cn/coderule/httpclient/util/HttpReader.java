@@ -96,7 +96,7 @@ public class HttpReader {
 
     private List<String> parseFile() {
         List<String> lines = new ArrayList<>();
-        try (BufferedReader reader = new BufferedReader(FileUtil.getResourceFileReader(path))) {
+        try (BufferedReader reader = new BufferedReader(FileUtil.getResourceReader(path))) {
             String line = reader.readLine();
             while (line != null) {
                 lines.add(line);

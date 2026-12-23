@@ -2,6 +2,8 @@ package cn.coderule.common.util.security;
 
 import com.google.common.hash.Hashing;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import lombok.NonNull;
 import org.apache.commons.codec.digest.HmacUtils;
 
@@ -20,6 +22,16 @@ public class HashUtil {
     @SuppressWarnings("ALL")
     public static String md5(byte[] bytes) {
         return Hashing.md5().hashBytes(bytes).toString();
+    }
+
+    // ---------- JDK MessageDigest: the raw digest, the md5 methods above return the hex ----------
+    public static byte[] md5Bytes(byte[] data) {
+        try {
+            return MessageDigest.getInstance("MD5").digest(data);
+        } catch (NoSuchAlgorithmException e) {
+            // the JDK must provide MD5 on every platform
+            throw new IllegalStateException("MD5 algorithm is not available", e);
+        }
     }
 
     public static int consistentHash(long input, int buckets) {
@@ -44,6 +56,10 @@ public class HashUtil {
 
     public static String sha512(@NonNull String str) {
         return Hashing.sha512().hashBytes(str.getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    public static String sha512(byte[] bytes) {
+        return Hashing.sha512().hashBytes(bytes).toString();
     }
 
     // ---------- commons-codec thin wrappers: HmacUtils ----------

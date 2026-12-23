@@ -2,7 +2,6 @@ package cn.coderule.common.io.buffer.util;
 
 import cn.coderule.common.io.buffer.Buffer;
 import cn.coderule.common.io.buffer.Buffers;
-import cn.coderule.common.lang.type.Pair;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -171,38 +170,34 @@ public class BufferUtilTest {
     }
 
     @Test
-    public void readStringReturnsTheBytesReadAndTheString() {
+    public void readStringReturnsTheString() {
         String str = "héllo";
-        byte[] utf8 = str.getBytes(StandardCharsets.UTF_8);
 
         for (LengthUnit unit : LengthUnit.values()) {
             Buffer buffer = Buffers.allocate(64);
             BufferUtil.writeString(buffer, 3, str, unit);
 
-            Pair<Integer, String> read = BufferUtil.readString(buffer, 3, unit);
+            String read = BufferUtil.readString(buffer, 3, unit);
 
-            assertEquals(unit.size() + utf8.length, read.getLeft(), unit + ": the read should span prefix and bytes");
-            assertEquals(str, read.getRight(), unit + ": the string should round trip");
+            assertEquals(str, read, unit + ": the string should round trip");
         }
 
         Buffer buffer = Buffers.allocate(32);
         BufferUtil.writeString(buffer, 0, str);
-        Pair<Integer, String> read = BufferUtil.readString(buffer, 0);
-        assertEquals(4 + utf8.length, read.getLeft(), "the default unit is INT");
-        assertEquals(str, read.getRight(), "the default unit is INT");
+        String read = BufferUtil.readString(buffer, 0);
+        assertEquals(str, read, "the default unit is INT");
     }
 
     @Test
-    public void readBytesReturnsTheBytesReadAndTheBytes() {
+    public void readBytesReturnsTheBytes() {
         Buffer buffer = Buffers.allocate(64);
         String str = "body";
         byte[] utf8 = str.getBytes(StandardCharsets.UTF_8);
         BufferUtil.writeString(buffer, 2, str, LengthUnit.SHORT);
 
-        Pair<Integer, byte[]> read = BufferUtil.readBytes(buffer, 2, LengthUnit.SHORT);
+        byte[] read = BufferUtil.readBytes(buffer, 2, LengthUnit.SHORT);
 
-        assertEquals(2 + utf8.length, read.getLeft(), "the read should span prefix and bytes");
-        assertArrayEquals(utf8, read.getRight(), "the bytes should round trip");
+        assertArrayEquals(utf8, read, "the bytes should round trip");
     }
 
     @Test
@@ -211,9 +206,7 @@ public class BufferUtilTest {
 
         SocketAddress ipv4 = new InetSocketAddress(InetAddress.getByAddress(new byte[] {127, 0, 0, 1}), 8080);
         BufferUtil.writeSocketAddress(buffer, 0, ipv4, SocketAddressType.IPV4);
-        Pair<Integer, SocketAddress> read4 = BufferUtil.readSocketAddress(buffer, 0, SocketAddressType.IPV4);
-        assertEquals(8, read4.getLeft(), "IPv4 should span 8 bytes");
-        assertEquals(ipv4, read4.getRight(), "IPv4 should round trip");
+        assertEquals(ipv4, BufferUtil.readSocketAddress(buffer, 0, SocketAddressType.IPV4), "IPv4 should round trip");
 
         byte[] raw6 = new byte[16];
         for (int i = 0; i < raw6.length; i++) {
@@ -221,15 +214,12 @@ public class BufferUtilTest {
         }
         SocketAddress ipv6 = new InetSocketAddress(InetAddress.getByAddress(raw6), 443);
         BufferUtil.writeSocketAddress(buffer, 0, ipv6, SocketAddressType.IPV6);
-        Pair<Integer, SocketAddress> read6 = BufferUtil.readSocketAddress(buffer, 0, SocketAddressType.IPV6);
-        assertEquals(20, read6.getLeft(), "IPv6 should span 20 bytes");
-        assertEquals(ipv6, read6.getRight(), "IPv6 should round trip");
+        assertEquals(ipv6, BufferUtil.readSocketAddress(buffer, 0, SocketAddressType.IPV6), "IPv6 should round trip");
 
         UnixDomainSocketAddress file = UnixDomainSocketAddress.of("/tmp/wolf.sock");
         BufferUtil.writeSocketAddress(buffer, 0, file, SocketAddressType.FILE);
-        Pair<Integer, SocketAddress> readFile = BufferUtil.readSocketAddress(buffer, 0, SocketAddressType.FILE);
-        assertEquals(4 + "/tmp/wolf.sock".length(), readFile.getLeft(), "a file address should span the prefix and the path");
-        assertEquals(file, readFile.getRight(), "the file address should round trip");
+        SocketAddress readFile = BufferUtil.readSocketAddress(buffer, 0, SocketAddressType.FILE);
+        assertEquals(file, readFile, "the file address should round trip");
     }
 
     @Test

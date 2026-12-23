@@ -1,7 +1,6 @@
 package cn.coderule.common.io.buffer.util;
 
 import cn.coderule.common.io.buffer.Buffer;
-import cn.coderule.common.lang.type.Pair;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -19,8 +18,7 @@ import java.util.Objects;
  *    socket address is the path as a length-prefixed UTF-8 string (INT prefix)
  *  - a string: a length prefix in the given unit followed by the UTF-8 bytes
  *
- * <p>Every read returns a {@link Pair} whose left is the number of bytes the read spans (the
- * length prefix included), so that the caller advances its own index by it.
+ * <p>Every read returns only the decoded value and leaves the cursor of the buffer untouched.
  */
 public class BufferUtil {
 
@@ -69,46 +67,42 @@ public class BufferUtil {
      * SocketAddressType)}.
      *
      * @param type the type the wire carries no tag for: IPV4, IPV6 or FILE
-     * @return the bytes the address spans (8 for IPv4, 20 for IPv6) and the address
+     * @return the socket address
      * @throws IllegalArgumentException if the type is AUTO, or the port is out of range
      */
-    public static Pair<Integer, SocketAddress> readSocketAddress(Buffer buffer, int index, SocketAddressType type) {
+    public static SocketAddress readSocketAddress(Buffer buffer, int index, SocketAddressType type) {
         Objects.requireNonNull(buffer, "buffer");
         Objects.requireNonNull(type, "type");
 
         return switch (type) {
-            case IPV4 -> Pair.of(8, readInetSocketAddress(buffer, index, 4));
-            case IPV6 -> Pair.of(20, readInetSocketAddress(buffer, index, 16));
-            case FILE -> {
-                Pair<Integer, String> path = readString(buffer, index, LengthUnit.INT);
-                yield Pair.of(path.getLeft(), UnixDomainSocketAddress.of(path.getRight()));
-            }
+            case IPV4 -> readInetSocketAddress(buffer, index, 4);
+            case IPV6 -> readInetSocketAddress(buffer, index, 16);
+            case FILE -> UnixDomainSocketAddress.of(readString(buffer, index, LengthUnit.INT));
             case AUTO -> throw new IllegalArgumentException(
                 "the wire format has no address type: pass IPV4, IPV6 or FILE");
         };
     }
 
-    public static Pair<Integer, String> readString(Buffer buffer, int index) {
+    public static String readString(Buffer buffer, int index) {
         return readString(buffer, index, LengthUnit.INT);
     }
 
-    public static Pair<Integer, String> readString(Buffer buffer, int index, LengthUnit unit) {
-        Pair<Integer, byte[]> read = readBytes(buffer, index, unit);
-        return Pair.of(read.getLeft(), new String(read.getRight(), StandardCharsets.UTF_8));
+    public static String readString(Buffer buffer, int index, LengthUnit unit) {
+        return new String(readBytes(buffer, index, unit), StandardCharsets.UTF_8);
     }
 
-    public static Pair<Integer, byte[]> readBytes(Buffer buffer, int index) {
+    public static byte[] readBytes(Buffer buffer, int index) {
         return readBytes(buffer, index, LengthUnit.INT);
     }
 
-    public static Pair<Integer, byte[]> readBytes(Buffer buffer, int index, LengthUnit unit) {
+    public static byte[] readBytes(Buffer buffer, int index, LengthUnit unit) {
         Objects.requireNonNull(buffer, "buffer");
         Objects.requireNonNull(unit, "unit");
 
         int length = readLength(buffer, index, unit);
         byte[] bytes = new byte[length];
         buffer.get(index + unit.size(), bytes);
-        return Pair.of(unit.size() + length, bytes);
+        return bytes;
     }
 
     private static SocketAddressType resolveSocketAddressType(SocketAddress address, SocketAddressType type) {

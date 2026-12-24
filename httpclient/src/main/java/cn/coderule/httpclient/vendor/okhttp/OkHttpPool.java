@@ -9,13 +9,12 @@ import okhttp3.tls.Certificates;
 import okhttp3.tls.HandshakeCertificates;
 import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.security.KeyStoreUtil;
 import cn.coderule.httpclient.HttpRequestBuilder;
 import cn.coderule.httpclient.util.HttpLoggingInterceptor;
 
 import javax.net.ssl.*;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.List;
@@ -132,13 +131,8 @@ public class OkHttpPool {
 
     private KeyStore getKeyStore(@NonNull String keyStore, String password) {
         try {
-            KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
             File file = new File(keyStore);
-            try (InputStream fis = new FileInputStream(file.getAbsoluteFile())) {
-                ks.load(fis, password.toCharArray());
-            }
-
-            return ks;
+            return KeyStoreUtil.read(file, KeyStore.getDefaultType(), password.toCharArray());
         } catch (Exception e) {
             log.error(e.getMessage(), e);
             throw new IllegalArgumentException("Invalid KeyStore or password");

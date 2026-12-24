@@ -246,4 +246,53 @@ public class BeanUtilTest {
         assertEquals(-1, BeanUtil.compare(null, "a"));
         assertEquals(-1, BeanUtil.compare("a", null, true));
     }
+
+    @Test
+    public void toBeanConvertsAMapIntoABean() {
+        java.util.Map<String, Object> map = new java.util.HashMap<>();
+        map.put("id", 7);
+        map.put("name", "wolf");
+
+        Item item = BeanUtil.toBean(map, Item.class);
+
+        assertEquals(7, item.getId());
+        assertEquals("wolf", item.getName());
+        assertNull(BeanUtil.toBean(null, Item.class), "null source stays null");
+    }
+
+    @Test
+    public void mapToBeanFailsOrSkipsOnBadValuesDependingOnIgnoreError() {
+        java.util.Map<String, Object> map = new java.util.HashMap<>();
+        map.put("id", "not-a-number");
+        map.put("name", "wolf");
+
+        assertThrows(NumberFormatException.class, () -> BeanUtil.mapToBean(map, Item.class, false),
+            "without ignoreError the conversion failure propagates");
+
+        Item lenient = BeanUtil.mapToBean(map, Item.class, true);
+        assertNull(lenient.getId(), "with ignoreError the bad value is skipped");
+        assertEquals("wolf", lenient.getName(), "the good values still come across");
+    }
+
+    @Test
+    public void copyToListBuildsTargetBeans() {
+        java.util.Map<String, Object> first = new java.util.HashMap<>();
+        first.put("id", 1);
+        first.put("name", "a");
+        java.util.Map<String, Object> second = new java.util.HashMap<>();
+        second.put("id", 2);
+        second.put("name", "b");
+
+        java.util.List<Item> items = BeanUtil.copyToList(java.util.List.of(first, second), Item.class);
+
+        assertEquals(2, items.size());
+        assertEquals("a", items.get(0).getName());
+        assertEquals(2, items.get(1).getId());
+    }
+
+    @lombok.Data
+    public static class Item {
+        private Integer id;
+        private String name;
+    }
 }

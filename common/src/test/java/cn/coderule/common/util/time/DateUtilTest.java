@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -412,5 +413,41 @@ public class DateUtilTest {
 
         assertEquals(expected, DateUtil.asLocalDateTime(date));
         assertThrows(NullPointerException.class, () -> DateUtil.asLocalDateTime((java.util.Date) null));
+    }
+
+    @Test
+    public void betweenCountsUnitsSigned() {
+        LocalDateTime start = LocalDateTime.of(2024, 1, 1, 0, 0);
+        LocalDateTime end = LocalDateTime.of(2024, 1, 3, 12, 0);
+
+        assertEquals(2, DateUtil.between(start, end, ChronoUnit.DAYS));
+        assertEquals(-2, DateUtil.between(end, start, ChronoUnit.DAYS), "negative when reversed");
+        assertEquals(60, DateUtil.between(start, end, ChronoUnit.HOURS));
+    }
+
+    @Test
+    public void isInIsAClosedRangeWithSwappableEnds() {
+        LocalDateTime start = LocalDateTime.of(2024, 1, 1, 0, 0);
+        LocalDateTime end = LocalDateTime.of(2024, 1, 2, 0, 0);
+
+        assertTrue(DateUtil.isIn(start, start, end), "the begin is inclusive");
+        assertTrue(DateUtil.isIn(end, start, end), "the end is inclusive");
+        assertTrue(DateUtil.isIn(start, end, start), "start and end may be swapped");
+        assertFalse(DateUtil.isIn(end.plusSeconds(1), start, end), "the comparison runs at millisecond precision");
+    }
+
+    @Test
+    public void isOverlapCountsTouchingEndpoints() {
+        LocalDateTime a1 = LocalDateTime.of(2024, 1, 1, 0, 0);
+        LocalDateTime a2 = LocalDateTime.of(2024, 1, 5, 0, 0);
+        LocalDateTime b1 = LocalDateTime.of(2024, 1, 4, 0, 0);
+        LocalDateTime b2 = LocalDateTime.of(2024, 1, 8, 0, 0);
+
+        assertTrue(DateUtil.isOverlap(a1, a2, b1, b2));
+        assertTrue(DateUtil.isOverlap(a1, a2, a2, b2), "touching endpoints count as overlap");
+
+        LocalDateTime d1 = LocalDateTime.of(2024, 1, 6, 0, 0);
+        LocalDateTime d2 = LocalDateTime.of(2024, 1, 9, 0, 0);
+        assertFalse(DateUtil.isOverlap(a1, a2, d1, d2), "a gap means no overlap");
     }
 }

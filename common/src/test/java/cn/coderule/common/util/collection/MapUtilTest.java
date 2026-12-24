@@ -314,4 +314,71 @@ public class MapUtilTest {
         map.put("a", "b");
         assertEquals("b", map.get("a"));
     }
+
+    @Test
+    public void typedGettersAreLenient() {
+        Map<String, Object> map = new HashMap<>();
+        map.put("a", "12");
+        map.put("b", " 12 ");
+        map.put("c", "1,234");
+        map.put("d", 12.9);
+        map.put("e", true);
+        map.put("f", "");
+        map.put("g", "abc");
+
+        assertEquals(12, MapUtil.getInt(map, "a"));
+        assertEquals(12, MapUtil.getInt(map, "b"));
+        assertEquals(1234, MapUtil.getInt(map, "c"), "thousand separators are accepted");
+        assertEquals(12, MapUtil.getInt(map, "d"), "decimals truncate");
+        assertEquals(1, MapUtil.getInt(map, "e"), "true becomes 1");
+        assertNull(MapUtil.getInt(map, "f"), "an empty value is null");
+        assertThrows(NumberFormatException.class, () -> MapUtil.getInt(map, "g"), "garbage fails loudly");
+
+        assertEquals("12.9", MapUtil.getStr(map, "d"), "the value's own string form, no truncation");
+        assertEquals(12L, MapUtil.getLong(map, "a"));
+        assertEquals(12.9, MapUtil.getDouble(map, "d"));
+        assertEquals(true, MapUtil.getBool(map, "e"));
+        assertEquals(-1, MapUtil.getInt(map, "missing", -1));
+        assertNull(MapUtil.getInt(null, "a"));
+    }
+
+    @Test
+    public void typedGetWithAClass() {
+        Map<String, Object> map = new HashMap<>();
+        map.put("port", "8080");
+
+        assertEquals(8080, MapUtil.get(map, "port", Integer.class));
+        assertEquals(8080L, MapUtil.get(map, "port", Long.class));
+        assertEquals(-1, MapUtil.get(map, "missing", Integer.class, -1));
+    }
+
+    @Test
+    public void renameKeyRenamesInPlaceAndCamelCaseKeys() {
+        Map<String, Integer> map = new HashMap<>();
+        map.put("old", 1);
+
+        Map<String, Integer> renamed = MapUtil.renameKey(map, "old", "new");
+
+        assertSame(map, renamed, "the rename happens in place, the same map comes back");
+        assertEquals(1, renamed.get("new"));
+        assertFalse(renamed.containsKey("old"));
+        assertThrows(IllegalArgumentException.class, () -> MapUtil.renameKey(map, "new", "new"),
+            "renaming onto an existing key fails");
+
+        Map<String, Integer> snake = new HashMap<>();
+        snake.put("server_port", 8080);
+        assertTrue(MapUtil.toCamelCaseMap(snake).containsKey("serverPort"));
+    }
+
+    @Test
+    public void joinAndSortJoin() {
+        Map<String, Integer> map = new java.util.LinkedHashMap<>();
+        map.put("b", 2);
+        map.put("a", 1);
+
+        assertEquals("b=2&a=1", MapUtil.join(map, "&", "="), "entry order is the map order");
+
+        assertEquals("a=1&b=2", MapUtil.sortJoin(map, "&", "="), "sorted by key");
+        assertEquals("a=1&b=2secret", MapUtil.sortJoin(map, "&", "=", "secret"), "otherParams are appended at the end");
+    }
 }

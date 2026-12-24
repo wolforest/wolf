@@ -758,4 +758,29 @@ public class StringUtilTest {
         assertEquals("a,b", StringUtil.joinSkipBlank(",", "a", null, "b"));
         assertEquals("a,b", StringUtil.joinSkipBlank(",", null, "a", " ", "b", ""));
     }
+
+    @Test
+    public void unescapeHtmlReversesTheEscape() {
+        assertEquals("<a b='c'>", StringUtil.unescapeHtml("&lt;a b=&#39;c&#39;&gt;"));
+        assertEquals("a&b", StringUtil.unescapeHtml("a&amp;b"));
+        assertEquals("<a>", StringUtil.unescapeHtml(StringUtil.escapeHtml("<a>")), "escape and unescape are inverse");
+
+        assertEquals("  ", StringUtil.unescapeHtml("  "), "blank input comes back unchanged");
+        assertNull(StringUtil.unescapeHtml(null));
+    }
+
+    @Test
+    public void unescapeXmlReversesTheEscape() {
+        assertEquals("<a>&b</a>", StringUtil.unescapeXml("&lt;a&gt;&amp;b&lt;/a&gt;"));
+        assertNull(StringUtil.unescapeXml(null));
+    }
+
+    @Test
+    public void nanoIdHasTheDocumentedShape() {
+        String id = StringUtil.nanoId();
+        assertEquals(21, id.length());
+        assertTrue(id.matches("[A-Za-z0-9_-]+"), "url-safe alphabet: " + id);
+
+        assertEquals(10, StringUtil.nanoId(10).length());
+    }
 }

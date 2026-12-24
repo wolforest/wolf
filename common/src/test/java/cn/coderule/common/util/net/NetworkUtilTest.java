@@ -7,7 +7,9 @@ import java.net.InetSocketAddress;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NetworkUtilTest {
 
@@ -109,5 +111,17 @@ public class NetworkUtilTest {
             () -> NetworkUtil.bytes2SocketAddress(badPort),
             "a port out of range is refused"
         );
+    }
+
+    @Test
+    public void portAvailability() throws Exception {
+        int free = NetworkUtil.getUsableLocalPort();
+
+        assertTrue(free > 0);
+        assertTrue(NetworkUtil.isUsableLocalPort(free), "a freshly found port binds");
+
+        try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
+            assertFalse(NetworkUtil.isUsableLocalPort(socket.getLocalPort()), "a bound port is not usable");
+        }
     }
 }

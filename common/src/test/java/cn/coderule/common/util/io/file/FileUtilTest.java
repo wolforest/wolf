@@ -8,6 +8,7 @@ import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -294,5 +295,36 @@ public class FileUtilTest {
 
         SystemException e = assertThrows(SystemException.class, () -> FileUtil.readJSON(missing));
         assertTrue(e.getMessage().contains(missing), e.getMessage());
+    }
+
+    @Test
+    public void getTypeRecognizesTheMagicNumber(@TempDir Path dir) throws Exception {
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x00, 0x10};
+        Path file = dir.resolve("pic.jpg");
+        Files.write(file, jpeg);
+
+        assertEquals("jpg", FileUtil.getType(file.toFile()));
+
+        boolean[] closed = {false};
+        InputStream in = new ByteArrayInputStream(jpeg) {
+            @Override
+            public void close() {
+                closed[0] = true;
+            }
+        };
+        assertEquals("jpg", FileUtil.getType(in));
+        assertFalse(closed[0], "the caller's stream is not closed");
+    }
+
+    @Test
+    public void unknownTypesFallBackToTheExtensionAndComeBackNullWithoutOne(@TempDir Path dir) throws Exception {
+        byte[] unknownBytes = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+        Path withExtension = dir.resolve("blob.bin");
+        Path withoutExtension = dir.resolve("blob");
+        Files.write(withExtension, unknownBytes);
+        Files.write(withoutExtension, unknownBytes);
+
+        assertEquals("bin", FileUtil.getType(withExtension.toFile()), "the file variant falls back to the extension");
+        assertEquals("", FileUtil.getType(withoutExtension.toFile()), "no extension and no magic number: an empty string");
     }
 }

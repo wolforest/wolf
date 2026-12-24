@@ -24,6 +24,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import java.util.zip.InflaterInputStream;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
@@ -269,6 +270,71 @@ public class CompressUtilTest {
         }
 
         assertFalse(Files.exists(evil), "no file is written outside the output directory");
+    }
+
+    @Test
+    public void unzipReadsAStreamAndClosesIt(@TempDir Path dir) throws IOException {
+        ByteArrayOutputStream zipBytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zipOut = new ZipOutputStream(zipBytes, UTF_8)) {
+            zipOut.putNextEntry(new ZipEntry("a.txt"));
+            zipOut.write("a".getBytes(UTF_8));
+            zipOut.closeEntry();
+            zipOut.putNextEntry(new ZipEntry("sub/b.txt"));
+            zipOut.write("b".getBytes(UTF_8));
+            zipOut.closeEntry();
+        }
+
+        CloseTrackingInputStream in = new CloseTrackingInputStream(zipBytes.toByteArray());
+        Path out = dir.resolve("out");
+
+        File extracted = CompressUtil.unzip(in, out.toFile());
+
+        assertEquals(out.toFile(), extracted);
+        assertEquals("a", Files.readString(out.resolve("a.txt")));
+        assertEquals("b", Files.readString(out.resolve("sub").resolve("b.txt")));
+        assertTrue(in.closed, "the stream is closed once the archive is done");
+    }
+
+    @Test
+    public void unzipFileBytesExtractsASingleEntry(@TempDir Path dir) throws IOException {
+        Path a = write(dir.resolve("a.txt"), "payload");
+        Path zip = dir.resolve("single.zip");
+
+        CompressUtil.zip(zip.toFile(), a.toFile());
+
+        assertArrayEquals("payload".getBytes(UTF_8), CompressUtil.unzipFileBytes(zip.toString(), "a.txt"));
+        assertArrayEquals("payload".getBytes(UTF_8), CompressUtil.unzipFileBytes(zip.toFile(), "a.txt"));
+    }
+
+    @Test
+    public void readHandsEveryEntryToTheConsumer(@TempDir Path dir) throws IOException {
+        Path a = write(dir.resolve("a.txt"), "a");
+        Path b = write(dir.resolve("b.txt"), "b");
+        Path zip = dir.resolve("names.zip");
+
+        CompressUtil.zip(zip.toFile(), a.toFile(), b.toFile());
+
+        List<String> names = new ArrayList<>();
+        try (ZipFile zipFile = new ZipFile(zip.toFile())) {
+            CompressUtil.read(zipFile, entry -> names.add(entry.getName()));
+        }
+
+        assertTrue(names.contains("a.txt"));
+        assertTrue(names.contains("b.txt"));
+    }
+
+    private static class CloseTrackingInputStream extends ByteArrayInputStream {
+        private boolean closed;
+
+        CloseTrackingInputStream(byte[] data) {
+            super(data);
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            super.close();
+        }
     }
 
     private static List<byte[]> samples() {

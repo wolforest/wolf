@@ -24,4 +24,31 @@ public class PasswordTest {
         assertEquals(32, encrypted.length(), "truncated sha512 hex");
         assertTrue(encrypted.matches("[0-9a-f]{32}"));
     }
+
+    @Test
+    public void bcryptRoundTrip() {
+        String hashed = Password.encryptV2("secret");
+
+        assertTrue(hashed.startsWith("$2a$10$"), "default cost 10: " + hashed);
+        assertTrue(Password.matchV2("secret", hashed));
+        assertFalse(Password.matchV2("wrong", hashed));
+        assertFalse(Password.matchV2("secret", "not-a-hash"), "a malformed hash is false, not an exception");
+    }
+
+    @Test
+    public void bcryptCostIsConfigurable() {
+        String hashed = Password.encryptV2("secret", 12);
+
+        assertTrue(hashed.startsWith("$2a$12$"), "the requested cost lands in the hash: " + hashed);
+        assertTrue(Password.matchV2("secret", hashed));
+    }
+
+    @Test
+    public void oldAndNewHashesAreDifferentWorlds() {
+        String salt = Password.createSalt();
+
+        // the legacy digest is a 32-char hex, the BCrypt one a $2a$ string; they never verify each other
+        String legacy = Password.encrypt("secret", salt);
+        assertFalse(Password.matchV2("secret", legacy));
+    }
 }

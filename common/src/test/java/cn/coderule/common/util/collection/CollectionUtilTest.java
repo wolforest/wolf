@@ -544,4 +544,58 @@ public class CollectionUtilTest {
         assertThrows(NullPointerException.class, () -> CollectionUtil.join(null, java.util.Collections.emptyList()));
         assertThrows(NullPointerException.class, () -> CollectionUtil.join(",", null));
     }
+
+    @Test
+    public void toMapKeepsTheLaterElementOnDuplicateKeys() {
+        List<Item> items = List.of(item(1L, "a", 3), item(2L, "b", 1), item(1L, "c", 2));
+
+        java.util.Map<Long, String> byId = CollectionUtil.toMap(items, Item::getId, Item::getName);
+
+        assertEquals(2, byId.size());
+        assertEquals("c", byId.get(1L), "unlike Collectors.toMap, duplicate keys take the later element");
+        assertEquals("b", byId.get(2L));
+        assertTrue(CollectionUtil.toMap(List.of(), Item::getId, Item::getName).isEmpty());
+    }
+
+    @Test
+    public void fieldAccessByPropertyName() {
+        List<Item> items = List.of(item(1L, "b", 3), item(2L, "a", 1));
+
+        assertEquals(java.util.List.of(3, 1), CollectionUtil.getFieldValues(items, "price"));
+        assertEquals(java.util.List.of(3, 1), CollectionUtil.getFieldValues(items, "price", Integer.class));
+
+        java.util.Map<Long, Item> byId = CollectionUtil.fieldValueMap(items, "id");
+        assertEquals("b", byId.get(1L).getName());
+
+        Item found = CollectionUtil.findOneByField(items, "name", "a");
+        assertEquals(1, found.getPrice());
+        assertNull(CollectionUtil.findOneByField(items, "name", "missing"));
+    }
+
+    @Test
+    public void sortByPropertySortsACopyAndNeverMutatesTheInput() {
+        // an immutable list would make hutool's in-place sort throw
+        List<Item> immutable = List.of(item(1L, "b", 3), item(2L, "a", 1));
+
+        List<Item> sorted = CollectionUtil.sortByProperty(immutable, "price");
+
+        assertEquals("a", sorted.get(0).getName());
+        assertEquals("b", sorted.get(1).getName());
+        assertEquals("b", immutable.get(0).getName(), "the input list keeps its order");
+    }
+
+    private static Item item(Long id, String name, Integer price) {
+        Item item = new Item();
+        item.setId(id);
+        item.setName(name);
+        item.setPrice(price);
+        return item;
+    }
+
+    @lombok.Data
+    static class Item {
+        private Long id;
+        private String name;
+        private Integer price;
+    }
 }

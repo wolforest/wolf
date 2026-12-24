@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -129,5 +130,32 @@ public class ArrayUtilTest {
         assertEquals(0, ArrayUtil.nullToEmpty(new String[0]).length);
         assertEquals(0, ArrayUtil.nullToEmpty((Long[]) null).length);
         assertEquals(1, ArrayUtil.nullToEmpty(new Long[]{1L}).length);
+    }
+
+    @Test
+    public void primitiveContains() {
+        assertTrue(ArrayUtil.contains(new int[]{1, 2}, 2));
+        assertFalse(ArrayUtil.contains(new int[]{1}, 2));
+        assertTrue(ArrayUtil.contains(new long[]{1L}, 1L));
+        assertTrue(ArrayUtil.contains(new byte[]{1}, (byte) 1));
+        assertTrue(ArrayUtil.contains(new short[]{1}, (short) 1));
+        assertTrue(ArrayUtil.contains(new char[]{'a'}, 'a'));
+        assertTrue(ArrayUtil.contains(new double[]{1.5}, 1.5));
+        assertTrue(ArrayUtil.contains(new float[]{1.5f}, 1.5f));
+        assertTrue(ArrayUtil.contains(new boolean[]{true}, true));
+        assertFalse(ArrayUtil.contains(new boolean[0], true));
+    }
+
+    @Test
+    public void primitiveMaxAndMin() {
+        assertEquals(3, ArrayUtil.max(1, 3, 2));
+        assertEquals(1, ArrayUtil.min(3, 1, 2));
+        assertEquals(3L, ArrayUtil.max(1L, 3L));
+        assertEquals(1L, ArrayUtil.min(3L, 1L));
+        assertEquals(3.5, ArrayUtil.max(1.5, 3.5));
+        assertEquals(1.5, ArrayUtil.min(3.5, 1.5));
+
+        assertThrows(java.util.NoSuchElementException.class, ArrayUtil::max, "an empty array has no maximum");
+        assertThrows(java.util.NoSuchElementException.class, () -> ArrayUtil.min(new int[0]));
     }
 }

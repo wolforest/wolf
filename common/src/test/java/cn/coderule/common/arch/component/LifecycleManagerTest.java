@@ -1,4 +1,4 @@
-package cn.coderule.common.arch.service;
+package cn.coderule.common.arch.component;
 
 import java.util.ArrayList;
 import java.util.List;

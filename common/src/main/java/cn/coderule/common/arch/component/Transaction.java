@@ -1,4 +1,4 @@
-package cn.coderule.common.arch.service;
+package cn.coderule.common.arch.component;
 
 public interface Transaction {
     void begin() throws Exception;

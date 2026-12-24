@@ -5,6 +5,8 @@ import com.google.common.base.CharMatcher;
 import com.google.common.base.Joiner;
 import com.google.common.base.Splitter;
 import com.google.common.html.HtmlEscapers;
+import cn.hutool.core.util.EscapeUtil;
+import cn.hutool.core.util.IdUtil;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.NonNull;
@@ -558,6 +560,17 @@ public class StringUtil {
         return UUID.randomUUID().toString().replace("-", "");
     }
 
+    // ---------- hutool thin wrappers: IdUtil ----------
+    /** a 21-char URL-safe id (A-Za-z0-9_-), from a secure random */
+    public static String nanoId() {
+        return IdUtil.nanoId();
+    }
+
+    /** the alphabet is A-Za-z0-9_-; ids below 9 chars carry no collision safety */
+    public static String nanoId(int length) {
+        return IdUtil.nanoId(length);
+    }
+
     public static String remove(String s, @NonNull Collection<String> subs) {
         if (subs.isEmpty()) {
             throw new IllegalArgumentException("StringUtil.remove subs can't be empty");
@@ -696,6 +709,22 @@ public class StringUtil {
             return html;
         }
         return HtmlEscapers.htmlEscaper().escape(html);
+    }
+
+    // ---------- hutool thin wrappers: EscapeUtil (unescape) ----------
+    /** the counterpart of escapeHtml; named entities like &amp; and numeric ones like &#39; both decode */
+    public static String unescapeHtml(String html) {
+        if (isBlank(html)) {
+            return html;
+        }
+        return EscapeUtil.unescapeHtml4(html);
+    }
+
+    public static String unescapeXml(String xml) {
+        if (isBlank(xml)) {
+            return xml;
+        }
+        return EscapeUtil.unescapeXml(xml);
     }
 
     public static String escapeCsvSpecialCharacters(String data) {

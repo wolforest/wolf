@@ -1,12 +1,14 @@
 package cn.coderule.common.util.lang.time;
 
 import cn.coderule.common.util.lang.StringUtil;
+import cn.hutool.core.date.LocalDateTimeUtil;
 import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
 import lombok.NonNull;
 
 import java.text.SimpleDateFormat;
 import java.time.*;
+import java.time.chrono.ChronoLocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalField;
 import java.time.temporal.WeekFields;
@@ -366,5 +368,22 @@ public class DateUtil {
             cal.get(Calendar.SECOND),
             cal.get(Calendar.MILLISECOND)
         );
+    }
+
+    // ---------- hutool thin wrappers: LocalDateTimeUtil ----------
+    /** signed unit count from start to end; negative when end is before start */
+    public static long between(LocalDateTime start, LocalDateTime end, ChronoUnit unit) {
+        return LocalDateTimeUtil.between(start, end, unit);
+    }
+
+    /** closed range at millisecond precision, both ends inclusive; start and end may be swapped; null arguments throw IllegalArgumentException */
+    public static boolean isIn(ChronoLocalDateTime<?> date, ChronoLocalDateTime<?> start, ChronoLocalDateTime<?> end) {
+        return LocalDateTimeUtil.isIn(date, start, end);
+    }
+
+    /** the two closed intervals overlap, touching endpoints count as overlap */
+    public static boolean isOverlap(ChronoLocalDateTime<?> start1, ChronoLocalDateTime<?> end1,
+        ChronoLocalDateTime<?> start2, ChronoLocalDateTime<?> end2) {
+        return LocalDateTimeUtil.isOverlap(start1, end1, start2, end2);
     }
 }

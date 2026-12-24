@@ -1,6 +1,7 @@
 package cn.coderule.common.util.net;
 
 import cn.coderule.common.util.lang.SystemUtil;
+import cn.hutool.core.net.NetUtil;
 import io.netty.channel.Channel;
 import java.io.File;
 import java.io.IOException;
@@ -384,6 +385,17 @@ public class NetworkUtil {
         }
 
         return null;
+    }
+
+    // ---------- hutool thin wrappers: NetUtil ----------
+    /** true when a server socket can bind the port right now */
+    public static boolean isUsableLocalPort(int port) {
+        return NetUtil.isUsableLocalPort(port);
+    }
+
+    /** a port that is free right now */
+    public static int getUsableLocalPort() {
+        return NetUtil.getUsableLocalPort();
     }
 
 }

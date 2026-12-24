@@ -1,10 +1,15 @@
 package cn.coderule.common.util.security;
 
 import com.google.common.hash.Hashing;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import lombok.NonNull;
+import org.apache.commons.codec.binary.Hex;
 import org.apache.commons.codec.digest.HmacUtils;
 
 /**
@@ -26,12 +31,7 @@ public class HashUtil {
 
     // ---------- JDK MessageDigest: the raw digest, the md5 methods above return the hex ----------
     public static byte[] md5Bytes(byte[] data) {
-        try {
-            return MessageDigest.getInstance("MD5").digest(data);
-        } catch (NoSuchAlgorithmException e) {
-            // the JDK must provide MD5 on every platform
-            throw new IllegalStateException("MD5 algorithm is not available", e);
-        }
+        return newMessageDigest("MD5").digest(data);
     }
 
     public static int consistentHash(long input, int buckets) {
@@ -60,6 +60,73 @@ public class HashUtil {
 
     public static String sha512(byte[] bytes) {
         return Hashing.sha512().hashBytes(bytes).toString();
+    }
+
+    public static String sha256(@NonNull String str) {
+        return Hashing.sha256().hashBytes(str.getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    public static String sha256(byte[] bytes) {
+        return Hashing.sha256().hashBytes(bytes).toString();
+    }
+
+    /** sha1 via the JDK: Guava's Hashing.sha1() is deprecated */
+    public static String sha1(@NonNull String str) {
+        return Hex.encodeHexString(newMessageDigest("SHA-1").digest(str.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    public static String sha1(byte[] data) {
+        return Hex.encodeHexString(newMessageDigest("SHA-1").digest(data));
+    }
+
+    // ---------- JDK MessageDigest: streaming digests, the caller's stream is not closed ----------
+    public static String md5(InputStream in) throws IOException {
+        return digestHex("MD5", in);
+    }
+
+    public static String md5(File file) throws IOException {
+        return digestFile("MD5", file);
+    }
+
+    public static String sha1(InputStream in) throws IOException {
+        return digestHex("SHA-1", in);
+    }
+
+    public static String sha1(File file) throws IOException {
+        return digestFile("SHA-1", file);
+    }
+
+    public static String sha256(InputStream in) throws IOException {
+        return digestHex("SHA-256", in);
+    }
+
+    public static String sha256(File file) throws IOException {
+        return digestFile("SHA-256", file);
+    }
+
+    private static String digestHex(String algorithm, InputStream in) throws IOException {
+        MessageDigest digest = newMessageDigest(algorithm);
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            digest.update(buffer, 0, read);
+        }
+        return Hex.encodeHexString(digest.digest());
+    }
+
+    private static String digestFile(String algorithm, File file) throws IOException {
+        try (InputStream in = new FileInputStream(file)) {
+            return digestHex(algorithm, in);
+        }
+    }
+
+    private static MessageDigest newMessageDigest(String algorithm) {
+        try {
+            return MessageDigest.getInstance(algorithm);
+        } catch (NoSuchAlgorithmException e) {
+            // every JDK must provide MD5, SHA-1 and SHA-256
+            throw new IllegalStateException(algorithm + " algorithm is not available", e);
+        }
     }
 
     // ---------- commons-codec thin wrappers: HmacUtils ----------

@@ -237,4 +237,86 @@ public class MapUtil {
     public static <K, V> Map<K, V> deepCopy(Map<K, V> source) {
         return JSON.copy(source, JSONWriter.Feature.WriteMapNullValue);
     }
+
+    // ---------- hutool thin wrappers: cn.hutool.core.map.MapUtil (typed lookup, lenient) ----------
+    /**
+     * Lenient typed lookup: "1,234" → 1234, 12.9 → 12, true → 1, "" → null; an unparseable
+     * value like "abc" throws NumberFormatException.
+     */
+    public static String getStr(Map<?, ?> map, Object key) {
+        return cn.hutool.core.map.MapUtil.getStr(map, key);
+    }
+
+    public static String getStr(Map<?, ?> map, Object key, String defaultValue) {
+        return cn.hutool.core.map.MapUtil.getStr(map, key, defaultValue);
+    }
+
+    public static Integer getInt(Map<?, ?> map, Object key) {
+        return cn.hutool.core.map.MapUtil.getInt(map, key);
+    }
+
+    public static Integer getInt(Map<?, ?> map, Object key, Integer defaultValue) {
+        return cn.hutool.core.map.MapUtil.getInt(map, key, defaultValue);
+    }
+
+    public static Long getLong(Map<?, ?> map, Object key) {
+        return cn.hutool.core.map.MapUtil.getLong(map, key);
+    }
+
+    public static Long getLong(Map<?, ?> map, Object key, Long defaultValue) {
+        return cn.hutool.core.map.MapUtil.getLong(map, key, defaultValue);
+    }
+
+    public static Double getDouble(Map<?, ?> map, Object key) {
+        return cn.hutool.core.map.MapUtil.getDouble(map, key);
+    }
+
+    public static Double getDouble(Map<?, ?> map, Object key, Double defaultValue) {
+        return cn.hutool.core.map.MapUtil.getDouble(map, key, defaultValue);
+    }
+
+    public static Float getFloat(Map<?, ?> map, Object key) {
+        return cn.hutool.core.map.MapUtil.getFloat(map, key);
+    }
+
+    public static Float getFloat(Map<?, ?> map, Object key, Float defaultValue) {
+        return cn.hutool.core.map.MapUtil.getFloat(map, key, defaultValue);
+    }
+
+    public static Boolean getBool(Map<?, ?> map, Object key) {
+        return cn.hutool.core.map.MapUtil.getBool(map, key);
+    }
+
+    public static Boolean getBool(Map<?, ?> map, Object key, Boolean defaultValue) {
+        return cn.hutool.core.map.MapUtil.getBool(map, key, defaultValue);
+    }
+
+    /** converts the value through Convert, same leniency as the typed getters above */
+    public static <T> T get(Map<?, ?> map, Object key, Class<T> targetClass) {
+        return cn.hutool.core.map.MapUtil.get(map, key, targetClass);
+    }
+
+    public static <T> T get(Map<?, ?> map, Object key, Class<T> targetClass, T defaultValue) {
+        return cn.hutool.core.map.MapUtil.get(map, key, targetClass, defaultValue);
+    }
+
+    /** renames the key in place and returns the same map; IllegalArgumentException when newKey already exists */
+    public static <K, V> Map<K, V> renameKey(Map<K, V> map, K oldKey, K newKey) {
+        return cn.hutool.core.map.MapUtil.renameKey(map, oldKey, newKey);
+    }
+
+    /** converts underscore keys to camelCase, a new map */
+    public static <K, V> Map<K, V> toCamelCaseMap(Map<K, V> map) {
+        return cn.hutool.core.map.MapUtil.toCamelCaseMap(map);
+    }
+
+    /** null keys and values are joined as "null" */
+    public static <K, V> String join(Map<K, V> map, String entrySeparator, String keyValueSeparator) {
+        return cn.hutool.core.map.MapUtil.join(map, entrySeparator, keyValueSeparator);
+    }
+
+    /** entries joined in key order, for signatures; otherParams are appended at the end, e.g. the signing secret */
+    public static String sortJoin(Map<?, ?> map, String entrySeparator, String keyValueSeparator, String... otherParams) {
+        return cn.hutool.core.map.MapUtil.sortJoin(map, entrySeparator, keyValueSeparator, false, otherParams);
+    }
 }

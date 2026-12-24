@@ -14,6 +14,8 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOCase;
 import org.apache.commons.io.IOUtils;
+import cn.hutool.core.io.FileTypeUtil;
+import cn.hutool.core.io.IORuntimeException;
 import org.springframework.core.io.Resource;
 import org.springframework.util.FileCopyUtils;
 import cn.coderule.common.lang.exception.lang.FileNotFoundException;
@@ -524,5 +526,33 @@ public class FileUtil {
     /** the parent directories are created when missing */
     public static FileOutputStream openOutputStream(File file, boolean append) throws IOException {
         return FileUtils.openOutputStream(file, append);
+    }
+
+    // ---------- hutool thin wrappers: FileTypeUtil (magic numbers) ----------
+    /**
+     * The type from the magic number, e.g. "jpg", "pdf"; the stream variant comes back null when
+     * unrecognized, the file variant falls back to the file's extension (an empty string when it
+     * has none); the caller's stream is not closed.
+     */
+    public static String getType(InputStream in) throws IOException {
+        try {
+            return FileTypeUtil.getType(in);
+        } catch (IORuntimeException e) {
+            throw toIOException(e);
+        }
+    }
+
+    public static String getType(File file) throws IOException {
+        try {
+            return FileTypeUtil.getType(file);
+        } catch (IORuntimeException e) {
+            throw toIOException(e);
+        }
+    }
+
+    private static IOException toIOException(IORuntimeException e) {
+        return e.getCause() instanceof IOException io
+            ? io
+            : new IOException(e.getMessage(), e);
     }
 }

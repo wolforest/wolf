@@ -1,5 +1,6 @@
 package cn.coderule.common.util.collection;
 
+import java.util.Arrays;
 import org.apache.commons.lang3.ArrayUtils;
 
 /**
@@ -113,5 +114,63 @@ public class ArrayUtil {
 
     public static Long[] nullToEmpty(Long[] array) {
         return ArrayUtils.nullToEmpty(array);
+    }
+
+    // ---------- commons-lang3 thin wrappers: ArrayUtils (primitive contains) ----------
+    public static boolean contains(boolean[] array, boolean value) {
+        return ArrayUtils.contains(array, value);
+    }
+
+    public static boolean contains(byte[] array, byte value) {
+        return ArrayUtils.contains(array, value);
+    }
+
+    public static boolean contains(char[] array, char value) {
+        return ArrayUtils.contains(array, value);
+    }
+
+    public static boolean contains(double[] array, double value) {
+        return ArrayUtils.contains(array, value);
+    }
+
+    public static boolean contains(float[] array, float value) {
+        return ArrayUtils.contains(array, value);
+    }
+
+    public static boolean contains(int[] array, int value) {
+        return ArrayUtils.contains(array, value);
+    }
+
+    public static boolean contains(long[] array, long value) {
+        return ArrayUtils.contains(array, value);
+    }
+
+    public static boolean contains(short[] array, short value) {
+        return ArrayUtils.contains(array, value);
+    }
+
+    // ---------- JDK streams: primitive max/min, an empty array throws NoSuchElementException ----------
+    public static int max(int... values) {
+        return Arrays.stream(values).max().getAsInt();
+    }
+
+    public static long max(long... values) {
+        return Arrays.stream(values).max().getAsLong();
+    }
+
+    public static double max(double... values) {
+        return Arrays.stream(values).max().getAsDouble();
+    }
+
+    public static int min(int... values) {
+        return Arrays.stream(values).min().getAsInt();
+    }
+
+    public static long min(long... values) {
+        return Arrays.stream(values).min().getAsLong();
+    }
+
+    public static double min(double... values) {
+        return Arrays.stream(values).min().getAsDouble();
     }
 }

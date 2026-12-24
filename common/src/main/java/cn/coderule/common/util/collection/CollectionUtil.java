@@ -2,6 +2,8 @@ package cn.coderule.common.util.collection;
 
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
+import cn.hutool.core.collection.CollStreamUtil;
+import cn.hutool.core.collection.CollUtil;
 import lombok.NonNull;
 import cn.coderule.common.lang.exception.lang.IllegalArgumentException;
 
@@ -328,5 +330,37 @@ public class CollectionUtil {
         }
 
         return false;
+    }
+
+    // ---------- hutool thin wrappers: CollStreamUtil ----------
+    /** duplicate keys: the later element wins, unlike Collectors.toMap which throws */
+    public static <E, K, V> Map<K, V> toMap(Collection<E> collection, Function<E, K> key, Function<E, V> value) {
+        return CollStreamUtil.toMap(collection, key, value);
+    }
+
+    // ---------- hutool thin wrappers: CollUtil (field access by property name) ----------
+    public static List<Object> getFieldValues(Iterable<?> iterable, String fieldName) {
+        return CollUtil.getFieldValues(iterable, fieldName);
+    }
+
+    public static <T> List<T> getFieldValues(Iterable<?> iterable, String fieldName, Class<T> fieldType) {
+        return CollUtil.getFieldValues(iterable, fieldName, fieldType);
+    }
+
+    /** keyed by the field value, the element itself as the value; duplicate keys: later wins */
+    public static <K, V> Map<K, V> fieldValueMap(Iterable<V> iterable, String fieldName) {
+        return CollUtil.fieldValueMap(iterable, fieldName);
+    }
+
+    /** the first element whose field equals the value; null when none matches */
+    public static <T> T findOneByField(Iterable<T> iterable, String fieldName, Object fieldValue) {
+        return CollUtil.findOneByField(iterable, fieldName, fieldValue);
+    }
+
+    /** sorts a copy by the property value; the passed collection is never mutated */
+    public static <T> List<T> sortByProperty(Collection<T> collection, String propertyName) {
+        List<T> sorted = new ArrayList<>(collection);
+        CollUtil.sortByProperty(sorted, propertyName);
+        return sorted;
     }
 }

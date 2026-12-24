@@ -2,6 +2,7 @@ package cn.coderule.common.util.security.password;
 
 import cn.coderule.common.lang.exception.SystemException;
 import cn.coderule.common.util.security.HashUtil;
+import cn.hutool.crypto.digest.BCrypt;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -44,5 +45,28 @@ public class Password {
         }
 
         return encryptedPassword;
+    }
+
+    // ---------- BCrypt ($2a$ format), the upgrade path for the truncated sha512 above ----------
+    /**
+     * Hashes with BCrypt and a random salt (cost 10), for new passwords. Existing hashes stay
+     * verifiable through {@link #match}; migrate them rehash-on-login: verify with the old
+     * algorithm first, then re-encrypt with this one.
+     */
+    public static String encryptV2(@NonNull String rawPassword) {
+        return BCrypt.hashpw(rawPassword, BCrypt.gensalt());
+    }
+
+    /** the BCrypt cost factor, 4 to 31; every increment doubles the hashing time */
+    public static String encryptV2(@NonNull String rawPassword, int logRounds) {
+        return BCrypt.hashpw(rawPassword, BCrypt.gensalt(logRounds));
+    }
+
+    /**
+     * Verifies a raw password against a hash from {@link #encryptV2}. The comparison itself is
+     * constant-time inside BCrypt; a malformed stored hash comes back as false.
+     */
+    public static boolean matchV2(@NonNull String rawPassword, @NonNull String hashed) {
+        return BCrypt.checkpw(rawPassword, hashed);
     }
 }

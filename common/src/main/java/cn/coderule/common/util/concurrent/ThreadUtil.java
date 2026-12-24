@@ -207,6 +207,13 @@ public class ThreadUtil {
         return sleep(millis, null, msg);
     }
 
+    /**
+     * Sleeps the current thread. When interrupted, the interrupt flag is restored before
+     * returning, so cancellation keeps working. The msg parameter is kept for compatibility
+     * and is no longer logged: an interrupt is control flow, not an error.
+     *
+     * @return false when interrupted
+     */
     public static boolean sleep(long millis, Integer nanos, String msg) {
         if (StringUtil.isBlank(msg)) {
             msg = "thread.sleep interrupted";
@@ -218,11 +225,31 @@ public class ThreadUtil {
             } else {
                 Thread.sleep(millis);
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         } catch (Exception e) {
             log.error(msg, e);
-            return false;
         }
 
+        return true;
+    }
+
+    /**
+     * Sleeps at least the given milliseconds: an early wakeup repeats the sleep until the
+     * time has passed. The interrupt flag is restored when interrupted.
+     *
+     * @return false when interrupted
+     */
+    public static boolean safeSleep(long millis) {
+        long done = 0;
+        while (done < millis) {
+            long before = System.nanoTime();
+            if (!sleep(millis - done)) {
+                return false;
+            }
+            done += (System.nanoTime() - before) / 1_000_000;
+        }
         return true;
     }
 

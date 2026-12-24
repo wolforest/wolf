@@ -10,7 +10,6 @@ import java.util.List;
 @Getter
 @Setter
 public class StrategyContext<T extends Strategy> implements Context {
-
     protected List<T> iStrategies;
 
     protected T currentStrategy;

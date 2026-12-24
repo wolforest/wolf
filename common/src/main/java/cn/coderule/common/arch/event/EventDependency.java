@@ -1,4 +1,4 @@
-package cn.coderule.common.arch.container;
+package cn.coderule.common.arch.event;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;

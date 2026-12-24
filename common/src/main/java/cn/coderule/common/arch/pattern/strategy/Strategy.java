@@ -1,6 +1,6 @@
 package cn.coderule.common.arch.pattern.strategy;
 
-public interface Strategy<T extends StrategyContext> {
+public interface Strategy<C> {
 
-    void execute(T context);
+    void execute(C context);
 }

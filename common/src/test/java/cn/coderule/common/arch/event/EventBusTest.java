@@ -1,4 +1,4 @@
-package cn.coderule.common.arch.container;
+package cn.coderule.common.arch.event;
 
 import org.junit.jupiter.api.Test;
 import lombok.Getter;

@@ -1,4 +1,4 @@
-package cn.coderule.common.arch.sm.demo.machine;
+package cn.coderule.common.arch.sm.demo;
 
 import cn.coderule.common.arch.container.Context;
 import cn.coderule.common.arch.sm.impl.DefaultStateMachine;

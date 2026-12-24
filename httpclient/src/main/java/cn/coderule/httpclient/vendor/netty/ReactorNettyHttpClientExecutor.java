@@ -20,6 +20,7 @@ import reactor.netty.resources.ConnectionProvider;
 import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.common.util.io.codec.JSONUtil;
 import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.security.KeyStoreUtil;
 import cn.coderule.httpclient.HttpClientConfig;
 import cn.coderule.httpclient.HttpRequestBuilder;
 import cn.coderule.httpclient.Response;
@@ -32,8 +33,6 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
 import javax.net.ssl.X509TrustManager;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
 import java.net.ConnectException;
 import java.security.KeyStore;
 import java.time.Duration;
@@ -386,13 +385,8 @@ public class ReactorNettyHttpClientExecutor {
 
         public static KeyStore getKeyStore(@NonNull String keyStore, String password) {
             try {
-                KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
                 File file = new File(keyStore);
-                try (InputStream fis = new FileInputStream(file.getAbsoluteFile())) {
-                    ks.load(fis, password.toCharArray());
-                }
-
-                return ks;
+                return KeyStoreUtil.read(file, KeyStore.getDefaultType(), password.toCharArray());
             } catch (Exception e) {
                 log.error(e.getMessage(), e);
                 throw new IllegalArgumentException("Invalid KeyStore or password");

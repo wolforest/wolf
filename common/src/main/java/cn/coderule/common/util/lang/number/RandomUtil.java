@@ -54,4 +54,13 @@ public class RandomUtil {
     public static String randomNumeric(int minLengthInclusive, int maxLengthExclusive) {
         return RandomStringUtils.randomNumeric(minLengthInclusive, maxLengthExclusive);
     }
+
+    // ---------- hutool thin wrappers: cn.hutool.core.util.RandomUtil ----------
+    public static byte[] randomBytes(int length) {
+        return cn.hutool.core.util.RandomUtil.randomBytes(length);
+    }
+
+    public static boolean randomBoolean() {
+        return cn.hutool.core.util.RandomUtil.randomBoolean();
+    }
 }

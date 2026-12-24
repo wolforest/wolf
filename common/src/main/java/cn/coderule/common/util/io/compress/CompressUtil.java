@@ -10,11 +10,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import java.util.zip.InflaterInputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -176,6 +179,45 @@ public class CompressUtil {
     public static File unzip(File zipFile, File outDir) throws IOException {
         try {
             return ZipUtil.unzip(zipFile, outDir, UTF_8);
+        } catch (IORuntimeException | UtilException e) {
+            throw unwrap(e);
+        }
+    }
+
+    /** extracts the archive from a stream; UTF-8 entry names; the stream is closed once the archive is done */
+    public static File unzip(InputStream in, File outDir) throws IOException {
+        Objects.requireNonNull(in, "in");
+
+        try {
+            return ZipUtil.unzip(in, outDir, UTF_8);
+        } catch (IORuntimeException | UtilException e) {
+            throw unwrap(e);
+        }
+    }
+
+    /** the bytes of a single entry; null when the archive holds no such entry */
+    public static byte[] unzipFileBytes(String zipPath, String entryName) throws IOException {
+        try {
+            return ZipUtil.unzipFileBytes(zipPath, UTF_8, entryName);
+        } catch (IORuntimeException | UtilException e) {
+            throw unwrap(e);
+        }
+    }
+
+    public static byte[] unzipFileBytes(File zipFile, String entryName) throws IOException {
+        try {
+            return ZipUtil.unzipFileBytes(zipFile, UTF_8, entryName);
+        } catch (IORuntimeException | UtilException e) {
+            throw unwrap(e);
+        }
+    }
+
+    /** hands every entry to the consumer, which must consume the entry stream inside the callback */
+    public static void read(ZipFile zipFile, Consumer<ZipEntry> consumer) throws IOException {
+        Objects.requireNonNull(zipFile, "zipFile");
+
+        try {
+            ZipUtil.read(zipFile, consumer);
         } catch (IORuntimeException | UtilException e) {
             throw unwrap(e);
         }

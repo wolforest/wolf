@@ -1,10 +1,13 @@
 package cn.coderule.common.util.lang.number;
 
 import cn.coderule.common.lang.exception.lang.IllegalArgumentException;
+import cn.hutool.core.convert.NumberChineseFormatter;
+import cn.hutool.core.util.NumberUtil;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
+import java.util.Objects;
 
 /**
  * com.wolf.common.util.finance
@@ -109,7 +112,7 @@ public class DecimalUtil {
      * @return bool
      */
     public static boolean isEqual(BigDecimal bigDecimal1, BigDecimal bigDecimal2) {
-        if (bigDecimal1 == bigDecimal2) {
+        if (Objects.equals(bigDecimal1, bigDecimal2)) {
             return true;
         }
         if (bigDecimal1 == null || bigDecimal2 == null) {
@@ -117,5 +120,62 @@ public class DecimalUtil {
         }
 
         return bigDecimal1.compareTo(bigDecimal2) == 0;
+    }
+
+    // ---------- hutool thin wrappers: NumberUtil (BigDecimal arithmetic, null treated as 0) ----------
+    public static BigDecimal add(Number... numbers) {
+        return NumberUtil.add(numbers);
+    }
+
+    public static BigDecimal sub(Number... numbers) {
+        return NumberUtil.sub(numbers);
+    }
+
+    public static BigDecimal mul(Number... numbers) {
+        return NumberUtil.mul(numbers);
+    }
+
+    /** 10 decimal places, HALF_UP */
+    public static BigDecimal div(Number a, Number b) {
+        return NumberUtil.div(a, b);
+    }
+
+    public static BigDecimal div(Number a, Number b, int scale) {
+        return NumberUtil.div(a, b, scale);
+    }
+
+    public static BigDecimal div(Number a, Number b, int scale, RoundingMode mode) {
+        return NumberUtil.div(a, b, scale, mode);
+    }
+
+    /** HALF_UP when no mode is given */
+    public static BigDecimal round(BigDecimal num, int scale) {
+        return NumberUtil.round(num, scale);
+    }
+
+    public static BigDecimal round(BigDecimal num, int scale, RoundingMode mode) {
+        return NumberUtil.round(num, scale, mode);
+    }
+
+    public static String roundStr(double num, int scale) {
+        return NumberUtil.roundStr(num, scale);
+    }
+
+    public static String roundStr(String numStr, int scale) {
+        return NumberUtil.roundStr(numStr, scale);
+    }
+
+    /** 0.1256 with scale 1 → "12.6%" */
+    public static String formatPercent(double ratio, int scale) {
+        return NumberUtil.formatPercent(ratio, scale);
+    }
+
+    /**
+     * amount in Chinese capital words: 1234.56 → 壹仟贰佰叁拾肆元伍角陆分. hutool's money
+     * formatting goes through double, so amounts beyond 2^53 lose cent precision.
+     */
+    public static String toChineseAmount(BigDecimal amount) {
+        Objects.requireNonNull(amount, "amount");
+        return NumberChineseFormatter.format(amount.doubleValue(), true, true);
     }
 }

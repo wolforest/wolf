@@ -221,4 +221,24 @@ public class BeanUtil {
     public static <T extends Comparable<? super T>> int compare(T c1, T c2, boolean nullGreater) {
         return ObjectUtils.compare(c1, c2, nullGreater);
     }
+
+    // ---------- hutool thin wrappers: cn.hutool.core.bean.BeanUtil (conversion) ----------
+    /** map→bean or bean→bean copy; null source returns null */
+    public static <T> T toBean(Object source, Class<T> clazz) {
+        return cn.hutool.core.bean.BeanUtil.toBean(source, clazz);
+    }
+
+    /** when isIgnoreError is true, values that fail to convert are skipped; with false the failure propagates */
+    public static <T> T mapToBean(Map<?, ?> map, Class<T> beanClass, boolean isIgnoreError) {
+        return cn.hutool.core.bean.BeanUtil.mapToBean(map, beanClass, isIgnoreError);
+    }
+
+    public static <T> T mapToBean(Map<?, ?> map, Class<T> beanClass) {
+        return mapToBean(map, beanClass, false);
+    }
+
+    /** copies matching properties of every element into a new instance of targetClass */
+    public static <T> List<T> copyToList(Collection<?> source, Class<T> targetClass) {
+        return cn.hutool.core.bean.BeanUtil.copyToList(source, targetClass);
+    }
 }

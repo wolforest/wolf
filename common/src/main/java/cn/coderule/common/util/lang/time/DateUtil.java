@@ -84,32 +84,6 @@ public class DateUtil {
         return localDate.atStartOfDay();
     }
 
-    public static LocalDateTime asLocalDateTimeCompatibleMode(@NonNull String str) {
-        LocalDateTime result = null;
-        try {
-            // for "2007-12-03T10:15:30"
-            result = LocalDateTime.parse(str);
-        } catch (Exception ignored) {
-        }
-        if (result != null) {
-            return result;
-        }
-
-        try {
-            // for "2007-12-03 10:15:30.001"
-            String tmpS = str;
-            int tailIdx = tmpS.indexOf(".");
-            if (tailIdx > 0) {
-                tmpS = tmpS.substring(0, tailIdx);
-            }
-            // for "2007-12-03 10:15:30"
-            result = DateUtil.asLocalDateTime(tmpS);
-        } catch (Exception ignored) {
-        }
-
-        return result;
-    }
-
     public static int asEpochSecond(LocalDateTime localDateTime) {
         long milli = asEpochMilli(localDateTime);
         milli = milli / 1000;

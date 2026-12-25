@@ -10,17 +10,30 @@ import org.apache.fory.config.Language;
  * Binary serialization utility backed by Apache Fory.
  *
  * <p>The shared {@link ThreadSafeFory} keeps one Fory instance per thread, so the methods are
- * safe to call from multiple threads. Class registration is disabled to allow serializing any
- * POJO without pre-registering it; never deserialize bytes from an untrusted source.
+ * safe to call from multiple threads. Class registration is required: common JDK types (String,
+ * boxed primitives, common collections and maps) are pre-registered by Fory, while custom
+ * classes must be registered via {@link #register(Class[])} before serialize/deserialize/copy,
+ * which also blocks deserializing arbitrary classes from untrusted bytes.
  */
 public class SerializeUtil {
 
     private static final ThreadSafeFory FORY = Fory.builder()
         .withLanguage(Language.JAVA)
-        .requireClassRegistration(false)
+        .requireClassRegistration(true)
         .buildThreadLocalFory();
 
     private SerializeUtil() {
+    }
+
+    /**
+     * Registers custom classes for serialization; the registration applies to every thread,
+     * including threads started later. Registered classes skip class-name writing, which is
+     * both safer and faster.
+     */
+    public static void register(Class<?>... classes) {
+        for (Class<?> clazz : classes) {
+            FORY.register(clazz);
+        }
     }
 
     public static byte[] serialize(Object obj) {

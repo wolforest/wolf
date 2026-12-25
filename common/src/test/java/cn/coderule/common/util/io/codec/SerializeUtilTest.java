@@ -12,9 +12,21 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.apache.fory.exception.InsecureException;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 public class SerializeUtilTest {
+
+    @BeforeAll
+    public static void registerCustomClasses() {
+        SerializeUtil.register(Item.class);
+    }
+
+    @Test
+    public void unregisteredClassIsRejected() {
+        assertThrows(InsecureException.class, () -> SerializeUtil.serialize(new Unregistered("x")));
+    }
 
     @Test
     public void serializeAndDeserializePojo() {
@@ -195,6 +207,25 @@ public class SerializeUtilTest {
 
         public void setScores(Map<String, Integer> scores) {
             this.scores = scores;
+        }
+    }
+
+    public static class Unregistered {
+        private String value;
+
+        public Unregistered() {
+        }
+
+        public Unregistered(String value) {
+            this.value = value;
+        }
+
+        public String getValue() {
+            return value;
+        }
+
+        public void setValue(String value) {
+            this.value = value;
         }
     }
 }

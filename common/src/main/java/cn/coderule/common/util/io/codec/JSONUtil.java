@@ -1,6 +1,6 @@
 package cn.coderule.common.util.io.codec;
 
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;

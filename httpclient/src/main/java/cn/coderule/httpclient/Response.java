@@ -8,7 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import cn.coderule.common.util.collection.MapUtil;
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 import cn.coderule.httpclient.cookie.Cookie;
 import cn.coderule.httpclient.exception.HttpRequestFailException;
 

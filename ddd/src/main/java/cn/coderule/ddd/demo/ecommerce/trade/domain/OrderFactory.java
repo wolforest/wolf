@@ -1,6 +1,6 @@
 package cn.coderule.ddd.demo.ecommerce.trade.domain;
 
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 
 
 public class OrderFactory {

@@ -2,7 +2,7 @@ package cn.coderule.common.lang.enums.finance.currency;
 
 import cn.coderule.common.lang.enums.CodeBasedEnum;
 import cn.coderule.common.util.lang.EnumUtil;
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 
 /**
  * com.wolf.common.lang.enums.currency

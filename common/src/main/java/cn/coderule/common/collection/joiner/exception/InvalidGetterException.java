@@ -2,7 +2,7 @@ package cn.coderule.common.collection.joiner.exception;
 
 import lombok.Getter;
 import cn.coderule.common.lang.exception.SystemException;
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 
 @Getter
 public class InvalidGetterException extends SystemException {

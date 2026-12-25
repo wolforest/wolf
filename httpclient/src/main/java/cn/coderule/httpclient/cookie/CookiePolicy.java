@@ -5,7 +5,7 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.common.util.collection.ListUtil;
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 
 import java.net.MalformedURLException;
 import java.net.URL;

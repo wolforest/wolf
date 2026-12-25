@@ -2,7 +2,7 @@ package cn.coderule.framework.layer.web.auth.session;
 
 import cn.coderule.common.collection.map.ObjectMap;
 import cn.coderule.common.util.collection.CollectionUtil;
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 import cn.coderule.framework.layer.web.auth.auth.AuthConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

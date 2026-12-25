@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang;
+package cn.coderule.common.util.lang.text;
 
 import com.google.common.base.CaseFormat;
 import com.google.common.base.CharMatcher;
@@ -661,7 +661,7 @@ public class StringUtil {
         }
 
         StringBuilder mask = new StringBuilder(maskLength);
-        mask.append(String.valueOf(maskChar).repeat(Math.max(0, maskLength + 1)));
+        mask.repeat(String.valueOf(maskChar), Math.max(0, maskLength + 1));
 
         int len = str.length();
         if (len <= maskLength) {

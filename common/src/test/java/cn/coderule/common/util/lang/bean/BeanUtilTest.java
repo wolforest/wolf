@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang;
+package cn.coderule.common.util.lang.bean;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;

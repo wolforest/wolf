@@ -1,4 +1,4 @@
-package cn.coderule.common.util.lang;
+package cn.coderule.common.util.lang.system;
 
 import org.junit.jupiter.api.Test;
 

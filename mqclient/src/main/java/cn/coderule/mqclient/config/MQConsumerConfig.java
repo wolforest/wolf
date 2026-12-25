@@ -2,7 +2,7 @@ package cn.coderule.mqclient.config;
 
 import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.common.util.collection.SetUtil;
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 import cn.coderule.mqclient.MQTemplate;
 import cn.coderule.mqclient.config.exception.MQConfigException;
 import cn.coderule.mqclient.core.consumer.Consumer;

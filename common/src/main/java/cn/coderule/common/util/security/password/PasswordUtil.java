@@ -1,6 +1,6 @@
 package cn.coderule.common.util.security.password;
 
-import cn.coderule.common.util.lang.StringUtil;
+import cn.coderule.common.util.lang.text.StringUtil;
 
 public class PasswordUtil {
     public static boolean validWeekPassword(String password) {

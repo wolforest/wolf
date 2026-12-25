@@ -18,8 +18,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * com.wolf.common.util.collection
- *
  * @author Wingle
  * @since 2020/2/17 5:55 下午
  **/

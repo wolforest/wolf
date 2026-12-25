@@ -19,8 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2020/1/14 8:47 下午
  **/

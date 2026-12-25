@@ -5,8 +5,6 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
 /**
- * com.wolf.mqclient.domain.converter
- *
  * @author Wingle
  * @since 2021/12/19 下午10:03
  **/

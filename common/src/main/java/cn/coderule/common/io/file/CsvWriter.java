@@ -11,8 +11,6 @@ import java.util.Collection;
 import java.util.stream.Collectors;
 
 /**
- * com.wolf.common.io.file
- *
  * @author Wingle
  * @since 2021/10/31 下午8:53
  **/

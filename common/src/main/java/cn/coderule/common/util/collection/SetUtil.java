@@ -5,8 +5,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * com.wolf.common.util.collection
- *
  * @author Wingle
  * @since 2020/2/18 10:36 上午
  **/

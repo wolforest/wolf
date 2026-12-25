@@ -4,8 +4,6 @@ import cn.coderule.common.lang.exception.SystemException;
 import cn.coderule.common.lang.type.string.Str;
 
 /**
- * com.wolf.common.sm
- *
  * @author Wingle
  * @since 2019/12/16 11:29 下午
  **/

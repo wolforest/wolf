@@ -11,8 +11,6 @@ import java.util.concurrent.TimeUnit;
 import lombok.NonNull;
 
 /**
- * com.wolf.framework.layer.task.retry.strategy
- *
  * @author Wingle
  * @since 2022/1/14 下午10:41
  **/

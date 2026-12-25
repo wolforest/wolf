@@ -29,8 +29,6 @@ import java.util.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
- * com.wolf.common.io.file
- *
  * @author Wingle
  * @since 2021/1/24 1:10 上午
  **/

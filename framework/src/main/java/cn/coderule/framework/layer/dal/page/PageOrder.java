@@ -4,8 +4,6 @@ import java.io.Serializable;
 import lombok.Data;
 
 /**
- * com.wolf.framework.rpc.page
- *
  * @author Wingle
  * @since 2020/1/4 5:13 下午
  **/

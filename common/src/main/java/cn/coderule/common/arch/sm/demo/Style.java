@@ -7,8 +7,6 @@ import cn.coderule.common.arch.sm.model.State;
 import cn.coderule.common.arch.sm.StateMachine;
 
 /**
- * com.wolf.common.sm.demo.machine
- *
  * @author Wingle
  * @since 2020/12/2 9:53 上午
  **/

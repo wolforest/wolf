@@ -6,8 +6,6 @@ import lombok.NonNull;
 import java.io.Serializable;
 
 /**
- * com.wolf.common.util.lb.weight
- *
  * @author Wingle
  * @since 2020/12/10 8:00 下午
  **/

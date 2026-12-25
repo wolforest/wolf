@@ -15,8 +15,6 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2020/2/26 1:00 下午
  **/

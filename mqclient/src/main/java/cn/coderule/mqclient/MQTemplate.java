@@ -16,7 +16,6 @@ import cn.coderule.mqclient.core.transaction.VendorTransactionProducer;
 import lombok.Getter;
 
 /**
- * com.wolf.mqclient
  * mq gateway
  *
  * @author Wingle

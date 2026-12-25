@@ -1,8 +1,6 @@
 package cn.coderule.common.lang.type.string;
 
 /**
- * com.wolf.common.lang.string
- *
  * @author Wingle
  * @since 2021/9/16 下午4:49
  **/

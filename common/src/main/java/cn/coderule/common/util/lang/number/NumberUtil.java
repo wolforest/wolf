@@ -4,8 +4,6 @@ import java.math.BigDecimal;
 import org.apache.commons.lang3.math.NumberUtils;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2020/2/12 12:19 下午
  **/

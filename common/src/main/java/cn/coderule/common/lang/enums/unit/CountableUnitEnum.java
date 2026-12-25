@@ -4,7 +4,6 @@ import lombok.Getter;
 import cn.coderule.common.lang.enums.CodeBasedEnum;
 
 /**
- * com.wolf.common.lang.enums
  * range(1000~2000)
  *
  * @author Wingle

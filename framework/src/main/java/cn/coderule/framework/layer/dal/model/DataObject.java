@@ -4,8 +4,6 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * com.wolf.framework.layer.dal
- *
  * @author Wingle
  * @since 2019/10/29 12:22 上午
  **/

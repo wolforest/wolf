@@ -12,8 +12,6 @@ import cn.coderule.common.arch.sm.model.Visitor;
 import java.util.Set;
 
 /**
- * com.wolf.common.sm.builder
- *
  * @author Wingle
  * @since 2020/12/2 9:46 上午
  **/

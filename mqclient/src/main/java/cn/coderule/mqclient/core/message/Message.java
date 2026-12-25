@@ -10,8 +10,6 @@ import java.util.Set;
 import lombok.Data;
 
 /**
- * com.wolf.mqclient.domain.entity
- *
  * @author Wingle
  * @since 2021/11/30 下午10:26
  **/

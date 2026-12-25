@@ -14,8 +14,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2020/5/7 7:39 下午
  **/

@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2020/2/26 3:00 下午
  **/

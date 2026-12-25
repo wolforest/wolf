@@ -11,8 +11,6 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * com.wolf.framework.util.http
- *
  * @author Wingle
  * @since 2020/11/9 4:31 下午
  **/

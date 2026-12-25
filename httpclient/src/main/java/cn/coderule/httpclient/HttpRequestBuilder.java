@@ -22,8 +22,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * com.wolf.framework.util.http
- *
  * @author Wingle
  * @since 2020/11/18 1:10 下午
  **/

@@ -3,8 +3,6 @@ package cn.coderule.common.lang.exception.lang;
 import cn.coderule.common.lang.exception.BusinessException;
 
 /**
- * com.wolf.common.lang.exception.lang
- *
  * @author Wingle
  * @since 2021/11/7 下午10:13
  **/

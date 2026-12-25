@@ -11,8 +11,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2019/12/20 9:50 上午
  **/

@@ -3,8 +3,6 @@ package cn.coderule.common.lang.exception.lang;
 import cn.coderule.common.lang.exception.SystemException;
 
 /**
- * com.wolf.common.lang.exception.enums
- *
  * @author Wingle
  * @since 2019/9/29 11:26 PM
  **/

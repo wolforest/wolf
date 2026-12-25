@@ -3,8 +3,6 @@ package cn.coderule.framework.layer.service.task.retry;
 import java.time.LocalDateTime;
 
 /**
- * com.wolf.framework.layer.task.retry
- *
  * @author Wingle
  * @since 2020/11/6 10:53 上午
  **/

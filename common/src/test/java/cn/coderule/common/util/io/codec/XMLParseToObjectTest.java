@@ -13,8 +13,6 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * com.wolf.common.lang.xml
- *
  * @author YIK
  * @since 2022/01/18 上午11:30
  **/

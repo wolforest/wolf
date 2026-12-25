@@ -13,8 +13,6 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.EnumUtils;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2019/9/29 10:22 PM
  **/

@@ -10,8 +10,6 @@ import java.text.DecimalFormat;
 import java.util.Objects;
 
 /**
- * com.wolf.common.util.finance
- *
  * @author Wingle
  * @since 2020/1/16 5:03 下午
  **/

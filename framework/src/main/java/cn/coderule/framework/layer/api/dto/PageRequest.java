@@ -7,8 +7,6 @@ import lombok.experimental.SuperBuilder;
 
 
 /**
- * com.wolf.framework.rpc.page
- *
  * @author Wingle
  * @since 2020/1/4 5:09 下午
  **/

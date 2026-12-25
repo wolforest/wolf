@@ -11,8 +11,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * com.wolf.common.collection.joiner
- *
  * @author Wingle
  * @since 2020/5/18 3:13 下午
  **/

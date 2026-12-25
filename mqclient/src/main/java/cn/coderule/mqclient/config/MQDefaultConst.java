@@ -3,8 +3,6 @@ package cn.coderule.mqclient.config;
 import cn.coderule.common.lang.constant.Constant;
 
 /**
- * com.wolf.mqclient.domain.constant
- *
  * @author Wingle
  * @since 2021/12/13 下午10:15
  **/

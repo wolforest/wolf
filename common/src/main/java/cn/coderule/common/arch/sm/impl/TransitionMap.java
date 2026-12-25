@@ -8,8 +8,6 @@ import cn.coderule.common.arch.sm.model.Transition;
 import java.util.Map;
 
 /**
- * com.wolf.common.sm.impl
- *
  * @author Wingle
  * @since 2020/12/2 1:14 上午
  **/

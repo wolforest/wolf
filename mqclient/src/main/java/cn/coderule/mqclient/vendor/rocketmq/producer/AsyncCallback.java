@@ -7,8 +7,6 @@ import org.apache.rocketmq.client.producer.SendCallback;
 import org.apache.rocketmq.client.producer.SendResult;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.producer
- *
  * @author Wingle
  * @since 2021/12/16 下午12:49
  **/

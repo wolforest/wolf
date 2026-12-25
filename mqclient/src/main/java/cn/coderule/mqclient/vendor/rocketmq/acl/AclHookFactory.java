@@ -6,8 +6,6 @@ import org.apache.rocketmq.acl.common.AclClientRPCHook;
 import org.apache.rocketmq.acl.common.SessionCredentials;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.acl
- *
  * @author Wingle
  * @since 2021/12/16 下午6:05
  **/

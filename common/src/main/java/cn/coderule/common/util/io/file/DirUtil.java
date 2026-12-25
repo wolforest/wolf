@@ -16,8 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 
 /**
- * com.wolf.framework.util.file
- *
  * @author Wingle
  * @since 2022/1/19 上午8:33
  **/

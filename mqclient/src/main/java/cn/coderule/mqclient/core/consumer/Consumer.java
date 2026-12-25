@@ -4,8 +4,6 @@ import cn.coderule.mqclient.core.message.Message;
 import java.util.List;
 
 /**
- * com.wolf.mqclient.consumer
- *
  * @author Wingle
  * @since 2021/12/16 下午8:09
  **/

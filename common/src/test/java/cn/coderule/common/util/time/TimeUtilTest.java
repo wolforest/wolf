@@ -10,8 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2026/12/15
  **/

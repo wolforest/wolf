@@ -6,8 +6,6 @@ import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
 import org.apache.rocketmq.client.consumer.listener.ConsumeOrderlyStatus;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.converter
- *
  * @author Wingle
  * @since 2021/12/16 下午10:17
  **/

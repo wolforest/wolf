@@ -23,8 +23,6 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2019/12/10 9:51 上午
  **/

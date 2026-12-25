@@ -11,8 +11,6 @@ import java.util.Map;
 import lombok.Getter;
 
 /**
- * com.wolf.mqclient.producer
- *
  * @author Wingle
  * @since 2021/12/13 下午6:55
  **/

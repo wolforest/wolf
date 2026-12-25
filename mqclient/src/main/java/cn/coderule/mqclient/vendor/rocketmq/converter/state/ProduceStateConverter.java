@@ -4,8 +4,6 @@ import cn.coderule.mqclient.core.producer.ProduceStateEnum;
 import org.apache.rocketmq.client.producer.SendStatus;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.converter
- *
  * @author Wingle
  * @since 2021/12/15 下午9:59
  **/

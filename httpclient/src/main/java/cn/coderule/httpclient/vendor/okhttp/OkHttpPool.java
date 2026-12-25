@@ -24,8 +24,6 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * com.wolf.framework.util.http
- *
  * @author Wingle
  * @since 2021/1/18 10:39 下午
  **/

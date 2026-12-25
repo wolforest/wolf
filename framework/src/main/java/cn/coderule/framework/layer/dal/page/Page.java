@@ -4,8 +4,6 @@ import com.github.pagehelper.PageHelper;
 import lombok.NonNull;
 
 /**
- * com.wolf.framework.rpc
- *
  * @author Wingle
  * @since 2020/1/4 4:27 下午
  **/

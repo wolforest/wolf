@@ -5,8 +5,6 @@ import cn.coderule.common.arch.sm.model.State;
 import java.util.Set;
 
 /**
- * com.wolf.common.sm
- *
  * @author Wingle
  * @since 2019/12/16 10:20 下午
  **/

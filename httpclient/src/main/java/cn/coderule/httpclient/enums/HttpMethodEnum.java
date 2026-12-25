@@ -5,8 +5,6 @@ import cn.coderule.common.lang.enums.CodeBasedEnum;
 import cn.coderule.common.util.lang.EnumUtil;
 
 /**
- * com.wolf.framework.util.http
- *
  * @author Wingle
  * @since 2020/11/18 1:36 下午
  **/

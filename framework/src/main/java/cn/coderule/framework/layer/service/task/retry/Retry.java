@@ -6,8 +6,6 @@ import java.time.LocalDateTime;
 import lombok.NonNull;
 
 /**
- * com.wolf.framework.layer.task.retry
- *
  * @author Wingle
  * @since 2021/12/13 上午2:03
  **/

@@ -4,8 +4,6 @@ import java.io.Serializable;
 import lombok.Data;
 
 /**
- * com.wolf.common.lang.type
- *
  * @author Wingle
  * @since 2020/12/2 11:58 上午
  **/

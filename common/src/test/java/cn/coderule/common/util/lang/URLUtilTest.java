@@ -9,8 +9,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2020/5/7 7:53 下午
  **/

@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * com.wolf.common.util.time
  * not threadSafe current
  *
  * @author Wingle

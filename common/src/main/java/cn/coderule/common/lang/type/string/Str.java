@@ -5,8 +5,6 @@ import cn.coderule.common.util.lang.text.StringUtil;
 import javax.annotation.Nullable;
 
 /**
- * com.wolf.common.lang.string
- *
  * @author Wingle
  * @since 2019/12/12 3:34 下午
  **/

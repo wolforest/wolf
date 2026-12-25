@@ -7,8 +7,6 @@ import java.security.SecureRandom;
 import java.util.*;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2020/1/17 9:15 下午
  **/

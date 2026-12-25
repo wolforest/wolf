@@ -4,8 +4,6 @@ import lombok.Getter;
 import cn.coderule.common.lang.enums.CodeBasedEnum;
 
 /**
- * com.wolf.framework.util.http
- *
  * @author Wingle
  * @since 2020/11/18 1:36 下午
  **/

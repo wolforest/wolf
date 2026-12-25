@@ -14,8 +14,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
 
 /**
- * com.wolf.framework.layer.context
- *
  * @author Wingle
  * @since 2020/2/18 10:58 下午
  **/

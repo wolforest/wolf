@@ -5,8 +5,6 @@ import java.io.Serializable;
 import lombok.Data;
 
 /**
- * com.wolf.mqclient.domain.context
- *
  * @author Wingle
  * @since 2021/11/30 下午10:48
  **/

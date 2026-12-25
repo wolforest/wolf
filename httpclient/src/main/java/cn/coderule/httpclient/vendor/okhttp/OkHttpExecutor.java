@@ -12,8 +12,6 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * com.wolf.framework.util.http
- *
  * @author Wingle
  * @since 2021/1/18 10:33 下午
  **/

@@ -14,8 +14,6 @@ import org.apache.rocketmq.common.message.Message;
 import org.apache.rocketmq.common.message.MessageExt;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.converter.MessageConverter
- *
  * @author Wingle
  * @since 2021/12/13 下午10:21
  **/

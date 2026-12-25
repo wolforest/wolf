@@ -11,8 +11,6 @@ import java.io.Reader;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2021/4/2 12:37 下午
  **/

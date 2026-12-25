@@ -7,8 +7,6 @@ import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.rocketmq.client.producer.SendResult;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.converter
- *
  * @author Wingle
  * @since 2021/12/14 下午5:23
  **/

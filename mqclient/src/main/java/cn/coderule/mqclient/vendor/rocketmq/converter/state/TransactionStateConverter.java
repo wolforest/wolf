@@ -4,8 +4,6 @@ import cn.coderule.mqclient.core.transaction.TransactionStateEnum;
 import org.apache.rocketmq.client.producer.LocalTransactionState;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.converter.state
- *
  * @author Wingle
  * @since 2021/12/16 上午12:10
  **/

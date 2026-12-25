@@ -8,8 +8,6 @@ import cn.coderule.mqclient.vendor.rocketmq.transaction.RocketTransactionProduce
 import cn.coderule.mqclient.vendor.rocketmq5.transaction.Rocket5TransactionProducer;
 
 /**
- * com.wolf.mqclient.producer.factory
- *
  * @author Wingle
  * @since 2021/12/18 下午12:10
  **/

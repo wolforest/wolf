@@ -24,8 +24,6 @@ import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.common.message.Message;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.producer
- *
  * @author Wingle
  * @since 2021/12/13 下午9:46
  **/

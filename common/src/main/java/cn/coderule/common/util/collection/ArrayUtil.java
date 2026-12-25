@@ -4,8 +4,6 @@ import java.util.Arrays;
 import org.apache.commons.lang3.ArrayUtils;
 
 /**
- * com.wolf.common.util.collection
- *
  * @author Wingle
  * @since 2020/2/18 7:31 上午
  **/

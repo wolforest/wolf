@@ -1,8 +1,6 @@
 package cn.coderule.mqclient.config;
 
 /**
- * com.wolf.mqclient.constant
- *
  * @author Wingle
  * @since 2021/12/19 下午12:56
  **/

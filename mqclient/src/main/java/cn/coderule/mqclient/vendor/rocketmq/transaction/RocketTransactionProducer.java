@@ -17,8 +17,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.exception.MQClientException;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.producer
- *
  * @author Wingle
  * @since 2021/12/13 下午9:47
  **/

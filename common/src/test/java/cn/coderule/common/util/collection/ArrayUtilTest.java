@@ -11,8 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * com.wolf.common.util.collection
- *
  * @author Wingle
  * @since 2026/12/19
  **/

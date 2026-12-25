@@ -22,8 +22,6 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.reflect.FieldUtils;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2020/2/14 5:44 下午
  **/

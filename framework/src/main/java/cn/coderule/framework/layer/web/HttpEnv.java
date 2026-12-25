@@ -9,8 +9,6 @@ import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * com.wolf.business.trade.api.domain.vo.buy
- *
  * @author Wingle
  * @since 2019/12/13 3:28 下午
  **/

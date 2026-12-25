@@ -13,8 +13,6 @@ import org.apache.commons.codec.binary.Hex;
 import org.apache.commons.codec.digest.HmacUtils;
 
 /**
- * com.wolf.common.util.encrypt
- *
  * @author Wingle
  * @since 2020/3/16 8:28 下午
  **/

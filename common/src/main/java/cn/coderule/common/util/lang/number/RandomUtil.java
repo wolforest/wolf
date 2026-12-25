@@ -4,8 +4,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.apache.commons.lang3.RandomStringUtils;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2020/7/13 9:15 上午
  **/

@@ -20,8 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ThreadUtils;
 
 /**
- * com.wolf.common.util.lang
- *
  * @author Wingle
  * @since 2022/1/25 上午8:06
  **/

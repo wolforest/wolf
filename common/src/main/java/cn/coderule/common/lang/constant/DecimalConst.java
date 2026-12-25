@@ -3,8 +3,6 @@ package cn.coderule.common.lang.constant;
 import java.math.BigDecimal;
 
 /**
- * com.wolf.common.lang.constant
- *
  * @author Wingle
  * @since 2021/11/15 下午11:53
  **/

@@ -7,8 +7,6 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 /**
- * com.wolf.framework.config.redis
- *
  * @author Wingle
  * @since 2020/5/29 2:34 下午
  **/

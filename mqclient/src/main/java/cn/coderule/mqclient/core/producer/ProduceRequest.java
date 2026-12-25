@@ -11,8 +11,6 @@ import lombok.Data;
 import lombok.NonNull;
 
 /**
- * com.wolf.mqclient.producer
- *
  * @author Wingle
  * @since 2021/11/30 下午10:25
  **/

@@ -18,8 +18,6 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * com.wolf.framework.util.http
- *
  * @author Wingle
  * @since 2020/11/18 1:30 下午
  **/

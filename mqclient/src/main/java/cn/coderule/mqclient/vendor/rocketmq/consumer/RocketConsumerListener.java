@@ -12,8 +12,6 @@ import org.apache.rocketmq.client.consumer.listener.MessageListenerConcurrently;
 import org.apache.rocketmq.common.message.MessageExt;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.consumer
- *
  * @author Wingle
  * @since 2021/12/16 下午8:13
  **/

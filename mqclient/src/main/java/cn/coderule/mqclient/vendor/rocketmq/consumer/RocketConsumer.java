@@ -10,8 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq.consumer
- *
  * @author Wingle
  * @since 2021/12/16 下午7:58
  **/

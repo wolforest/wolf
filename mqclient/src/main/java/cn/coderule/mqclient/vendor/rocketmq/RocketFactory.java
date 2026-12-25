@@ -19,8 +19,6 @@ import org.apache.rocketmq.client.log.ClientLogger;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 
 /**
- * com.wolf.mqclient.adapter.rocketmq
- *
  * @author Wingle
  * @since 2021/12/16 下午6:14
  **/

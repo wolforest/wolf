@@ -12,8 +12,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * com.wolf.common.collection.joiner
- *
  * @author Wingle
  * @since 2020/5/18 9:30 下午
  **/

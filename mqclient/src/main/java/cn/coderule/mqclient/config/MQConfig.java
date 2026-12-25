@@ -20,8 +20,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * com.wolf.mqclient
- *
  * @author Wingle
  * @since 2021/11/30 下午9:46
  **/

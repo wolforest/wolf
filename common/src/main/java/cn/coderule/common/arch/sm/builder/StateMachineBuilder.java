@@ -7,8 +7,6 @@ import cn.coderule.common.arch.sm.StateMachine;
 import cn.coderule.common.arch.sm.model.Transition;
 
 /**
- * com.wolf.common.sm.builder
- *
  * @author Wingle
  * @since 2020/12/2 9:46 上午
  **/

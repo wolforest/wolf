@@ -9,8 +9,6 @@ import okio.ByteString;
 import java.io.IOException;
 
 /**
- * com.wolf.httpclient.okhttp
- *
  * @author Wingle
  * @since 2021/8/18 下午10:48
  **/

@@ -16,8 +16,6 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2019/10/23 10:44 下午
  **/

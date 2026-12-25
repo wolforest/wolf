@@ -8,8 +8,6 @@ import cn.coderule.common.util.lang.EnumUtil;
 import cn.coderule.httpclient.cookie.CookiePolicyEnum;
 
 /**
- * com.wolf.framework.util.http
- *
  * @author Wingle
  * @since 2021/2/4 2:30 下午
  **/

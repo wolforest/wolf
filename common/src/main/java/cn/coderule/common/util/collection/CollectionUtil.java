@@ -15,8 +15,6 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.ArrayUtils;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2020/1/14 3:58 下午
  **/

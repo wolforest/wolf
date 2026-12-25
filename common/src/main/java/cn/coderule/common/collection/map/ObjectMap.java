@@ -10,8 +10,6 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 /**
- * com.wolf.common.lang.type
- *
  * @author Wingle
  * @since 2020/2/29 5:20 下午
  **/

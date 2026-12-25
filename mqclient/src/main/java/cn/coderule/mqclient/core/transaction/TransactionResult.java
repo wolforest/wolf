@@ -4,8 +4,6 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * com.wolf.mqclient.domain.dto
- *
  * @author Wingle
  * @since 2021/12/1 上午12:26
  **/

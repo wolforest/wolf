@@ -5,8 +5,6 @@ import cn.coderule.common.util.lang.EnumUtil;
 import cn.coderule.common.util.lang.text.StringUtil;
 
 /**
- * com.wolf.common.lang.enums.currency
- *
  * @author Wingle
  * @since 2020/9/1 4:18 下午
  **/

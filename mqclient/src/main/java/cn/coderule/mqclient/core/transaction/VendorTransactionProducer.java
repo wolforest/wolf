@@ -5,8 +5,6 @@ import cn.coderule.mqclient.core.message.Message;
 import cn.coderule.mqclient.core.producer.ProduceResult;
 
 /**
- * com.wolf.mqclient.producer
- *
  * @author Wingle
  * @since 2021/12/13 下午9:30
  **/

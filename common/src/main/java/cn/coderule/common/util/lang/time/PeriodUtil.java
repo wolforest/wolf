@@ -10,8 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * com.wolf.common.util
- *
  * @author Wingle
  * @since 2019/12/20 9:29 上午
  **/

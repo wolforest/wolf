@@ -7,13 +7,11 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * com.wolf.framework.config
- *
  * @author Wingle
  * @since 2020/1/6 6:23 下午
  **/
 @Configuration
-@ComponentScan("com.wolf.framework")
+@ComponentScan("cn.coderule.framework")
 public class WolfAutoConfiguration {
 
     /**

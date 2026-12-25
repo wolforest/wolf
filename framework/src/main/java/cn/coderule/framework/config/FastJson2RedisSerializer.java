@@ -14,7 +14,7 @@ import org.springframework.data.redis.serializer.SerializationException;
 public class FastJson2RedisSerializer<T> implements RedisSerializer<T> {
     //TODO: use config
     static final Filter AUTO_TYPE_FILTER = JSONReader.autoTypeFilter(
-        "com.wolf", "com.one"
+        "cn.coderule", "com.one"
     );
     private final Class<T> clazz;
 

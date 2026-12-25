@@ -32,6 +32,17 @@
             <groupId>cn.coderule.starter</groupId>
         </dependency>
 
+        <!-- MQConfig/MQStarter use @Configuration/@Bean/events (spring-context) and
+             @ConfigurationProperties (spring-boot); previously leaked in via wolf-common -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot</artifactId>
+        </dependency>
+
     </dependencies>
 
 </project>

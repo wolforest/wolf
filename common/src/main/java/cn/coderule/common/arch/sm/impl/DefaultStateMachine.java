@@ -3,11 +3,11 @@ package cn.coderule.common.arch.sm.impl;
 import cn.coderule.common.arch.container.Context;
 import cn.coderule.common.arch.sm.builder.DefaultStateMachineBuilder;
 import cn.coderule.common.arch.sm.builder.StateMachineBuilder;
-import cn.coderule.common.arch.sm.Event;
-import cn.coderule.common.arch.sm.State;
+import cn.coderule.common.arch.sm.model.Event;
+import cn.coderule.common.arch.sm.model.State;
 import cn.coderule.common.arch.sm.StateMachine;
-import cn.coderule.common.arch.sm.Transition;
-import cn.coderule.common.arch.sm.Visitor;
+import cn.coderule.common.arch.sm.model.Transition;
+import cn.coderule.common.arch.sm.model.Visitor;
 
 import java.util.Set;
 

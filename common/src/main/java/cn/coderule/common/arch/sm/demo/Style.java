@@ -2,8 +2,8 @@ package cn.coderule.common.arch.sm.demo;
 
 import cn.coderule.common.arch.container.Context;
 import cn.coderule.common.arch.sm.impl.DefaultStateMachine;
-import cn.coderule.common.arch.sm.Event;
-import cn.coderule.common.arch.sm.State;
+import cn.coderule.common.arch.sm.model.Event;
+import cn.coderule.common.arch.sm.model.State;
 import cn.coderule.common.arch.sm.StateMachine;
 
 /**

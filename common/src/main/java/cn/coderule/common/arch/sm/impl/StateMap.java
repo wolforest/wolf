@@ -1,6 +1,6 @@
 package cn.coderule.common.arch.sm.impl;
 
-import cn.coderule.common.arch.sm.State;
+import cn.coderule.common.arch.sm.model.State;
 
 import java.util.HashMap;
 

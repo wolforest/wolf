@@ -1,5 +1,7 @@
 package cn.coderule.common.arch.sm;
 
+import cn.coderule.common.arch.sm.model.Event;
+import cn.coderule.common.arch.sm.model.State;
 import java.util.Set;
 
 /**

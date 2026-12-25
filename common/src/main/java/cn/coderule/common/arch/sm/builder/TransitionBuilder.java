@@ -1,12 +1,12 @@
 package cn.coderule.common.arch.sm.builder;
 
 import cn.coderule.common.arch.container.Context;
-import cn.coderule.common.arch.sm.Action;
-import cn.coderule.common.arch.sm.Condition;
-import cn.coderule.common.arch.sm.Event;
-import cn.coderule.common.arch.sm.State;
+import cn.coderule.common.arch.sm.model.Action;
+import cn.coderule.common.arch.sm.model.Condition;
+import cn.coderule.common.arch.sm.model.Event;
+import cn.coderule.common.arch.sm.model.State;
 import cn.coderule.common.arch.sm.StateMachine;
-import cn.coderule.common.arch.sm.Transition;
+import cn.coderule.common.arch.sm.model.Transition;
 
 /**
  * com.wolf.common.sm.builder

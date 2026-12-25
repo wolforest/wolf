@@ -1,4 +1,4 @@
-package cn.coderule.common.arch.sm;
+package cn.coderule.common.arch.sm.model;
 
 /**
  * com.wolf.common.sm

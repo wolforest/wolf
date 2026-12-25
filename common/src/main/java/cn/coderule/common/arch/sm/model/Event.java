@@ -1,4 +1,4 @@
-package cn.coderule.common.arch.sm;
+package cn.coderule.common.arch.sm.model;
 
 import java.io.Serializable;
 
@@ -8,7 +8,5 @@ import java.io.Serializable;
  * @author Wingle
  * @since 2018/12/26 11:45 PM
  **/
-public interface State extends Serializable {
-    int getCode();
-    String getName();
+public interface Event extends Serializable {
 }

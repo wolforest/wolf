@@ -1,12 +1,11 @@
-package cn.coderule.common.arch.sm;
+package cn.coderule.common.arch.sm.impl;
 
-import cn.coderule.common.arch.sm.Event;
-import cn.coderule.common.arch.sm.State;
+import cn.coderule.common.arch.sm.model.Event;
+import cn.coderule.common.arch.sm.model.State;
 import cn.coderule.common.arch.sm.StateGraph;
 import lombok.Getter;
 import org.junit.jupiter.api.Test;
 import cn.coderule.common.lang.enums.CodeBasedEnum;
-import cn.coderule.common.arch.sm.impl.DefaultStateGraph;
 
 import java.util.Set;
 

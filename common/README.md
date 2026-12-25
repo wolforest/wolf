@@ -17,10 +17,11 @@ cn.coderule.common
     └── lang    bean · number · system · text · time
 ```
 
-两条规则:
+三条规则:
 
 * **类型放顶层包，工具放 `util`。** `collection` 里的结构不承诺线程安全，`concurrent` 里的承诺。
 * **依赖只向下。** `concurrent → arch → util → lang`，`collection` 和 `io` 落在 `util` 上。保留的例外是 `util.concurrent.ThreadUtil → concurrent`；`lang → util` 只剩 3 个类，在清理清单里。
+* **类库优先级: JDK > guava > apache commons > hutool。** 薄包装先用 JDK 与 guava，其次 commons，hutool 只做兜底，并在注释里标明 fallback。
 
 ## 深入阅读
 

@@ -56,9 +56,9 @@ public class Timer {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("\n\n/*")
-            .append("*".repeat(20))
+            .repeat("*", 20)
             .append(" Timer Start ")
-            .append("*".repeat(20))
+            .repeat("*", 20)
             .append("*/\n");
 
         for (Map.Entry<String, Long> entry : recordMap.entrySet()) {
@@ -70,9 +70,9 @@ public class Timer {
         }
 
         sb.append("/*")
-            .append("*".repeat(20))
+            .repeat("*", 20)
             .append(" Timer End   ")
-            .append("*".repeat(20))
+            .repeat("*", 20)
             .append("*/\n\n");
 
         return sb.toString();

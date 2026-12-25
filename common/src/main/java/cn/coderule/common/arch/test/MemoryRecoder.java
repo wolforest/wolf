@@ -46,9 +46,9 @@ public class MemoryRecoder {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("\n\n/*")
-            .append("*".repeat(20))
+            .repeat("*", 20)
             .append(" Memory Usage Recorder Start ")
-            .append("*".repeat(20))
+            .repeat("*", 20)
             .append("*/\n");
 
         for (Map.Entry<String, Double> entry : recordMap.entrySet()) {
@@ -60,9 +60,9 @@ public class MemoryRecoder {
         }
 
         sb.append("/*")
-            .append("*".repeat(20))
+            .repeat("*", 20)
             .append(" Memory Usage Recorder End   ")
-            .append("*".repeat(20))
+            .repeat("*", 20)
             .append("*/\n\n");
 
         return sb.toString();

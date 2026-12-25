@@ -1,7 +1,6 @@
 package cn.coderule.common.arch.test;
 
 import cn.coderule.common.util.lang.text.StringUtil;
-import org.springframework.lang.Nullable;
 import cn.coderule.common.lang.exception.lang.IllegalArgumentException;
 
 import java.util.Collection;
@@ -30,7 +29,7 @@ public abstract class Assert {
         throw new IllegalArgumentException();
     }
 
-    public static void noBlankElements(@Nullable Collection<String> collection, String message) {
+    public static void noBlankElements(Collection<String> collection, String message) {
         if (collection != null) {
             for (String element : collection) {
                 if (element == null || element.trim().isEmpty()) {

@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.type.string;
+package cn.coderule.common.lang.type.text;
 
 import java.util.Collection;
 import java.util.Set;

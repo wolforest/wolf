@@ -1,6 +1,6 @@
 package cn.coderule.common.lang.string;
 
-import cn.coderule.common.lang.type.string.WordDistance;
+import cn.coderule.common.lang.type.text.WordDistance;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

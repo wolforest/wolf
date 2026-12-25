@@ -1,7 +1,6 @@
 package cn.coderule.common.arch.sm.exception;
 
 import cn.coderule.common.lang.exception.SystemException;
-import cn.coderule.common.lang.type.string.Str;
 
 /**
  * @author Wingle

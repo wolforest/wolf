@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" data-generator="hand-authored" data-style-id="1" data-visual-theme="Flat Icon" data-diagram-type="timeline">
+  <defs>
+    <marker id="arrowA" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8"/>
+    </marker>
+    <style>
+    text { font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Microsoft JhengHei', 'SimHei', sans-serif; }
+    .title { font-size: 30px; font-weight: 700; fill: #111827; }
+    .subtitle { font-size: 14px; font-weight: 500; fill: #6b7280; }
+    .milestone-title { font-size: 16px; font-weight: 700; fill: #111827; }
+    .milestone-desc { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .now-label { font-size: 12px; font-weight: 700; fill: #2563eb; }
+    .legend { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .footnote { font-size: 12px; font-weight: 500; fill: #64748b; }
+    </style>
+  </defs>
+  <rect data-graph-role="background" width="1000" height="380" fill="#ffffff"/>
+  <text x="500" y="56" text-anchor="middle" class="title">路线图</text>
+  <text x="500" y="82" text-anchor="middle" class="subtitle">先固化，再清理，然后让 API 稳定下来</text>
+
+  <!-- axis: solid up to now, dashed afterwards -->
+  <line x1="70" y1="200" x2="360" y2="200" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+  <line x1="360" y1="200" x2="908" y2="200" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 7" marker-end="url(#arrowA)"/>
+
+  <!-- now marker -->
+  <line x1="360" y1="172" x2="360" y2="228" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+  <rect x="338" y="146" width="44" height="20" rx="6" fill="#eff6ff"/>
+  <text x="360" y="160" text-anchor="middle" class="now-label">现在</text>
+
+  <!-- 1. 0.1.0 (done) -->
+  <circle cx="110" cy="200" r="11" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
+  <text x="110" y="124" text-anchor="middle" class="milestone-title">0.1.0 发布</text>
+  <text x="110" y="142" text-anchor="middle" class="milestone-desc">2026-11</text>
+  <text x="110" y="240" text-anchor="middle" class="milestone-desc">发布到</text>
+  <text x="110" y="257" text-anchor="middle" class="milestone-desc">Maven Central</text>
+
+  <!-- 2. structure settled (done) -->
+  <circle cx="270" cy="200" r="11" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
+  <text x="270" y="124" text-anchor="middle" class="milestone-title">结构定型</text>
+  <text x="270" y="142" text-anchor="middle" class="milestone-desc">2026-12</text>
+  <text x="270" y="240" text-anchor="middle" class="milestone-desc">六个顶层包</text>
+  <text x="270" y="257" text-anchor="middle" class="milestone-desc">Buffer 四实现</text>
+
+  <!-- 3. consolidate (planned) -->
+  <circle cx="470" cy="200" r="11" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+  <text x="470" y="124" text-anchor="middle" class="milestone-title">固化</text>
+  <text x="470" y="142" text-anchor="middle" class="milestone-desc">下一步</text>
+  <text x="470" y="240" text-anchor="middle" class="milestone-desc">依赖面治理</text>
+  <text x="470" y="257" text-anchor="middle" class="milestone-desc">包说明 · 测试归位</text>
+
+  <!-- 4. clean up (planned) -->
+  <circle cx="630" cy="200" r="11" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+  <text x="630" y="124" text-anchor="middle" class="milestone-title">清理</text>
+  <text x="630" y="142" text-anchor="middle" class="milestone-desc">下一个版本</text>
+  <text x="630" y="240" text-anchor="middle" class="milestone-desc">清掉无消费方的代码</text>
+  <text x="630" y="257" text-anchor="middle" class="milestone-desc">断开最后的环</text>
+
+  <!-- 5. 1.0 (planned) -->
+  <circle cx="800" cy="200" r="11" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+  <text x="800" y="124" text-anchor="middle" class="milestone-title">1.0</text>
+  <text x="800" y="142" text-anchor="middle" class="milestone-desc">API 稳定</text>
+  <text x="800" y="240" text-anchor="middle" class="milestone-desc">只增不改</text>
+  <text x="800" y="257" text-anchor="middle" class="milestone-desc">破坏性变更走大版本</text>
+
+  <!-- 6. split on demand (triggered) -->
+  <circle cx="930" cy="200" r="11" fill="#ffffff" stroke="#14b8a6" stroke-width="3" stroke-dasharray="4 3"/>
+  <text x="930" y="318" text-anchor="middle" class="milestone-title" fill="#0f766e">按需拆分</text>
+  <text x="930" y="336" text-anchor="middle" class="milestone-desc">内核 · Buffer 独立模块</text>
+
+  <g id="legend" data-graph-role="legend">
+    <circle cx="52" cy="352" r="7" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+    <text x="68" y="356" class="legend">已完成</text>
+    <circle cx="140" cy="352" r="7" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+    <text x="156" y="356" class="legend">计划中，不承诺日期</text>
+    <circle cx="300" cy="352" r="7" fill="#ffffff" stroke="#14b8a6" stroke-width="2.5" stroke-dasharray="3 2"/>
+    <text x="316" y="356" class="legend">触发式</text>
+  </g>
+  <g data-graph-role="footer">
+    <text x="700" y="356" class="footnote">wolf · github.com/wolforest/wolf</text>
+  </g>
+</svg>

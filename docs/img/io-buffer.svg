@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" width="1000" height="760" data-generator="hand-authored" data-style-id="1" data-visual-theme="Flat Icon" data-diagram-type="class">
+  <defs>
+    <marker id="arrowA" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrowC" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowB" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto-start-reverse">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#10b981"/>
+    </marker>
+    <style>
+    text { font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Microsoft JhengHei', 'SimHei', sans-serif; }
+    .title { font-size: 30px; font-weight: 700; fill: #111827; }
+    .subtitle { font-size: 14px; font-weight: 500; fill: #6b7280; }
+    .node-title { font-weight: 700; fill: #111827; }
+    .node-sub { font-weight: 500; fill: #6b7280; }
+    .arrow-label { font-size: 12px; font-weight: 600; fill: #6b7280; }
+    .legend { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .footnote { font-size: 12px; font-weight: 500; fill: #64748b; }
+    </style>
+  </defs>
+  <rect data-graph-role="background" width="1000" height="760" fill="#ffffff"/>
+  <text x="500" y="56" text-anchor="middle" class="title">io.buffer</text>
+  <text x="500" y="82" text-anchor="middle" class="subtitle">一个 Buffer 接口，四种存储，各配一个池；都只经 Buffers 创建</text>
+
+  <!-- edges: facade -> contracts -->
+  <path id="e-codec-buffer" data-graph-role="edge" data-edge-id="e-codec-buffer" data-source="codec" data-target="buffer" data-edge-kind="flow" data-flow="read" d="M 270,178 L 270,246" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowC)"/>
+  <path id="e-buffers-buffer" data-graph-role="edge" data-edge-id="e-buffers-buffer" data-source="buffers" data-target="buffer" data-edge-kind="flow" data-flow="control" d="M 730,190 L 730,246" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+  <path id="e-buffers-pool" data-graph-role="edge" data-edge-id="e-buffers-pool" data-source="buffers" data-target="pool" data-edge-kind="flow" data-flow="control" d="M 940,154 L 970,154 L 970,676 L 940,676" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+
+  <!-- edges: implementations -> contracts -->
+  <path id="e-heap-buffer" data-graph-role="edge" data-edge-id="e-heap-buffer" data-source="heap" data-target="buffer" data-edge-kind="flow" data-flow="control" d="M 162,384 L 162,318" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+  <path id="e-direct-buffer" data-graph-role="edge" data-edge-id="e-direct-buffer" data-source="direct" data-target="buffer" data-edge-kind="flow" data-flow="control" d="M 387,384 L 387,318" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+  <path id="e-segment-buffer" data-graph-role="edge" data-edge-id="e-segment-buffer" data-source="segment" data-target="buffer" data-edge-kind="flow" data-flow="control" d="M 612,384 L 612,318" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+  <path id="e-bytebuf-buffer" data-graph-role="edge" data-edge-id="e-bytebuf-buffer" data-source="bytebuf" data-target="buffer" data-edge-kind="flow" data-flow="control" d="M 837,384 L 837,318" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+  <path id="e-heappool-pool" data-graph-role="edge" data-edge-id="e-heappool-pool" data-source="heappool" data-target="pool" data-edge-kind="flow" data-flow="control" d="M 162,574 L 162,640" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+  <path id="e-directpool-pool" data-graph-role="edge" data-edge-id="e-directpool-pool" data-source="directpool" data-target="pool" data-edge-kind="flow" data-flow="control" d="M 387,574 L 387,640" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+  <path id="e-segmentpool-pool" data-graph-role="edge" data-edge-id="e-segmentpool-pool" data-source="segmentpool" data-target="pool" data-edge-kind="flow" data-flow="control" d="M 612,574 L 612,640" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+  <path id="e-bytebufpool-pool" data-graph-role="edge" data-edge-id="e-bytebufpool-pool" data-source="bytebufpool" data-target="pool" data-edge-kind="flow" data-flow="control" d="M 837,574 L 837,640" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+
+  <!-- edges: buffer <-> its pool (cell lending) -->
+  <path id="e-heap-heappool" data-graph-role="edge" data-edge-id="e-heap-heappool" data-source="heap" data-target="heappool" data-edge-kind="flow" data-flow="data" d="M 162,448 L 162,514" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowB)" marker-start="url(#arrowB)"/>
+  <path id="e-direct-directpool" data-graph-role="edge" data-edge-id="e-direct-directpool" data-source="direct" data-target="directpool" data-edge-kind="flow" data-flow="data" d="M 387,448 L 387,514" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowB)" marker-start="url(#arrowB)"/>
+  <path id="e-segment-segmentpool" data-graph-role="edge" data-edge-id="e-segment-segmentpool" data-source="segment" data-target="segmentpool" data-edge-kind="flow" data-flow="data" d="M 612,448 L 612,514" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowB)" marker-start="url(#arrowB)"/>
+  <path id="e-bytebuf-bytebufpool" data-graph-role="edge" data-edge-id="e-bytebuf-bytebufpool" data-source="bytebuf" data-target="bytebufpool" data-edge-kind="flow" data-flow="data" d="M 837,448 L 837,514" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowB)" marker-start="url(#arrowB)"/>
+
+  <!-- nodes: facade and codec -->
+  <g id="node-codec" data-graph-role="node" data-node-id="codec" data-semantic-role="rect" data-graph-bounds="60,118,480,178">
+    <rect x="60" y="118" width="420" height="60" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+    <text x="270" y="148" text-anchor="middle" class="node-title" font-size="18">codec</text>
+    <text x="270" y="170" text-anchor="middle" class="node-sub" font-size="12">BufferReader · BufferWriter：按线格式读写</text>
+  </g>
+  <g id="node-buffers" data-graph-role="node" data-node-id="buffers" data-semantic-role="double_rect" data-graph-bounds="520,118,940,190">
+    <rect x="520" y="118" width="420" height="72" rx="10" fill="#faf5ff" stroke="#8b5cf6" stroke-width="2.0"/>
+    <rect x="526" y="124" width="408" height="60" rx="7" fill="none" stroke="#8b5cf6" stroke-width="1.2" opacity="0.65"/>
+    <text x="730" y="154" text-anchor="middle" class="node-title" font-size="18">Buffers</text>
+    <text x="730" y="176" text-anchor="middle" class="node-sub" font-size="12">静态工厂：allocate · allocateDirect · wrap · pool</text>
+  </g>
+
+  <!-- node: Buffer contract -->
+  <g id="node-buffer" data-graph-role="node" data-node-id="buffer" data-semantic-role="double_rect" data-graph-bounds="60,246,940,318">
+    <rect x="60" y="246" width="880" height="72" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.0"/>
+    <rect x="66" y="252" width="868" height="60" rx="7" fill="none" stroke="#3b82f6" stroke-width="1.2" opacity="0.65"/>
+    <text x="500" y="282" text-anchor="middle" class="node-title" font-size="18">Buffer（接口）</text>
+    <text x="500" y="304" text-anchor="middle" class="node-sub" font-size="12">put · get · slice · copy · flip · clear · asByteBuffer · asSegment</text>
+  </g>
+
+  <!-- nodes: implementations -->
+  <g id="node-heap" data-graph-role="node" data-node-id="heap" data-semantic-role="rect" data-graph-bounds="60,384,265,448">
+    <rect x="60" y="384" width="205" height="64" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+    <text x="162" y="414" text-anchor="middle" class="node-title" font-size="18">HeapByteBuffer</text>
+    <text x="162" y="436" text-anchor="middle" class="node-sub" font-size="12">byte[]，交给 GC</text>
+  </g>
+  <g id="node-direct" data-graph-role="node" data-node-id="direct" data-semantic-role="rect" data-graph-bounds="285,384,490,448">
+    <rect x="285" y="384" width="205" height="64" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+    <text x="387" y="414" text-anchor="middle" class="node-title" font-size="18">DirectByteBuffer</text>
+    <text x="387" y="436" text-anchor="middle" class="node-sub" font-size="12">堆外 ByteBuffer</text>
+  </g>
+  <g id="node-segment" data-graph-role="node" data-node-id="segment" data-semantic-role="rect" data-graph-bounds="510,384,715,448">
+    <rect x="510" y="384" width="205" height="64" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+    <text x="612" y="414" text-anchor="middle" class="node-title" font-size="18">SegmentBuffer</text>
+    <text x="612" y="436" text-anchor="middle" class="node-sub" font-size="12">原生内存段</text>
+  </g>
+  <g id="node-bytebuf" data-graph-role="node" data-node-id="bytebuf" data-semantic-role="rect" data-graph-bounds="735,384,940,448">
+    <rect x="735" y="384" width="205" height="64" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+    <text x="837" y="414" text-anchor="middle" class="node-title" font-size="18">ByteBufBuffer</text>
+    <text x="837" y="436" text-anchor="middle" class="node-sub" font-size="12">Netty ByteBuf</text>
+  </g>
+
+  <!-- nodes: pools -->
+  <g id="node-heappool" data-graph-role="node" data-node-id="heappool" data-semantic-role="rect" data-graph-bounds="60,514,265,574">
+    <rect x="60" y="514" width="205" height="60" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <text x="162" y="542" text-anchor="middle" class="node-title" font-size="18">HeapPool</text>
+    <text x="162" y="564" text-anchor="middle" class="node-sub" font-size="12">固定 cell，可增长</text>
+  </g>
+  <g id="node-directpool" data-graph-role="node" data-node-id="directpool" data-semantic-role="rect" data-graph-bounds="285,514,490,574">
+    <rect x="285" y="514" width="205" height="60" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <text x="387" y="542" text-anchor="middle" class="node-title" font-size="18">DirectPool</text>
+    <text x="387" y="564" text-anchor="middle" class="node-sub" font-size="12">close 时释放</text>
+  </g>
+  <g id="node-segmentpool" data-graph-role="node" data-node-id="segmentpool" data-semantic-role="rect" data-graph-bounds="510,514,715,574">
+    <rect x="510" y="514" width="205" height="60" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <text x="612" y="542" text-anchor="middle" class="node-title" font-size="18">SegmentPool</text>
+    <text x="612" y="564" text-anchor="middle" class="node-sub" font-size="12">arena 持有内存</text>
+  </g>
+  <g id="node-bytebufpool" data-graph-role="node" data-node-id="bytebufpool" data-semantic-role="rect" data-graph-bounds="735,514,940,574">
+    <rect x="735" y="514" width="205" height="60" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <text x="837" y="542" text-anchor="middle" class="node-title" font-size="18">ByteBufPool</text>
+    <text x="837" y="564" text-anchor="middle" class="node-sub" font-size="12">借用 Netty 的池</text>
+  </g>
+
+  <!-- node: BufferPool contract -->
+  <g id="node-pool" data-graph-role="node" data-node-id="pool" data-semantic-role="double_rect" data-graph-bounds="60,640,940,712">
+    <rect x="60" y="640" width="880" height="72" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.0"/>
+    <rect x="66" y="646" width="868" height="60" rx="7" fill="none" stroke="#3b82f6" stroke-width="1.2" opacity="0.65"/>
+    <text x="500" y="670" text-anchor="middle" class="node-title" font-size="18">BufferPool（接口）</text>
+    <text x="500" y="692" text-anchor="middle" class="node-sub" font-size="12">acquire · recycle · close</text>
+  </g>
+
+  <!-- edge labels -->
+  <g data-graph-role="label" data-owner="e-codec-buffer">
+    <rect x="236" y="200" width="68" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+    <text x="270" y="214" text-anchor="middle" class="arrow-label">读写</text>
+  </g>
+  <g data-graph-role="label" data-owner="e-buffers-buffer">
+    <rect x="696" y="206" width="68" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+    <text x="730" y="220" text-anchor="middle" class="arrow-label">创建</text>
+  </g>
+  <g data-graph-role="label" data-owner="e-buffers-pool">
+    <rect x="940" y="396" width="52" height="46" rx="6" fill="#ffffff" opacity="0.94"/>
+    <text x="966" y="414" text-anchor="middle" class="arrow-label">创</text>
+    <text x="966" y="432" text-anchor="middle" class="arrow-label">建</text>
+  </g>
+  <g data-graph-role="label" data-owner="e-heap-buffer">
+    <rect x="128" y="340" width="68" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+    <text x="162" y="354" text-anchor="middle" class="arrow-label">实现</text>
+  </g>
+  <g data-graph-role="label" data-owner="e-heap-heappool">
+    <rect x="94" y="468" width="136" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+    <text x="162" y="482" text-anchor="middle" class="arrow-label">cell 借出 / 归还</text>
+  </g>
+  <g data-graph-role="label" data-owner="e-heappool-pool">
+    <rect x="128" y="596" width="68" height="20" rx="6" fill="#ffffff" opacity="0.94"/>
+    <text x="162" y="610" text-anchor="middle" class="arrow-label">实现</text>
+  </g>
+
+  <g id="legend" data-graph-role="legend">
+    <line data-graph-role="decoration" x1="40" y1="734" x2="70" y2="734" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrowA)"/>
+    <text data-graph-role="decoration" x="80" y="738" class="legend">创建 / 实现</text>
+    <line data-graph-role="decoration" x1="182" y1="734" x2="212" y2="734" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrowC)"/>
+    <text data-graph-role="decoration" x="222" y="738" class="legend">读写</text>
+    <line data-graph-role="decoration" x1="270" y1="734" x2="300" y2="734" stroke="#10b981" stroke-width="2.4" marker-end="url(#arrowB)"/>
+    <text data-graph-role="decoration" x="310" y="738" class="legend">cell 借出 / 归还</text>
+  </g>
+  <g data-graph-role="footer">
+    <text x="700" y="738" class="footnote">wolf · github.com/wolforest/wolf</text>
+  </g>
+</svg>

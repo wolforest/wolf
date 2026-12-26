@@ -1,4 +1,4 @@
-package cn.coderule.common.lang.type;
+package cn.coderule.common.lang.type.recorder;
 
 import java.util.LinkedHashMap;
 import lombok.Getter;

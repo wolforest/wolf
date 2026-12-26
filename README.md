@@ -50,7 +50,7 @@ JDK 25 · Spring Boot 4.1 · MIT · Maven Central `cn.coderule`
 
 ```
 cn.coderule.common
-├── lang        异常 · 枚举 · 常量 · 类型
+├── lang        异常 · 枚举 · 常量 · 类型: text · recorder
 ├── collection  数据结构: bloomfilter · consistenthash · joiner · lb · map
 ├── concurrent  并发契约: atomic · lock · queue · sync · thread
 ├── io          io.buffer: Buffer · 四种实现 · 四个池 · codec

@@ -1,21 +1,21 @@
-package cn.coderule.common.lang.type;
+package cn.coderule.common.lang.type.recorder;
 
 import cn.coderule.common.lang.enums.unit.DigitalUnitEnum;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.Getter;
 
-public class MemoryRecoder {
+public class MemoryRecorder {
     private final DigitalUnitEnum unit;
     @Getter
     private final Map<String, Double> recordMap;
     private double start;
 
-    public MemoryRecoder() {
+    public MemoryRecorder() {
         this(DigitalUnitEnum.KB);
     }
 
-    public MemoryRecoder(DigitalUnitEnum unit) {
+    public MemoryRecorder(DigitalUnitEnum unit) {
         this.unit = unit;
         recordMap = new LinkedHashMap<>();
     }

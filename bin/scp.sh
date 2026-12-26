@@ -53,7 +53,7 @@ function do_scp() {
     local host
     host=$(get_scp_host "$env")
 
-    if [ -z $host ]; then
+    if [ -z "$host" ]; then
         _error "Unknown env: $env"
         exit 1
     fi
@@ -113,7 +113,7 @@ function do_sync() {
     local host
     host=$(get_scp_host "$env")
 
-    if [ -z $host ]; then
+    if [ -z "$host" ]; then
         _error "Unknown env: $env"
         exit 1
     fi

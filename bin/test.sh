@@ -32,7 +32,7 @@ function test_app() {
     _info "current work dir: ${test_dir}"
     _info "mvn clean compile test-compile test -P$maven_profile -DsuiteXmlFile=$suite -Dspring.profiles.active=$spring_profile"
     #exit
-    mvn clean compile test-compile test -P$maven_profile -DsuiteXmlFile=$suite -Dspring.profiles.active=$spring_profile
+    mvn clean compile test-compile test -P"$maven_profile" -DsuiteXmlFile="$suite" -Dspring.profiles.active="$spring_profile"
 }
 
 function main() {

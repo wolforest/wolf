@@ -5,7 +5,7 @@ function install_framework() {
     git pull --ff || exit
 
     local dir="${WOLF_FRAMEWORK_DIR}"
-    cd $dir && mvn -T 1C clean install
+    cd "$dir" && mvn -T 1C clean install
 
     return
 }

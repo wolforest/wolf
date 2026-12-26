@@ -5,8 +5,8 @@ if [ -n "$__WOLF__CORE_COMMON__" ]; then
 fi
 __WOLF__CORE_COMMON__='core/common.sh'
 
-CORE_PATH=$(cd `dirname $0`; pwd)
-. ${CORE_PATH}/log.sh
+CORE_PATH=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || return 1
+. "${CORE_PATH}"/log.sh
 
 #====================== echo ======================
 echo_step() {

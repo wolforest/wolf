@@ -31,6 +31,28 @@ public class EscapeUtilTest {
     }
 
     @Test
+    public void htmlEntitiesDecode() {
+        assertEquals("\u00a0", EscapeUtil.unescapeHtml("&nbsp;"), "a named entity");
+        assertEquals("©", EscapeUtil.unescapeHtml("&copy;"));
+        assertEquals("é", EscapeUtil.unescapeHtml("&#233;"), "a numeric entity");
+    }
+
+    @Test
+    public void javaEscapesControlCharactersAndNonAscii() {
+        assertEquals("a\\nb", EscapeUtil.escapeJava("a\nb"));
+        assertEquals("a\nb", EscapeUtil.unescapeJava("a\\nb"));
+        assertEquals("\\u4E2D", EscapeUtil.escapeJava("中"), "four hex digits, upper case");
+        assertEquals("中", EscapeUtil.unescapeJava("\\u4e2d"), "either case is read back");
+    }
+
+    @Test
+    public void jsonEscapesTheDeleteCharacter() {
+        // JSON leaves the choice for U+007F; it is escaped here, like the other control characters
+        assertEquals("a\\u007Fb", EscapeUtil.escapeJson("a\u007fb"));
+        assertEquals("a\u007fb", EscapeUtil.unescapeJson("a\\u007Fb"));
+    }
+
+    @Test
     public void blankAndNullPassThrough() {
         assertNull(EscapeUtil.escapeHtml(null));
         assertEquals("", EscapeUtil.escapeHtml(""));

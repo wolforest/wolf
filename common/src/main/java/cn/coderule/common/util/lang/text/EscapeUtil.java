@@ -1,10 +1,10 @@
 package cn.coderule.common.util.lang.text;
 
 import com.google.common.html.HtmlEscapers;
-import org.apache.commons.lang3.StringEscapeUtils;
+import org.apache.commons.text.StringEscapeUtils;
 
 /**
- * Escape and unescape helpers: Guava escapes html, commons-lang3 handles the unescape and the
+ * Escape and unescape helpers: Guava escapes html, commons-text handles the unescape and the
  * xml/java/json pairs. Blank input passes through unchanged; the commons methods return null
  * for null.
  */
@@ -18,7 +18,7 @@ public class EscapeUtil {
         return HtmlEscapers.htmlEscaper().escape(html);
     }
 
-    // ---------- commons-lang3 thin wrappers: StringEscapeUtils ----------
+    // ---------- commons-text thin wrappers: StringEscapeUtils ----------
     /** named entities like &amp; and numeric ones like &#39; both decode */
     public static String unescapeHtml(String html) {
         if (StringUtil.isBlank(html)) {

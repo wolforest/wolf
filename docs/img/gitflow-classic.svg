@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 664" width="1200" height="664" data-generator="hand-authored" data-style-id="1" data-visual-theme="Flat Icon" data-diagram-type="timeline">
+  <defs>
+    <marker id="arrow94a3b8" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8"/></marker><marker id="arrow7c3aed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#7c3aed"/></marker><marker id="arrow2563eb" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/></marker>
+    <style>
+    text { font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Microsoft JhengHei', 'SimHei', sans-serif; }
+    .title { font-size: 30px; font-weight: 700; fill: #111827; }
+    .subtitle { font-size: 14px; font-weight: 500; fill: #6b7280; }
+    .lane { font-size: 14px; font-weight: 700; }
+    .lane-role { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .note { font-size: 12px; font-weight: 700; fill: #111827; }
+    .note-sub { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .hash { font-size: 11px; font-weight: 500; fill: #94a3b8; }
+    .ref { font-size: 12px; font-weight: 700; }
+    .tag-text { font-size: 12px; font-weight: 700; fill: #111827; }
+    .day { font-size: 12px; font-weight: 700; fill: #64748b; letter-spacing: 0.04em; }
+    .box-title { font-size: 18px; font-weight: 700; fill: #111827; }
+    .box-sub { font-size: 13px; font-weight: 500; fill: #6b7280; }
+    .cmd { font-size: 13px; font-weight: 700; fill: #111827; }
+    .arrow-label { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .badge-num { font-size: 12px; font-weight: 700; fill: #ffffff; }
+    .panel-title { font-size: 16px; font-weight: 700; fill: #111827; }
+    .panel-big { font-size: 30px; font-weight: 700; fill: #111827; }
+    .panel-body { font-size: 13px; font-weight: 500; fill: #6b7280; }
+    .panel-code { font-size: 12px; font-weight: 600; fill: #6b7280; }
+    .legend { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .footnote { font-size: 12px; font-weight: 500; fill: #64748b; }
+    
+    </style>
+  </defs>
+  <rect data-graph-role="background" width="1200" height="664" fill="#ffffff"/>
+  <text x="600" y="56" text-anchor="middle" class="title">经典 Gitflow 工作流</text>
+  <text x="600" y="82" text-anchor="middle" class="subtitle">两条长期主线加三类辅助分支：特性不碰 main，只有 hotfix 从 main 切出</text>
+  <line x1="376" y1="116" x2="1120" y2="116" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6" marker-end="url(#arrow94a3b8)"/>
+  <text x="1128" y="120" text-anchor="start" class="legend">时间</text>
+  <text x="40" y="180" text-anchor="start" class="lane" fill="#2563eb">main</text>
+  <text x="40" y="200" text-anchor="start" class="lane-role">官方发布历史，每次合并打 tag</text>
+  <text x="40" y="272" text-anchor="start" class="lane" fill="#ef4444">hotfix/*</text>
+  <text x="40" y="292" text-anchor="start" class="lane-role">从 main 切出，修完合回 main 和 develop</text>
+  <text x="40" y="364" text-anchor="start" class="lane" fill="#f97316">release/*</text>
+  <text x="40" y="384" text-anchor="start" class="lane-role">从 develop 切出，只收修复和文档，合回两边</text>
+  <text x="40" y="456" text-anchor="start" class="lane" fill="#7c3aed">develop</text>
+  <text x="40" y="476" text-anchor="start" class="lane-role">特性的集成分支，保留完整历史</text>
+  <text x="40" y="548" text-anchor="start" class="lane" fill="#10b981">feature/*</text>
+  <text x="40" y="568" text-anchor="start" class="lane-role">从 develop 切出，做完合回 develop，不碰 main</text>
+  <path d="M 376,184 V 460" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 376,460 H 1104" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="1104" y1="460" x2="1138" y2="460" stroke="#7c3aed" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6" marker-end="url(#arrow7c3aed)"/>
+  <path d="M 428,460 V 552 H 532 V 460" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 532,552 H 896 V 460" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 584,460 V 368 H 688" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 688,368 V 184" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 688,368 V 460" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 688,184 V 198 H 710 V 276 H 844" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 844,276 V 184" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 844,276 V 460" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 896,460 V 368 H 1052" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 1052,368 V 184" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 1052,368 V 460" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 376,184 H 1052" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="1052" y1="184" x2="1086" y2="184" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6" marker-end="url(#arrow2563eb)"/>
+  <circle cx="376" cy="184" r="7" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="688" cy="184" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="3"/><circle cx="688" cy="184" r="5" fill="#2563eb"/>
+  <circle cx="844" cy="184" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="3"/><circle cx="844" cy="184" r="5" fill="#2563eb"/>
+  <circle cx="1052" cy="184" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="3"/><circle cx="1052" cy="184" r="5" fill="#2563eb"/>
+  <circle cx="792" cy="276" r="7" fill="#ef4444" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="844" cy="276" r="7" fill="#ef4444" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="636" cy="368" r="7" fill="#f97316" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="688" cy="368" r="7" fill="#f97316" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="1000" cy="368" r="7" fill="#f97316" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="1052" cy="368" r="7" fill="#f97316" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="428" cy="460" r="7" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="584" cy="460" r="7" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="532" cy="460" r="11" fill="#ffffff" stroke="#7c3aed" stroke-width="3"/><circle cx="532" cy="460" r="5" fill="#7c3aed"/>
+  <circle cx="688" cy="460" r="11" fill="#ffffff" stroke="#7c3aed" stroke-width="3"/><circle cx="688" cy="460" r="5" fill="#7c3aed"/>
+  <circle cx="844" cy="460" r="11" fill="#ffffff" stroke="#7c3aed" stroke-width="3"/><circle cx="844" cy="460" r="5" fill="#7c3aed"/>
+  <circle cx="896" cy="460" r="11" fill="#ffffff" stroke="#7c3aed" stroke-width="3"/><circle cx="896" cy="460" r="5" fill="#7c3aed"/>
+  <circle cx="1052" cy="460" r="11" fill="#ffffff" stroke="#7c3aed" stroke-width="3"/><circle cx="1052" cy="460" r="5" fill="#7c3aed"/>
+  <circle cx="480" cy="552" r="7" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="636" cy="552" r="7" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="740" cy="552" r="7" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+  <rect x="668" y="139" width="39" height="22" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="688" y="154" text-anchor="middle" class="tag-text">v1.0</text>
+  <rect x="819" y="139" width="49" height="22" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="844" y="154" text-anchor="middle" class="tag-text">v1.0.1</text>
+  <rect x="1032" y="139" width="39" height="22" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="1052" y="154" text-anchor="middle" class="tag-text">v1.1</text>
+  <text x="594" y="354" text-anchor="start" class="ref" fill="#f97316">release/1.0</text>
+  <text x="906" y="354" text-anchor="start" class="ref" fill="#f97316">release/1.1</text>
+  <text x="792" y="300" text-anchor="middle" class="ref" fill="#ef4444">hotfix/1.0.1</text>
+  <text x="480" y="578" text-anchor="middle" class="ref" fill="#10b981">feature/A</text>
+  <text x="688" y="578" text-anchor="middle" class="ref" fill="#10b981">feature/B</text>
+  <g id="legend" data-graph-role="legend"><circle cx="47" cy="628" r="7" fill="#94a3b8" stroke="#ffffff" stroke-width="2.5"/><text x="64" y="632" class="legend">普通提交</text><circle cx="151" cy="628" r="11" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/><circle cx="151" cy="628" r="5" fill="#94a3b8"/><text x="172" y="632" class="legend">合并提交</text><rect x="248" y="617" width="28" height="22" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/><text x="284" y="632" class="legend">版本 tag</text></g>
+  <g data-graph-role="footer"><text x="1160" y="632" text-anchor="end" class="footnote">wolf · github.com/wolforest/wolf</text></g>
+</svg>

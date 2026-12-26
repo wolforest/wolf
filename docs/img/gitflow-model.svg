@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" data-generator="hand-authored" data-style-id="1" data-visual-theme="Flat Icon" data-diagram-type="timeline">
+  <defs>
+    <marker id="arrow94a3b8" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8"/></marker><marker id="arrow2563eb" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/></marker>
+    <style>
+    text { font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Microsoft JhengHei', 'SimHei', sans-serif; }
+    .title { font-size: 30px; font-weight: 700; fill: #111827; }
+    .subtitle { font-size: 14px; font-weight: 500; fill: #6b7280; }
+    .lane { font-size: 14px; font-weight: 700; }
+    .lane-role { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .note { font-size: 12px; font-weight: 700; fill: #111827; }
+    .note-sub { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .hash { font-size: 11px; font-weight: 500; fill: #94a3b8; }
+    .ref { font-size: 12px; font-weight: 700; }
+    .tag-text { font-size: 12px; font-weight: 700; fill: #111827; }
+    .day { font-size: 12px; font-weight: 700; fill: #64748b; letter-spacing: 0.04em; }
+    .box-title { font-size: 18px; font-weight: 700; fill: #111827; }
+    .box-sub { font-size: 13px; font-weight: 500; fill: #6b7280; }
+    .cmd { font-size: 13px; font-weight: 700; fill: #111827; }
+    .arrow-label { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .badge-num { font-size: 12px; font-weight: 700; fill: #ffffff; }
+    .panel-title { font-size: 16px; font-weight: 700; fill: #111827; }
+    .panel-big { font-size: 30px; font-weight: 700; fill: #111827; }
+    .panel-body { font-size: 13px; font-weight: 500; fill: #6b7280; }
+    .panel-code { font-size: 12px; font-weight: 600; fill: #6b7280; }
+    .legend { font-size: 12px; font-weight: 500; fill: #6b7280; }
+    .footnote { font-size: 12px; font-weight: 500; fill: #64748b; }
+    
+    </style>
+  </defs>
+  <rect data-graph-role="background" width="1200" height="540" fill="#ffffff"/>
+  <text x="600" y="56" text-anchor="middle" class="title">gitflow 脚本的分支模型</text>
+  <text x="600" y="82" text-anchor="middle" class="subtitle">只有 main、feature/*、release/* 三类分支；每天从 main 切一个 release，收齐当天的特性再合回去</text>
+  <line x1="376" y1="116" x2="1140" y2="116" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6" marker-end="url(#arrow94a3b8)"/>
+  <text x="1148" y="120" text-anchor="start" class="legend">时间</text>
+  <text x="40" y="200" text-anchor="start" class="lane" fill="#2563eb">main</text>
+  <text x="40" y="220" text-anchor="start" class="lane-role">唯一的长期分支</text>
+  <text x="40" y="300" text-anchor="start" class="lane" fill="#10b981">feature/login_&lt;日期&gt;</text>
+  <text x="40" y="320" text-anchor="start" class="lane" fill="#f97316">release/release_&lt;日期&gt;</text>
+  <text x="40" y="400" text-anchor="start" class="lane" fill="#10b981">feature/export_&lt;日期&gt;</text>
+  <path d="M 376,204 V 404" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 376,304 H 604" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 604,304 H 1060" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 1060,304 V 204" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 376,404 H 832" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 832,404 V 304" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 376,204 H 1060" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="1060" y1="204" x2="1160" y2="204" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6" marker-end="url(#arrow2563eb)"/>
+  <circle cx="376" cy="204" r="7" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="1060" cy="204" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="3"/><circle cx="1060" cy="204" r="5" fill="#2563eb"/>
+  <circle cx="528" cy="304" r="7" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="604" cy="304" r="7" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="832" cy="304" r="11" fill="#ffffff" stroke="#f97316" stroke-width="3"/><circle cx="832" cy="304" r="5" fill="#f97316"/>
+  <circle cx="680" cy="404" r="7" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="756" cy="404" r="7" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="388" cy="150" r="10" fill="#2563eb"/>
+  <text x="388" y="154" text-anchor="middle" class="badge-num">1</text>
+  <text x="404" y="154" text-anchor="start" class="note">feature login / export · release:daily</text>
+  <text x="404" y="170" text-anchor="start" class="note-sub">三条分支都从 main 的同一个提交切出</text>
+  <circle cx="764" cy="150" r="10" fill="#2563eb"/>
+  <text x="764" y="154" text-anchor="middle" class="badge-num">4</text>
+  <text x="780" y="154" text-anchor="start" class="note">release:finish</text>
+  <text x="780" y="170" text-anchor="start" class="note-sub">--no-ff 合并进 main，再手动 git push</text>
+  <text x="1160" y="192" text-anchor="end" class="note-sub">下一天重复</text>
+  <circle cx="424" cy="244" r="10" fill="#2563eb"/>
+  <text x="424" y="248" text-anchor="middle" class="badge-num">2</text>
+  <text x="440" y="248" text-anchor="start" class="note">feature:release login</text>
+  <text x="440" y="264" text-anchor="start" class="note-sub">release 刚切出，快进合入，没有合并提交</text>
+  <circle cx="856" cy="352" r="10" fill="#f97316"/>
+  <text x="856" y="356" text-anchor="middle" class="badge-num">3</text>
+  <text x="872" y="356" text-anchor="start" class="note">feature:release export</text>
+  <text x="872" y="372" text-anchor="start" class="note-sub">真正的合并提交；随后删除本地特性分支</text>
+  <text x="40" y="452" text-anchor="start" class="note">命名规则</text>
+  <text x="112" y="452" text-anchor="start" class="note-sub">gitflow feature login → feature/login_20261226</text>
+  <text x="440" y="452" text-anchor="start" class="note-sub">gitflow release:daily → release/release_20261226</text>
+  <text x="790" y="452" text-anchor="start" class="note-sub">gitflow release 2.0 → release/release_2.0</text>
+  <g id="legend" data-graph-role="legend"><line x1="40" y1="504" x2="68" y2="504" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><text x="76" y="508" class="legend">main</text><line x1="127" y1="504" x2="155" y2="504" stroke="#f97316" stroke-width="3" stroke-linecap="round"/><text x="163" y="508" class="legend">release/*</text><line x1="248" y1="504" x2="276" y2="504" stroke="#10b981" stroke-width="3" stroke-linecap="round"/><text x="284" y="508" class="legend">feature/*</text><circle cx="384" cy="504" r="11" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/><circle cx="384" cy="504" r="5" fill="#94a3b8"/><text x="405" y="508" class="legend">合并提交</text></g>
+  <g data-graph-role="footer"><text x="1160" y="508" text-anchor="end" class="footnote">wolf · github.com/wolforest/wolf</text></g>
+</svg>

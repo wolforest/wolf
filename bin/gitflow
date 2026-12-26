@@ -17,7 +17,7 @@ else
     branch=""
 fi
 
-. ${CURRENT_PATH}/core/string.sh
+. "${CURRENT_PATH}"/core/string.sh
 
 function help() {
   echo "usage: gitflow <subcommand> <branch/version>"
@@ -90,10 +90,10 @@ function create_feature() {
   fi
 
   branch="${FEATURE_PREFIX}${branch}_${DATE_STRING}"
-  git checkout -b $branch
+  git checkout -b "$branch"
   echo "create feature ${branch}"
 
-  git push -u origin ${branch}
+  git push -u origin "${branch}"
   echo "echo create origin feature ${branch}"
 }
 
@@ -106,12 +106,12 @@ function release_feature() {
   feature_branch=$CURRENT_BRANCH
   release_branch=$branch
 
-  if [[ "FALSE" == $(has_prefix $feature_branch $FEATURE_PREFIX) ]]; then
+  if [[ "FALSE" == $(has_prefix "$feature_branch" $FEATURE_PREFIX) ]]; then
         echo "$feature_branch is not a feature branch"
         return
   fi
 
-   if [[ "FALSE" == $(has_prefix $release_branch $RELEASE_PREFIX) ]]; then
+   if [[ "FALSE" == $(has_prefix "$release_branch" $RELEASE_PREFIX) ]]; then
         echo "$release_branch is not a release branch"
         return
   fi
@@ -119,23 +119,23 @@ function release_feature() {
   git pull || exit 0
   git push || exit 0
 
-  switch_and_pull_branch $release_branch
+  switch_and_pull_branch "$release_branch"
 
-  git merge $feature_branch || exit 0
+  git merge "$feature_branch" || exit 0
   echo "merge feature branch: ${feature_branch} to release branch: ${release_branch}"
 
-  git branch -d $feature_branch
+  git branch -d "$feature_branch"
   echo "delete local feature branch: ${feature_branch}"
 }
 
 function finish_feature() {
   feature_branch=$CURRENT_BRANCH
 
-  if [[ "TRUE" == $(is_blank $branch) ]]; then
+  if [[ "TRUE" == $(is_blank "$branch") ]]; then
       feature_branch=$branch
   fi
 
-  if [[ "FALSE" == $(has_prefix $feature_branch $FEATURE_PREFIX) ]]; then
+  if [[ "FALSE" == $(has_prefix "$feature_branch" $FEATURE_PREFIX) ]]; then
       echo "$feature_branch is not a feature branch"
       return
   fi
@@ -145,7 +145,7 @@ function finish_feature() {
 
   switch_and_pull_main
 
-  git branch -d $feature_branch
+  git branch -d "$feature_branch"
   echo "delete local feature branch: ${feature_branch}"
 }
 
@@ -158,10 +158,10 @@ function create_release() {
   fi
 
   release_branch="${RELEASE_PREFIX}${branch}"
-  git checkout -b $release_branch
+  git checkout -b "$release_branch"
   echo "create release ${release_branch}"
 
-  git push -u origin ${release_branch}
+  git push -u origin "${release_branch}"
   echo "echo create origin release ${release_branch}"
 }
 
@@ -180,10 +180,10 @@ function create_daily_release() {
   fi
 
   release_name="${RELEASE_PREFIX}$branch"
-  git checkout -b ${release_name}
+  git checkout -b "${release_name}"
   echo "echo create release ${release_name}"
 
-  git push -u origin ${release_name}
+  git push -u origin "${release_name}"
   echo "echo create origin release ${release_name}"
 }
 
@@ -193,10 +193,10 @@ function finish_release() {
   if [ -n "$branch" ]; then
       release_branch=$branch
       git pull
-      git checkout ${release_branch}
+      git checkout "${release_branch}"
   fi
 
-  if [[ "FALSE" == $(has_prefix $release_branch $RELEASE_PREFIX) ]]; then
+  if [[ "FALSE" == $(has_prefix "$release_branch" $RELEASE_PREFIX) ]]; then
       echo "$release_branch is not a release branch"
       return
   fi
@@ -205,10 +205,10 @@ function finish_release() {
   git push || exit 0
   switch_and_pull_main
 
-  git merge $release_branch --no-ff || exit 0
+  git merge "$release_branch" --no-ff || exit 0
   echo "merge release branch: ${release_branch} to main"
 
-  git branch -d $release_branch || exit 0
+  git branch -d "$release_branch" || exit 0
   echo "delete release branch: ${release_branch}"
 }
 
@@ -221,7 +221,7 @@ function switch_and_pull_branch() {
     fi
 
    git pull || exit 0
-   git checkout $branch_to_switch || exit 0
+   git checkout "$branch_to_switch" || exit 0
 
    echo "switch to branch ${branch_to_switch}"
    git pull || exit 0

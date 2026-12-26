@@ -181,7 +181,7 @@ public class BeanUtil {
 
     // ---------- commons-lang3 thin wrappers: ObjectUtils ----------
     public static <T> T defaultIfNull(T object, T defaultValue) {
-        return ObjectUtils.defaultIfNull(object, defaultValue);
+        return ObjectUtils.getIfNull(object, defaultValue);
     }
 
     public static <T> T firstNonNull(T... values) {

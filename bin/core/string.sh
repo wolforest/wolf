@@ -8,21 +8,21 @@ __WOLF__CORE_STRING__='core/string.sh'
 
 function is_blank() {
   if [ -z "$1" ]; then
-      echo "FALSE"
+      echo "TRUE"
       return 0
   fi
 
-  echo "TRUE"
+  echo "FALSE"
   return 1
 }
 
 function not_blank() {
   if [ -z "$1" ]; then
-      echo "TRUE"
+      echo "FALSE"
       return 1
   fi
 
-  echo "FALSE"
+  echo "TRUE"
   return 0
 }
 

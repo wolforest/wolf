@@ -65,4 +65,23 @@ public class WordDistanceTest {
         assertEquals(1, distance, "WordDistance calculate fail");
     }
 
+    @Test
+    public void calculate_null() {
+        assertEquals(-1, WordDistance.get(null, "add"), "WordDistance calculate fail");
+        assertEquals(-1, WordDistance.get("add", null), "WordDistance calculate fail");
+    }
+
+    @Test
+    public void calculate_empty() {
+        assertEquals(0, WordDistance.get("", ""), "WordDistance calculate fail");
+        assertEquals(3, WordDistance.get("", "add"), "WordDistance calculate fail");
+        assertEquals(3, WordDistance.get("add", ""), "WordDistance calculate fail");
+    }
+
+    @Test
+    public void calculate_symmetric() {
+        assertEquals(WordDistance.get("kitten", "sitting"), WordDistance.get("sitting", "kitten"), "WordDistance calculate fail");
+        assertEquals(3, WordDistance.get("kitten", "sitting"), "WordDistance calculate fail");
+    }
+
 }

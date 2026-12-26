@@ -1,6 +1,6 @@
 #!/bin/bash
-CURRENT_PATH=$(cd `dirname $0`; pwd)
-CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+CURRENT_PATH=$(cd "$(dirname "$0")" && pwd) || exit 1
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 DATE_STRING=$(date '+%Y%m%d')
 RELEASE_PREFIX="release/release_"
 FEATURE_PREFIX="feature/"
@@ -29,15 +29,22 @@ function help() {
   echo "  merge:main        merge latest main branch"
   echo ""
 
-  echo "  feature           create create feature branch"
-  echo "  feature:create    create create feature branch"
+  echo "  feature           create feature branch"
+  echo "  feature:create    create feature branch"
   echo "  feature:release   merge current branch to release<branch/version>"
-  echo "  feature:finish    delete feature branch"
+  echo "  feature:finish    delete local feature branch"
+  echo ""
 
   echo "  release           create daily release branch"
   echo "  release:daily     create daily release branch"
-  echo "  release:create    create create release branch"
-  echo "  release:finish    merge release branch to main and delete the release branch"
+  echo "  release:create    create release branch"
+  echo "  release:finish    merge release branch to local main and delete the local release branch"
+  echo ""
+
+  echo "notes:"
+  echo "  feature:release does not push the release branch, release:finish pushes it"
+  echo "  release:finish does not push main, push it by hand"
+  echo "  finish deletes local branches only, remote branches are kept on origin"
   echo ""
   echo ""
 
@@ -45,22 +52,40 @@ function help() {
   echo "  # create feature branch"
   echo "  gitflow feature <feature_branch_name>"
   echo ""
+
   echo "  # merge feature branch(your current branch) to release <branch/version> "
   echo "  gitflow feature:release <release_branch_name>"
   echo ""
+
+  echo "  # delete feature branch(your current branch or <feature_branch_name>)"
+  echo "  gitflow feature:finish"
+  echo "  gitflow feature:finish <feature_branch_name>"
+  echo ""
+
   echo "  # create release branch without version"
   echo "  gitflow release"
   echo "  gitflow release:daily"
   echo ""
+
   echo "  # create release branch with version"
   echo "  gitflow release 1"
   echo "  gitflow release:daily 1"
   echo ""
+
   echo "  # merge current release branch to main"
   echo "  gitflow release:finish"
   echo ""
+
   echo "  # merge release branch to main"
   echo "  gitflow release:finish <release_branch_name>"
+  echo ""
+
+  echo "  # pull main, then switch back to the current branch"
+  echo "  gitflow pull:main"
+  echo ""
+
+  echo "  # merge latest main into the current branch"
+  echo "  gitflow merge:main"
   echo ""
 
   echo "current branch: ${CURRENT_BRANCH}"
@@ -68,84 +93,107 @@ function help() {
   echo ""
 }
 
+function fail() {
+  echo "gitflow: $*"
+  exit 1
+}
+
+function require_git_repo() {
+  if [ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" != "true" ]; then
+    fail "not inside a git work tree: $(pwd)"
+  fi
+}
+
+function has_upstream() {
+  git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1
+}
+
 function pull_main() {
   switch_and_pull_main
 
-  git checkout -
+  if [[ "$CURRENT_BRANCH" != "main" ]]; then
+    git checkout - || fail "cannot switch back to ${CURRENT_BRANCH}"
+  fi
 }
 
 function merge_main() {
-  switch_and_pull_main
+  pull_main
 
-  git checkout -
-  git merge main
+  if [[ "$CURRENT_BRANCH" == "main" ]]; then
+    echo "already on main, nothing to merge"
+    return
+  fi
+
+  git merge main || fail "merge of main stopped on conflicts in ${CURRENT_BRANCH}, fix them and commit by hand"
 }
 
 function create_feature() {
   switch_and_pull_main
 
   if [ -z "$branch" ]; then
-    echo "feature name can't be blank"
-    exit 1
+    fail "feature name can't be blank"
   fi
 
-  branch="${FEATURE_PREFIX}${branch}_${DATE_STRING}"
-  git checkout -b "$branch"
-  echo "create feature ${branch}"
+  local feature_branch="${FEATURE_PREFIX}${branch}_${DATE_STRING}"
+  git checkout -b "$feature_branch" || fail "cannot create feature ${feature_branch}, it may already exist"
+  echo "create feature ${feature_branch}"
 
-  git push -u origin "${branch}"
-  echo "echo create origin feature ${branch}"
+  git push -u origin "$feature_branch" || fail "cannot push feature ${feature_branch} to origin, local branch is kept"
+  echo "create origin feature ${feature_branch}"
 }
 
 function release_feature() {
-  if [ -z "$branch" ]; then
-      echo "release branch name can't be blank"
-      exit 1
+  local feature_branch=$CURRENT_BRANCH
+  local release_branch=$branch
+
+  if [ -z "$release_branch" ]; then
+      fail "release branch name can't be blank"
   fi
 
-  feature_branch=$CURRENT_BRANCH
-  release_branch=$branch
-
-  if [[ "FALSE" == $(has_prefix "$feature_branch" $FEATURE_PREFIX) ]]; then
-        echo "$feature_branch is not a feature branch"
-        return
+  if [[ "FALSE" == $(has_prefix "$feature_branch" "$FEATURE_PREFIX") ]]; then
+      fail "$feature_branch is not a feature branch"
   fi
 
-   if [[ "FALSE" == $(has_prefix "$release_branch" $RELEASE_PREFIX) ]]; then
-        echo "$release_branch is not a release branch"
-        return
+  if [[ "FALSE" == $(has_prefix "$release_branch" "$RELEASE_PREFIX") ]]; then
+      fail "$release_branch is not a release branch"
   fi
 
-  git pull || exit 0
-  git push || exit 0
+  git pull || fail "cannot pull ${feature_branch}"
+  git push || fail "cannot push ${feature_branch}"
 
   switch_and_pull_branch "$release_branch"
 
-  git merge "$feature_branch" || exit 0
+  git merge "$feature_branch" || fail "merge of ${feature_branch} stopped on conflicts in ${release_branch}, fix them and commit by hand"
   echo "merge feature branch: ${feature_branch} to release branch: ${release_branch}"
 
-  git branch -d "$feature_branch"
+  git branch -d "$feature_branch" || fail "cannot delete ${feature_branch}"
   echo "delete local feature branch: ${feature_branch}"
 }
 
 function finish_feature() {
-  feature_branch=$CURRENT_BRANCH
+  local feature_branch=$CURRENT_BRANCH
 
-  if [[ "TRUE" == $(is_blank "$branch") ]]; then
+  if [ -n "$branch" ]; then
       feature_branch=$branch
   fi
 
-  if [[ "FALSE" == $(has_prefix "$feature_branch" $FEATURE_PREFIX) ]]; then
-      echo "$feature_branch is not a feature branch"
-      return
+  if [[ "FALSE" == $(has_prefix "$feature_branch" "$FEATURE_PREFIX") ]]; then
+      fail "$feature_branch is not a feature branch"
   fi
 
-  git pull
-  git push
+  if [ "$feature_branch" != "$CURRENT_BRANCH" ]; then
+      git checkout "$feature_branch" || fail "cannot switch to ${feature_branch}"
+  fi
+
+  # only branches known to origin can be synced, local-only branches are left to "git branch -d"
+  if has_upstream; then
+      git pull || fail "cannot pull ${feature_branch}"
+      git push || fail "cannot push ${feature_branch}"
+  fi
 
   switch_and_pull_main
 
-  git branch -d "$feature_branch"
+  git branch -d "$feature_branch" || fail "cannot delete ${feature_branch}"
   echo "delete local feature branch: ${feature_branch}"
 }
 
@@ -153,89 +201,83 @@ function create_release() {
   switch_and_pull_main
 
   if [ -z "$branch" ]; then
-    echo "release name can't be blank"
-    exit 1
+    fail "release name can't be blank"
   fi
 
-  release_branch="${RELEASE_PREFIX}${branch}"
-  git checkout -b "$release_branch"
+  local release_branch="${RELEASE_PREFIX}${branch}"
+  git checkout -b "$release_branch" || fail "cannot create release ${release_branch}, it may already exist"
   echo "create release ${release_branch}"
 
-  git push -u origin "${release_branch}"
-  echo "echo create origin release ${release_branch}"
+  git push -u origin "$release_branch" || fail "cannot push release ${release_branch} to origin, local branch is kept"
+  echo "create origin release ${release_branch}"
 }
-
-function release_ci() {
-  echo "deploy to ci env"
-}
-
 
 function create_daily_release() {
   switch_and_pull_main
 
+  local release_name="${RELEASE_PREFIX}${DATE_STRING}"
   if [ -n "$branch" ]; then
-      branch="${DATE_STRING}_${branch}"
-  else
-      branch=$DATE_STRING
+      release_name="${release_name}_${branch}"
   fi
 
-  release_name="${RELEASE_PREFIX}$branch"
-  git checkout -b "${release_name}"
-  echo "echo create release ${release_name}"
+  git checkout -b "$release_name" || fail "cannot create release ${release_name}, it may already exist"
+  echo "create release ${release_name}"
 
-  git push -u origin "${release_name}"
-  echo "echo create origin release ${release_name}"
+  git push -u origin "$release_name" || fail "cannot push release ${release_name} to origin, local branch is kept"
+  echo "create origin release ${release_name}"
 }
 
 function finish_release() {
-  release_branch=$CURRENT_BRANCH
+  local release_branch=$CURRENT_BRANCH
 
   if [ -n "$branch" ]; then
       release_branch=$branch
-      git pull
-      git checkout "${release_branch}"
   fi
 
-  if [[ "FALSE" == $(has_prefix "$release_branch" $RELEASE_PREFIX) ]]; then
-      echo "$release_branch is not a release branch"
-      return
+  if [[ "FALSE" == $(has_prefix "$release_branch" "$RELEASE_PREFIX") ]]; then
+      fail "$release_branch is not a release branch"
   fi
 
-  git pull || exit 0
-  git push || exit 0
+  switch_and_pull_branch "$release_branch"
+  git push || fail "cannot push ${release_branch}"
+
   switch_and_pull_main
 
-  git merge "$release_branch" --no-ff || exit 0
+  git merge "$release_branch" --no-ff || fail "merge of ${release_branch} stopped on conflicts on main, fix them and commit by hand"
   echo "merge release branch: ${release_branch} to main"
 
-  git branch -d "$release_branch" || exit 0
+  git branch -d "$release_branch" || fail "cannot delete ${release_branch}"
   echo "delete release branch: ${release_branch}"
 }
 
 function switch_and_pull_branch() {
-   branch_to_switch=$1
+   local branch_to_switch=$1
 
    if [ -z "$branch_to_switch" ]; then
         echo "branch to switch can't be blank"
         exit 1
     fi
 
-   git pull || exit 0
-   git checkout "$branch_to_switch" || exit 0
-
+   git checkout "$branch_to_switch" || fail "cannot switch to ${branch_to_switch}"
    echo "switch to branch ${branch_to_switch}"
-   git pull || exit 0
+
+   git pull || fail "cannot pull ${branch_to_switch}"
    echo "pull latest code"
 }
 
 function switch_and_pull_main() {
-   git checkout main
-   echo "switch to branch main"
-   git pull || exit 0
-   echo "pull latest main code"
+  git checkout main || fail "cannot switch to main"
+  echo "switch to branch main"
+
+  git pull || fail "cannot pull main"
+  echo "pull latest main code"
 }
 
 
+
+if [ "$command" != "help" ]; then
+  require_git_repo
+fi
 
 case "$command" in
   help)
@@ -261,9 +303,12 @@ case "$command" in
       create_daily_release ;;
   release:create)
       create_release ;;
-  release:ci)
-      release_ci ;;
   release:finish)
       finish_release ;;
 
+  *)
+      echo "unknown subcommand: ${command}"
+      echo ""
+      help
+      exit 1 ;;
 esac

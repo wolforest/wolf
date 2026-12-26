@@ -1,4 +1,4 @@
-package cn.coderule.common.arch.test;
+package cn.coderule.common.lang.type;
 
 import cn.coderule.common.lang.enums.unit.DigitalUnitEnum;
 import java.util.LinkedHashMap;

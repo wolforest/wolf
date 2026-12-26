@@ -26,6 +26,9 @@
         <javafaker.version>1.0.2</javafaker.version>
         <commons-io.version>2.22.0</commons-io.version>
         <commons-codec.version>1.23.0</commons-codec.version>
+        <commons-text.version>1.15.0</commons-text.version>
+        <commons-compress.version>1.28.0</commons-compress.version>
+        <commons-exec.version>1.6.0</commons-exec.version>
         <guava.version>33.8.0-jre</guava.version>
         <jsr305.version>3.0.2</jsr305.version>
         <caffeine.version>3.3.1</caffeine.version>
@@ -144,6 +147,27 @@
                 <groupId>commons-codec</groupId>
                 <artifactId>commons-codec</artifactId>
                 <version>${commons-codec.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.apache.commons/commons-text -->
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-text</artifactId>
+                <version>${commons-text.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.apache.commons/commons-compress -->
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-compress</artifactId>
+                <version>${commons-compress.version}</version>
+            </dependency>
+
+            <!-- Source: https://mvnrepository.com/artifact/org.apache.commons/commons-exec -->
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-exec</artifactId>
+                <version>${commons-exec.version}</version>
             </dependency>
 
             <!-- Source: https://mvnrepository.com/artifact/cn.hutool/hutool-all -->

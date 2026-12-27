@@ -16,7 +16,9 @@ import java.net.SocketAddress;
 import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
+import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
+import java.nio.channels.SocketChannel;
 import java.nio.channels.spi.SelectorProvider;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -24,8 +26,8 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Network utilities: local address discovery, {@code host:port} parsing, and the
- * wire encoding of socket addresses.
+ * Network utilities: local address discovery, {@code host:port} parsing, the
+ * wire encoding of socket addresses, and bounded non-blocking handshake IO.
  */
 @Slf4j
 public class NetworkUtil {
@@ -91,75 +93,12 @@ public class NetworkUtil {
         return normalizeHostAddress(InetAddress.getLocalHost());
     }
 
-    /**
-     * Picks the best IPv4 candidate: the first one outside the loopback, link-local
-     * zero and home-network ranges, falling back to the last candidate.
-     */
-    private static String selectIPv4(List<String> candidates) {
-        for (String ip : candidates) {
-            if (!ip.startsWith("127.0") && !ip.startsWith("192.168") && !ip.startsWith("0.")) {
-                return ip;
-            }
-        }
-        return candidates.isEmpty() ? null : candidates.getLast();
-    }
-
-    /**
-     * Collects the addresses of every physical, up interface into the two result
-     * lists, skipping bridges, virtual and point-to-point interfaces and loopback
-     * addresses. IPv6 addresses are bracketed by {@link #normalizeHostAddress}.
-     */
-    private static void collectAddresses(List<String> ipv4Result, List<String> ipv6Result) throws SocketException {
-        Enumeration<NetworkInterface> enumeration = NetworkInterface.getNetworkInterfaces();
-        while (enumeration.hasMoreElements()) {
-            NetworkInterface nif = enumeration.nextElement();
-            if (isBridge(nif) || nif.isVirtual() || nif.isPointToPoint() || !nif.isUp()) {
-                continue;
-            }
-
-            collectInterfaceAddresses(nif, ipv4Result, ipv6Result);
-        }
-    }
-
-    /** Appends the non-loopback addresses of one interface: IPv4 plain, IPv6 bracketed. */
-    private static void collectInterfaceAddresses(NetworkInterface network, List<String> ipv4Result, List<String> ipv6Result) {
-        Enumeration<InetAddress> addresses = network.getInetAddresses();
-        while (addresses.hasMoreElements()) {
-            InetAddress address = addresses.nextElement();
-            if (address.isLoopbackAddress()) {
-                continue;
-            }
-
-            if (address instanceof Inet6Address) {
-                ipv6Result.add(normalizeHostAddress(address));
-            } else {
-                ipv4Result.add(normalizeHostAddress(address));
-            }
-        }
-    }
-
     /** The host address of {@code localHost}, with IPv6 literals wrapped in brackets. */
     public static String normalizeHostAddress(final InetAddress localHost) {
         if (localHost instanceof Inet6Address) {
             return "[" + localHost.getHostAddress() + "]";
         }
         return localHost.getHostAddress();
-    }
-
-    /** Linux only: whether sysfs marks this interface as a bridge. */
-    private static boolean isBridge(NetworkInterface network) {
-        if (!SystemUtil.isLinux()) {
-            return false;
-        }
-
-        try {
-            String path = "/sys/class/net/" + network.getName() + "/bridge";
-            File bridgeMarker = new File(path);
-            return bridgeMarker.exists();
-        } catch (SecurityException e) {
-            // sysfs not readable
-            return false;
-        }
     }
 
     /**
@@ -401,6 +340,81 @@ public class NetworkUtil {
         return null;
     }
 
+    // ---------- bounded non-blocking handshake IO ----------
+    // the handshake runs on a non-blocking channel and bounds itself with a Selector:
+    // wait until ready or deadline. socket.setSoTimeout() is not honoured by a blocking
+    // SocketChannel on every JDK, so a silent peer would hang such an exchange.
+
+    /**
+     * read exactly buffer.remaining() bytes before the deadline.
+     *
+     * @param channel    a non-blocking, connected channel. Its interest ops are left as they were:
+     *                   closing this exchange's selector cancels its key, the channel's own
+     *                   selector (registered elsewhere) is untouched
+     * @param deadlineMs absolute deadline in epoch millis, comparable with System.currentTimeMillis()
+     * @return false on EOF, error or deadline before the buffer was filled
+     */
+    public static boolean readFully(SocketChannel channel, ByteBuffer buffer, long deadlineMs) {
+        try (Selector selector = openSelector()) {
+            channel.register(selector, SelectionKey.OP_READ);
+            while (buffer.hasRemaining()) {
+                if (!waitForReady(selector, deadlineMs)) {
+                    return false;
+                }
+                if (channel.read(buffer) < 0) {
+                    return false; // EOF before the buffer was filled
+                }
+            }
+            return true;
+        } catch (IOException e) {
+            log.debug("read failed, channel={}: {}", channel, e.toString());
+            return false;
+        }
+    }
+
+    /**
+     * write the whole buffer before the deadline.
+     *
+     * @param channel    a non-blocking, connected channel. Its interest ops are left as they were
+     * @param deadlineMs absolute deadline in epoch millis, comparable with System.currentTimeMillis()
+     * @return false on error or deadline before the buffer was drained
+     */
+    public static boolean writeFully(SocketChannel channel, ByteBuffer buffer, long deadlineMs) {
+        try (Selector selector = openSelector()) {
+            channel.register(selector, SelectionKey.OP_WRITE);
+            while (buffer.hasRemaining()) {
+                if (!waitForReady(selector, deadlineMs)) {
+                    return false;
+                }
+                // a non-blocking write takes back only what the socket buffer accepts and never
+                // reports EOF: when the socket is full the next wait simply readies OP_WRITE again
+                channel.write(buffer);
+            }
+            return true;
+        } catch (IOException e) {
+            log.debug("write failed, channel={}: {}", channel, e.toString());
+            return false;
+        }
+    }
+
+    /**
+     * wait for a non-blocking connect to finish.
+     *
+     * @param channel    a non-blocking channel whose connect() returned false
+     * @param deadlineMs absolute deadline in epoch millis, comparable with System.currentTimeMillis()
+     * @return true when it is connected, false on refusal, error or deadline
+     */
+    public static boolean waitConnected(SocketChannel channel, long deadlineMs) {
+        try (Selector selector = openSelector()) {
+            channel.register(selector, SelectionKey.OP_CONNECT);
+            return waitForReady(selector, deadlineMs) && channel.finishConnect();
+        } catch (IOException e) {
+            // finishConnect throws here on a refusal etc.
+            log.debug("connect failed, channel={}: {}", channel, e.toString());
+            return false;
+        }
+    }
+
     // ---------- hutool thin wrappers: NetUtil ----------
 
     /** true when a server socket can bind the port right now */
@@ -411,6 +425,92 @@ public class NetworkUtil {
     /** a port that is free right now */
     public static int getUsableLocalPort() {
         return NetUtil.getUsableLocalPort();
+    }
+
+    // ---------- private helpers ----------
+
+    /**
+     * Picks the best IPv4 candidate: the first one outside the loopback, link-local
+     * zero and home-network ranges, falling back to the last candidate.
+     */
+    private static String selectIPv4(List<String> candidates) {
+        for (String ip : candidates) {
+            if (!ip.startsWith("127.0") && !ip.startsWith("192.168") && !ip.startsWith("0.")) {
+                return ip;
+            }
+        }
+        return candidates.isEmpty() ? null : candidates.getLast();
+    }
+
+    /**
+     * Collects the addresses of every physical, up interface into the two result
+     * lists, skipping bridges, virtual and point-to-point interfaces and loopback
+     * addresses. IPv6 addresses are bracketed by {@link #normalizeHostAddress}.
+     */
+    private static void collectAddresses(List<String> ipv4Result, List<String> ipv6Result) throws SocketException {
+        Enumeration<NetworkInterface> enumeration = NetworkInterface.getNetworkInterfaces();
+        while (enumeration.hasMoreElements()) {
+            NetworkInterface nif = enumeration.nextElement();
+            if (isBridge(nif) || nif.isVirtual() || nif.isPointToPoint() || !nif.isUp()) {
+                continue;
+            }
+
+            collectInterfaceAddresses(nif, ipv4Result, ipv6Result);
+        }
+    }
+
+    /** Appends the non-loopback addresses of one interface: IPv4 plain, IPv6 bracketed. */
+    private static void collectInterfaceAddresses(NetworkInterface network, List<String> ipv4Result, List<String> ipv6Result) {
+        Enumeration<InetAddress> addresses = network.getInetAddresses();
+        while (addresses.hasMoreElements()) {
+            InetAddress address = addresses.nextElement();
+            if (address.isLoopbackAddress()) {
+                continue;
+            }
+
+            if (address instanceof Inet6Address) {
+                ipv6Result.add(normalizeHostAddress(address));
+            } else {
+                ipv4Result.add(normalizeHostAddress(address));
+            }
+        }
+    }
+
+    /** Linux only: whether sysfs marks this interface as a bridge. */
+    private static boolean isBridge(NetworkInterface network) {
+        if (!SystemUtil.isLinux()) {
+            return false;
+        }
+
+        try {
+            String path = "/sys/class/net/" + network.getName() + "/bridge";
+            File bridgeMarker = new File(path);
+            return bridgeMarker.exists();
+        } catch (SecurityException e) {
+            // sysfs not readable
+            return false;
+        }
+    }
+
+    /**
+     * wait until the channel registered on the selector is ready for its interest ops. The
+     * selector holds exactly this one key, so a positive select() means that channel got ready.
+     *
+     * @param deadlineMs absolute deadline in epoch millis, comparable with System.currentTimeMillis()
+     * @return true when ready, false when the deadline passed first
+     */
+    private static boolean waitForReady(Selector selector, long deadlineMs) throws IOException {
+        while (true) {
+            long remainingMs = deadlineMs - System.currentTimeMillis();
+            if (remainingMs <= 0) {
+                return false;
+            }
+            if (selector.select(remainingMs) > 0) {
+                selector.selectedKeys().clear();
+                return true;
+            }
+            // a spurious wakeup selected nothing: loop on, the deadline above decides whether to wait again
+        }
     }
 
 }

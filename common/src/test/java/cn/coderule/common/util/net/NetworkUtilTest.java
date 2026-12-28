@@ -2,6 +2,7 @@ package cn.coderule.common.util.net;
 
 import org.junit.jupiter.api.Test;
 
+import java.net.BindException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 
@@ -122,6 +123,19 @@ public class NetworkUtilTest {
 
         try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
             assertFalse(NetworkUtil.isUsableLocalPort(socket.getLocalPort()), "a bound port is not usable");
+        }
+    }
+
+    @Test
+    public void ensurePortFreeProbesExclusively() throws Exception {
+        int free = NetworkUtil.getUsableLocalPort();
+        NetworkUtil.ensurePortFree(free); // a freshly released port passes the probe
+
+        try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
+            int bound = socket.getLocalPort();
+            BindException e = assertThrows(BindException.class, () -> NetworkUtil.ensurePortFree(bound),
+                "a port with a live listener fails the probe");
+            assertTrue(e.getMessage().contains(String.valueOf(bound)), "the message names the port");
         }
     }
 }

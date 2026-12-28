@@ -6,6 +6,7 @@ import io.netty.channel.Channel;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.net.BindException;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -18,6 +19,7 @@ import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
+import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.nio.channels.spi.SelectorProvider;
 import java.util.ArrayList;
@@ -27,7 +29,8 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Network utilities: local address discovery, {@code host:port} parsing, the
- * wire encoding of socket addresses, and bounded non-blocking handshake IO.
+ * wire encoding of socket addresses, exclusive port probing, and bounded
+ * non-blocking handshake IO.
  */
 @Slf4j
 public class NetworkUtil {
@@ -425,6 +428,33 @@ public class NetworkUtil {
     /** a port that is free right now */
     public static int getUsableLocalPort() {
         return NetUtil.getUsableLocalPort();
+    }
+
+    // ---------- exclusive port probing ----------
+
+    /**
+     * fail when something already listens on the port. A plain bind without SO_REUSEADDR
+     * is refused by a listening socket, and by sockets in TIME_WAIT too, so it is undone
+     * right away and the real bind, with SO_REUSEADDR, gets past TIME_WAIT.
+     *
+     * <p>the probe and the real bind are not atomic: two servers started at the very same
+     * instant can both pass it. What it does catch is a second server started by mistake
+     * while the first one is already listening.
+     *
+     * @throws BindException if the port is already in use
+     */
+    public static void ensurePortFree(int port) throws IOException {
+        // SO_REUSEADDR lets a restart get past TIME_WAIT sockets, but on some systems
+        // (macOS, BSD) it also lets a second server listen on a port another one is
+        // already listening on: two masters on one port, slaves land on either of them.
+        // So the port is probed exclusively first
+        try (ServerSocketChannel probe = ServerSocketChannel.open()) {
+            probe.socket().bind(new InetSocketAddress(port));
+        } catch (BindException e) {
+            BindException inUse = new BindException("port " + port + " is already in use");
+            inUse.initCause(e);
+            throw inUse;
+        }
     }
 
     // ---------- private helpers ----------

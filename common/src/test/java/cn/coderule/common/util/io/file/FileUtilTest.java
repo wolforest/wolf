@@ -3,7 +3,7 @@ package cn.coderule.common.util.io.file;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import cn.coderule.common.lang.exception.SystemException;
-import cn.coderule.common.util.io.stream.StreamUtil;
+import cn.coderule.common.util.io.IOUtil;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 
@@ -49,7 +49,7 @@ public class FileUtilTest {
     @Test
     public void getResourceReaderDecodesUtf8() throws Exception {
         try (Reader reader = FileUtil.getResourceReader("wolf-test-resource-utf8.txt")) {
-            assertEquals("价格 wolf", StreamUtil.toString(reader), "the reader decodes UTF-8, not the platform charset");
+            assertEquals("价格 wolf", IOUtil.toString(reader), "the reader decodes UTF-8, not the platform charset");
         }
     }
 

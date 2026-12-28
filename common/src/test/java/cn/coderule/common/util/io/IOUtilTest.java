@@ -1,7 +1,8 @@
-package cn.coderule.common.util.io.stream;
+package cn.coderule.common.util.io;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -12,6 +13,7 @@ import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,7 +28,52 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-public class StreamUtilTest {
+public class IOUtilTest {
+
+    // ---------- closing ----------
+
+    @Test
+    public void closeQuietlyClosesEveryOneAndSwallowsFailures() {
+        CloseTracking a = new CloseTracking("a");
+        CloseTracking b = new CloseTracking("b");
+        b.failOnClose = true;
+
+        IOUtil.closeQuietly(a, b, null);
+
+        assertTrue(a.closed);
+        assertTrue(b.closed, "a failing closeable does not stop the next one");
+    }
+
+    @Test
+    public void closeQuietlyToleratesNothingToClose() {
+        assertDoesNotThrow(() -> IOUtil.closeQuietly());
+        assertDoesNotThrow(() -> IOUtil.closeQuietly((Closeable) null));
+    }
+
+    @Test
+    public void closeClosesEveryOneAndCollectsTheFailures() {
+        CloseTracking a = new CloseTracking("a");
+        a.failOnClose = true;
+        CloseTracking b = new CloseTracking("b");
+        b.failOnClose = true;
+        CloseTracking c = new CloseTracking("c");
+
+        IOException e = assertThrows(IOException.class, () -> IOUtil.close(a, b, c));
+
+        assertTrue(c.closed, "every closeable is closed even when earlier ones failed");
+        assertTrue(e.getMessage().contains("boom a"), "every failure is reported: " + e.getMessage());
+        assertTrue(e.getMessage().contains("boom b"), "every failure is reported: " + e.getMessage());
+    }
+
+    @Test
+    public void closeIsQuietWhenNothingFails() {
+        CloseTracking a = new CloseTracking("a");
+
+        assertDoesNotThrow(() -> IOUtil.close(a, null));
+        assertTrue(a.closed);
+    }
+
+    // ---------- reading, copying, comparing ----------
 
     @Test
     public void toByteArrayReadsTheWholeStream() throws IOException {
@@ -34,7 +81,7 @@ public class StreamUtilTest {
         new Random(3).nextBytes(data);
 
         try (InputStream in = new ByteArrayInputStream(data)) {
-            assertArrayEquals(data, StreamUtil.toByteArray(in));
+            assertArrayEquals(data, IOUtil.toByteArray(in));
         }
     }
 
@@ -42,10 +89,10 @@ public class StreamUtilTest {
     public void toStringKeepsLineBreaks() throws IOException {
         // the readLine loop this replaces would drop them
         try (InputStream in = new ByteArrayInputStream("a\r\nb\n".getBytes(UTF_8))) {
-            assertEquals("a\r\nb\n", StreamUtil.toString(in, UTF_8));
+            assertEquals("a\r\nb\n", IOUtil.toString(in, UTF_8));
         }
         try (Reader reader = new StringReader("a\r\nb\n")) {
-            assertEquals("a\r\nb\n", StreamUtil.toString(reader));
+            assertEquals("a\r\nb\n", IOUtil.toString(reader));
         }
     }
 
@@ -53,14 +100,14 @@ public class StreamUtilTest {
     public void toStringDecodesWithTheGivenCharset() throws IOException {
         Charset gbk = Charset.forName("GBK");
         try (InputStream in = new ByteArrayInputStream("价格".getBytes(gbk))) {
-            assertEquals("价格", StreamUtil.toString(in, gbk));
+            assertEquals("价格", IOUtil.toString(in, gbk));
         }
     }
 
     @Test
     public void readLinesSplitsOnEveryLineBreakStyle() throws IOException {
         try (InputStream in = new ByteArrayInputStream("a\nb\r\nc\r".getBytes(UTF_8))) {
-            assertEquals(List.of("a", "b", "c"), StreamUtil.readLines(in, UTF_8));
+            assertEquals(List.of("a", "b", "c"), IOUtil.readLines(in, UTF_8));
         }
     }
 
@@ -73,7 +120,7 @@ public class StreamUtilTest {
             }
         };
 
-        IOException e = assertThrows(IOException.class, () -> StreamUtil.readLines(failing, UTF_8));
+        IOException e = assertThrows(IOException.class, () -> IOUtil.readLines(failing, UTF_8));
 
         assertEquals("boom", e.getMessage(), "the UncheckedIOException of IOUtils is unwrapped");
     }
@@ -85,7 +132,7 @@ public class StreamUtilTest {
         TrackedInputStream in = new TrackedInputStream(data);
         TrackedOutputStream out = new TrackedOutputStream();
 
-        long copied = StreamUtil.copy(in, out);
+        long copied = IOUtil.copy(in, out);
 
         assertEquals(data.length, copied);
         assertArrayEquals(data, out.toByteArray());
@@ -97,7 +144,7 @@ public class StreamUtilTest {
     public void copyCountsCharacters() throws IOException {
         StringWriter out = new StringWriter();
 
-        assertEquals(9L, StreamUtil.copy(new StringReader("wolf wolf"), out));
+        assertEquals(9L, IOUtil.copy(new StringReader("wolf wolf"), out));
         assertEquals("wolf wolf", out.toString());
     }
 
@@ -105,30 +152,30 @@ public class StreamUtilTest {
     public void copyCountsBytesBeyondTheIntRange() throws IOException {
         long total = 3L * Integer.MAX_VALUE;
 
-        assertEquals(total, StreamUtil.copy(new ZeroInputStream(total), OutputStream.nullOutputStream()));
+        assertEquals(total, IOUtil.copy(new ZeroInputStream(total), OutputStream.nullOutputStream()));
     }
 
     @Test
     public void contentEqualsComparesTheBytes() throws IOException {
-        assertTrue(StreamUtil.contentEquals(bytes("a"), bytes("a")));
-        assertFalse(StreamUtil.contentEquals(bytes("a"), bytes("b")));
-        assertFalse(StreamUtil.contentEquals(bytes("a"), bytes("ab")));
+        assertTrue(IOUtil.contentEquals(bytes("a"), bytes("a")));
+        assertFalse(IOUtil.contentEquals(bytes("a"), bytes("b")));
+        assertFalse(IOUtil.contentEquals(bytes("a"), bytes("ab")));
 
-        assertTrue(StreamUtil.contentEquals(null, null), "two absent streams are equal");
-        assertFalse(StreamUtil.contentEquals(null, bytes("")), "an absent stream differs from an empty one");
+        assertTrue(IOUtil.contentEquals(null, null), "two absent streams are equal");
+        assertFalse(IOUtil.contentEquals(null, bytes("")), "an absent stream differs from an empty one");
     }
 
     @Test
     public void bufferWrapsOnlyOnce() throws IOException {
         try (InputStream raw = new ByteArrayInputStream(new byte[8])) {
-            BufferedInputStream buffered = StreamUtil.buffer(raw);
+            BufferedInputStream buffered = IOUtil.buffer(raw);
 
-            assertSame(buffered, StreamUtil.buffer(buffered), "an already buffered stream is returned as is");
+            assertSame(buffered, IOUtil.buffer(buffered), "an already buffered stream is returned as is");
         }
         try (Reader raw = new StringReader("wolf")) {
-            BufferedReader buffered = StreamUtil.buffer(raw);
+            BufferedReader buffered = IOUtil.buffer(raw);
 
-            assertSame(buffered, StreamUtil.buffer(buffered), "an already buffered reader is returned as is");
+            assertSame(buffered, IOUtil.buffer(buffered), "an already buffered reader is returned as is");
             assertEquals("wolf", buffered.readLine());
         }
     }
@@ -137,24 +184,24 @@ public class StreamUtilTest {
     public void readFullyIntoBufferFillsItOrFails() throws IOException {
         byte[] buffer = new byte[4];
         try (InputStream in = new ByteArrayInputStream(new byte[]{1, 2, 3, 4, 5})) {
-            StreamUtil.readFully(in, buffer);
+            IOUtil.readFully(in, buffer);
 
             assertArrayEquals(new byte[]{1, 2, 3, 4}, buffer);
             assertEquals(5, in.read(), "the stream is positioned right after the buffer");
         }
         try (InputStream in = new ByteArrayInputStream(new byte[]{1, 2})) {
-            assertThrows(EOFException.class, () -> StreamUtil.readFully(in, new byte[3]));
+            assertThrows(EOFException.class, () -> IOUtil.readFully(in, new byte[3]));
         }
     }
 
     @Test
     public void readFullyReadsExactlyTheRequestedLength() throws IOException {
         try (InputStream in = new ByteArrayInputStream(new byte[]{1, 2, 3, 4, 5})) {
-            assertArrayEquals(new byte[]{1, 2, 3}, StreamUtil.readFully(in, 3));
-            assertArrayEquals(new byte[]{4, 5}, StreamUtil.readFully(in, 2));
+            assertArrayEquals(new byte[]{1, 2, 3}, IOUtil.readFully(in, 3));
+            assertArrayEquals(new byte[]{4, 5}, IOUtil.readFully(in, 2));
         }
         try (InputStream in = new ByteArrayInputStream(new byte[0])) {
-            assertEquals(0, StreamUtil.readFully(in, 0).length, "zero bytes is not a failure");
+            assertEquals(0, IOUtil.readFully(in, 0).length, "zero bytes is not a failure");
         }
     }
 
@@ -168,53 +215,71 @@ public class StreamUtilTest {
             }
         };
 
-        assertArrayEquals(new byte[]{1, 2, 3, 4}, StreamUtil.readFully(slow, 4));
+        assertArrayEquals(new byte[]{1, 2, 3, 4}, IOUtil.readFully(slow, 4));
     }
 
     @Test
     public void readFullyFailsWhenTheStreamEndsEarly() throws IOException {
         try (InputStream in = new ByteArrayInputStream(new byte[]{1, 2, 3})) {
-            EOFException e = assertThrows(EOFException.class, () -> StreamUtil.readFully(in, 5));
+            EOFException e = assertThrows(EOFException.class, () -> IOUtil.readFully(in, 5));
 
             assertTrue(e.getMessage().contains("3 of 5"), "the message tells how much was read: " + e.getMessage());
         }
-        assertThrows(IllegalArgumentException.class, () -> StreamUtil.readFully(new ByteArrayInputStream(new byte[1]), -1));
+        assertThrows(IllegalArgumentException.class, () -> IOUtil.readFully(new ByteArrayInputStream(new byte[1]), -1));
     }
 
     @Test
     public void readIntAndReadLongAreBigEndian() throws IOException {
         try (InputStream in = new ByteArrayInputStream(new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12})) {
-            assertEquals(0x01020304, StreamUtil.readInt(in));
-            assertEquals(0x05060708090a0b0cL, StreamUtil.readLong(in));
+            assertEquals(0x01020304, IOUtil.readInt(in));
+            assertEquals(0x05060708090a0b0cL, IOUtil.readLong(in));
         }
     }
 
     @Test
     public void readIntAndReadLongFailWhenTheStreamEndsEarly() throws IOException {
         try (InputStream in = new ByteArrayInputStream(new byte[]{1, 2, 3})) {
-            assertThrows(EOFException.class, () -> StreamUtil.readInt(in));
+            assertThrows(EOFException.class, () -> IOUtil.readInt(in));
         }
         try (InputStream in = new ByteArrayInputStream(new byte[]{1, 2, 3, 4, 5, 6, 7})) {
-            assertThrows(EOFException.class, () -> StreamUtil.readLong(in));
+            assertThrows(EOFException.class, () -> IOUtil.readLong(in));
         }
     }
 
     @Test
     public void nullStreamsAreRejected() {
-        assertThrows(NullPointerException.class, () -> StreamUtil.toByteArray(null));
-        assertThrows(NullPointerException.class, () -> StreamUtil.toString((InputStream) null, UTF_8));
-        assertThrows(NullPointerException.class, () -> StreamUtil.toString((Reader) null));
-        assertThrows(NullPointerException.class, () -> StreamUtil.readLines(null, UTF_8));
-        assertThrows(NullPointerException.class, () -> StreamUtil.copy((InputStream) null, OutputStream.nullOutputStream()));
-        assertThrows(NullPointerException.class, () -> StreamUtil.copy((Reader) null, new StringWriter()));
-        assertThrows(NullPointerException.class, () -> StreamUtil.buffer((InputStream) null));
-        assertThrows(NullPointerException.class, () -> StreamUtil.readFully((InputStream) null, 1));
-        assertThrows(NullPointerException.class, () -> StreamUtil.readInt(null));
-        assertThrows(NullPointerException.class, () -> StreamUtil.readLong(null));
+        assertThrows(NullPointerException.class, () -> IOUtil.toByteArray(null));
+        assertThrows(NullPointerException.class, () -> IOUtil.toString((InputStream) null, UTF_8));
+        assertThrows(NullPointerException.class, () -> IOUtil.toString((Reader) null));
+        assertThrows(NullPointerException.class, () -> IOUtil.readLines(null, UTF_8));
+        assertThrows(NullPointerException.class, () -> IOUtil.copy((InputStream) null, OutputStream.nullOutputStream()));
+        assertThrows(NullPointerException.class, () -> IOUtil.copy((Reader) null, new StringWriter()));
+        assertThrows(NullPointerException.class, () -> IOUtil.buffer((InputStream) null));
+        assertThrows(NullPointerException.class, () -> IOUtil.readFully((InputStream) null, 1));
+        assertThrows(NullPointerException.class, () -> IOUtil.readInt(null));
+        assertThrows(NullPointerException.class, () -> IOUtil.readLong(null));
     }
 
     private static InputStream bytes(String text) {
         return new ByteArrayInputStream(text.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private static class CloseTracking implements Closeable {
+        private final String name;
+        private boolean failOnClose;
+        private boolean closed;
+
+        CloseTracking(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            if (failOnClose) {
+                throw new IOException("boom " + name);
+            }
+        }
     }
 
     private static class TrackedInputStream extends ByteArrayInputStream {

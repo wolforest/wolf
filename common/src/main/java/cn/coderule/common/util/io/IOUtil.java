@@ -1,7 +1,8 @@
-package cn.coderule.common.util.io.stream;
+package cn.coderule.common.util.io;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.io.Closeable;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
@@ -16,14 +17,29 @@ import java.util.Objects;
 import org.apache.commons.io.IOUtils;
 
 /**
- * Stream reading, copying and comparing helpers.
+ * Stream IO helpers: closing, reading, copying and comparing.
  *
- * <p>None of the methods closes a stream it was given: the caller owns the streams and closes
- * them. A failure is reported as an {@link IOException}, never wrapped.
+ * <p>None of the read, copy and compare methods closes a stream it was given: the caller owns
+ * the streams and closes them; a failure is reported as an {@link IOException}, never wrapped.
+ * The {@code close} methods serve the cases try-with-resources cannot cover, such as streams
+ * handed into a method.
  */
-public class StreamUtil {
+public class IOUtil {
+
+    // ---------- commons-io thin wrappers: IOUtils, closing ----------
+
+    /** closes every one, an IOException raised by one of them is logged and swallowed */
+    public static void closeQuietly(Closeable... closeables) {
+        IOUtils.closeQuietly(closeables);
+    }
+
+    /** closes every one, even when an earlier one failed; all the failures travel in one exception */
+    public static void close(Closeable... closeables) throws IOException {
+        IOUtils.close(closeables);
+    }
 
     // ---------- commons-io thin wrappers: IOUtils ----------
+
     public static byte[] toByteArray(InputStream in) throws IOException {
         return IOUtils.toByteArray(in);
     }
@@ -77,6 +93,7 @@ public class StreamUtil {
     }
 
     // ---------- JDK ----------
+
     /**
      * Reads exactly {@code length} bytes.
      *

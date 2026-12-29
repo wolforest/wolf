@@ -109,19 +109,18 @@ public class NetworkUtil {
     }
 
     /**
-     * Parses a {@code host:port} string into a resolved socket address.
+     * Parses a {@code host:port} string into a resolved socket address. IPv6 hosts may be
+     * bracketed ({@code [::1]:8080}).
      *
-     * @throws IllegalArgumentException if the string carries no port
+     * @throws IllegalArgumentException if the string carries no port, or the port is not a
+     *                                  number within 0-65535
      */
     public static SocketAddress toSocketAddress(final String addr) {
-        int colon = addr.lastIndexOf(":");
-        if (colon < 0) {
+        HostAndPort hostAndPort = parseHostAndPort(addr);
+        if (!hostAndPort.hasPort()) {
             throw new IllegalArgumentException("address without a port: " + addr);
         }
-
-        String host = addr.substring(0, colon);
-        String port = addr.substring(colon + 1);
-        return new InetSocketAddress(host, Integer.parseInt(port));
+        return new InetSocketAddress(hostAndPort.getHost(), hostAndPort.getPort());
     }
 
     /** Formats an inet socket address as {@code ip:port}. */
@@ -194,22 +193,44 @@ public class NetworkUtil {
         return toString(toSocketAddress(addr));
     }
 
-    /** Parses a dotted IPv4 string into its 32-bit representation. */
+    /**
+     * Parses a dotted IPv4 string into its 32-bit representation (a signed int, so
+     * {@code 255.255.255.255} comes back as {@code -1}).
+     *
+     * @throws IllegalArgumentException when the string is not a valid IPv4 literal
+     */
     public static int ipToInt(String ip) {
-        String[] octets = ip.split("\\.");
-        return (Integer.parseInt(octets[0]) << 24)
-            | (Integer.parseInt(octets[1]) << 16)
-            | (Integer.parseInt(octets[2]) << 8)
-            | Integer.parseInt(octets[3]);
+        InetAddress address = parseIp(ip);
+        if (!(address instanceof Inet4Address)) {
+            throw new IllegalArgumentException("not an IPv4 literal: " + ip);
+        }
+        return ipToInt(address);
     }
 
-    /** Whether an IPv4 address falls inside the given CIDR block. */
+    /**
+     * Whether an IPv4 address falls inside the given CIDR block; {@code /0} matches every
+     * address.
+     *
+     * @throws IllegalArgumentException when the ip is not a valid IPv4 literal, the cidr has no
+     *                                  {@code /prefix} part, or the prefix is outside 0-32
+     */
     public static boolean ipInCIDR(String ip, String cidr) {
         String[] network = cidr.split("/");
-        int prefixLength = Integer.parseInt(network[1]);
-        int mask = 0xFFFFFFFF << (32 - prefixLength);
+        if (network.length != 2) {
+            throw new IllegalArgumentException("cidr without a /prefix: " + cidr);
+        }
 
-        return (ipToInt(ip) & mask) == (ipToInt(network[0]) & mask);
+        int prefixLength;
+        try {
+            prefixLength = Integer.parseInt(network[1]);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("cidr prefix is not a number: " + cidr, e);
+        }
+        if (prefixLength < 0 || prefixLength > 32) {
+            throw new IllegalArgumentException("cidr prefix out of range 0-32: " + cidr);
+        }
+
+        return NetUtil.isInRange(ip, cidr);
     }
 
     /**
@@ -264,19 +285,17 @@ public class NetworkUtil {
     /** Whether an IPv4 address is in a private or loopback range. */
     public static boolean isInternalIP(byte[] ip) {
         if (ip.length != IPV4_LENGTH) {
-            throw new RuntimeException("illegal ipv4 bytes");
+            throw new IllegalArgumentException("illegal ipv4 bytes, length: " + ip.length);
         }
 
-        // 10.0.0.0~10.255.255.255
-        // 172.16.0.0~172.31.255.255
-        // 192.168.0.0~192.168.255.255
-        // 127.0.0.0~127.255.255.255
-        return switch (ip[0]) {
-            case (byte) 10, (byte) 127 -> true;
-            case (byte) 172 -> ip[1] >= (byte) 16 && ip[1] <= (byte) 31;
-            case (byte) 192 -> ip[1] == (byte) 168;
-            default -> false;
-        };
+        InetAddress address;
+        try {
+            // a 4-byte array is always a valid address, the catch is unreachable by construction
+            address = InetAddress.getByAddress(ip);
+        } catch (UnknownHostException e) {
+            throw new IllegalArgumentException("illegal ipv4 bytes, length: " + ip.length, e);
+        }
+        return address.isSiteLocalAddress() || address.isLoopbackAddress();
     }
 
     /** Formats 4 raw bytes as a dotted IPv4 string; {@code null} for a wrong length. */

@@ -21,12 +21,17 @@ import java.io.OutputStream;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 public class IOUtilTest {
 
@@ -73,7 +78,39 @@ public class IOUtilTest {
         assertTrue(a.closed);
     }
 
-    // ---------- reading, copying, comparing ----------
+    @Test
+    public void closeQuietlySuppressFoldsCloseFailureIntoThrowable() {
+        CloseTracking failing = new CloseTracking("a");
+        failing.failOnClose = true;
+        IOException original = new IOException("primary");
+
+        IOException returned = IOUtil.closeQuietlySuppress(failing, original);
+
+        assertSame(original, returned, "the throwable is handed back so it can be rethrown");
+        assertEquals(1, returned.getSuppressed().length, "the close failure rides along as a suppressed exception");
+        assertTrue(returned.getSuppressed()[0].getMessage().contains("boom a"));
+    }
+
+    @Test
+    public void closeQuietlySuppressLeavesThrowableAloneWhenCloseSucceeds() {
+        CloseTracking ok = new CloseTracking("a");
+        IOException original = new IOException("primary");
+
+        IOException returned = IOUtil.closeQuietlySuppress(ok, original);
+
+        assertSame(original, returned);
+        assertTrue(ok.closed);
+        assertEquals(0, returned.getSuppressed().length);
+    }
+
+    @Test
+    public void closeUrlConnectionIsSafeForNonHttpProtocols(@TempDir Path dir) throws IOException {
+        URLConnection conn = dir.toUri().toURL().openConnection();
+
+        assertDoesNotThrow(() -> IOUtil.close(conn));
+    }
+
+    // ---------- reading, writing, copying, comparing ----------
 
     @Test
     public void toByteArrayReadsTheWholeStream() throws IOException {
@@ -83,6 +120,23 @@ public class IOUtilTest {
         try (InputStream in = new ByteArrayInputStream(data)) {
             assertArrayEquals(data, IOUtil.toByteArray(in));
         }
+    }
+
+    @Test
+    public void toByteArrayWithLongSizeReadsExactly() throws IOException {
+        try (InputStream in = new ByteArrayInputStream(new byte[]{1, 2, 3, 4, 5})) {
+            assertArrayEquals(new byte[]{1, 2, 3}, IOUtil.toByteArray(in, 3L));
+            assertThrows(EOFException.class, () -> IOUtil.toByteArray(in, 4L), "the stream is short by one byte");
+        }
+    }
+
+    @Test
+    public void toByteArrayRejectsSizesThatDoNotFitAnInt() {
+        assertThrows(IllegalArgumentException.class,
+                () -> IOUtil.toByteArray(new ByteArrayInputStream(new byte[0]), (long) Integer.MAX_VALUE + 1),
+                "an array cannot hold more than Integer.MAX_VALUE bytes");
+        assertThrows(IllegalArgumentException.class,
+                () -> IOUtil.toByteArray(new ByteArrayInputStream(new byte[0]), -1L));
     }
 
     @Test
@@ -102,6 +156,40 @@ public class IOUtilTest {
         try (InputStream in = new ByteArrayInputStream("价格".getBytes(gbk))) {
             assertEquals("价格", IOUtil.toString(in, gbk));
         }
+    }
+
+    @Test
+    public void toInputStreamRoundTripsThroughToString() throws IOException {
+        try (InputStream in = IOUtil.toInputStream("价格 wolf", UTF_8)) {
+            assertEquals("价格 wolf", IOUtil.toString(in, UTF_8));
+        }
+    }
+
+    @Test
+    public void writeChunkedWritesTheWholeArray() throws IOException {
+        byte[] data = new byte[20_000]; // longer than IOUtils.DEFAULT_BUFFER_SIZE, so the write really splits
+        new Random(7).nextBytes(data);
+        ByteArrayOutputStream sink = new ByteArrayOutputStream();
+
+        IOUtil.writeChunked(data, sink);
+        assertArrayEquals(data, sink.toByteArray(), "the chunks keep order and cover the whole array");
+
+        char[] chars = "wolf wolf wolf wolf wolf".toCharArray();
+        StringWriter writer = new StringWriter();
+        IOUtil.writeChunked(chars, writer);
+        assertEquals(new String(chars), writer.toString());
+    }
+
+    @Test
+    public void writeChunkedIgnoresNullData() throws IOException {
+        ByteArrayOutputStream sink = new ByteArrayOutputStream();
+        StringWriter writer = new StringWriter();
+
+        assertDoesNotThrow(() -> IOUtil.writeChunked((byte[]) null, sink));
+        assertDoesNotThrow(() -> IOUtil.writeChunked((char[]) null, writer));
+
+        assertEquals(0, sink.size());
+        assertEquals("", writer.toString());
     }
 
     @Test
@@ -153,6 +241,22 @@ public class IOUtilTest {
         long total = 3L * Integer.MAX_VALUE;
 
         assertEquals(total, IOUtil.copy(new ZeroInputStream(total), OutputStream.nullOutputStream()));
+    }
+
+    @Test
+    public void copyFromUrlWritesToStreamAndFile(@TempDir Path dir) throws IOException {
+        Path source = dir.resolve("source.bin");
+        byte[] data = new byte[]{1, 2, 3, 4, 5, 6, 7, 8};
+        Files.write(source, data);
+        URL url = source.toUri().toURL();
+
+        ByteArrayOutputStream sink = new ByteArrayOutputStream();
+        assertEquals(data.length, IOUtil.copy(url, sink));
+        assertArrayEquals(data, sink.toByteArray());
+
+        Path target = dir.resolve("target.bin");
+        assertEquals(data.length, IOUtil.copy(url, target.toFile()));
+        assertArrayEquals(data, Files.readAllBytes(target));
     }
 
     @Test

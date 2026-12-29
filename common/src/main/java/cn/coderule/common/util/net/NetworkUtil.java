@@ -2,10 +2,13 @@ package cn.coderule.common.util.net;
 
 import cn.coderule.common.util.lang.system.SystemUtil;
 import cn.hutool.core.net.NetUtil;
+import com.google.common.net.HostAndPort;
+import com.google.common.net.InetAddresses;
 import io.netty.channel.Channel;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.math.BigInteger;
 import java.net.BindException;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -25,12 +28,13 @@ import java.nio.channels.spi.SelectorProvider;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Network utilities: local address discovery, {@code host:port} parsing, the
- * wire encoding of socket addresses, exclusive port probing, and bounded
- * non-blocking handshake IO.
+ * Network utilities: local address and MAC discovery, IPv4/IPv6 literal parsing and
+ * formatting, {@code host:port} handling, the wire encoding of socket addresses,
+ * reachability and port probing, and bounded non-blocking handshake IO.
  */
 @Slf4j
 public class NetworkUtil {
@@ -312,6 +316,64 @@ public class NetworkUtil {
             || inetAddr.isSiteLocalAddress();
     }
 
+    // ---------- guava thin wrappers: InetAddresses ----------
+
+    /** whether the string is a valid IPv4 or IPv6 literal, no DNS */
+    public static boolean isValidIp(String text) {
+        return InetAddresses.isInetAddress(text);
+    }
+
+    /**
+     * Parses an IPv4 or IPv6 literal without attempting a DNS lookup.
+     *
+     * @throws IllegalArgumentException when the string is not a valid IP literal
+     */
+    public static InetAddress parseIp(String text) {
+        return InetAddresses.forString(text);
+    }
+
+    /**
+     * Formats an address as a canonical literal: IPv6 runs of zeros are compressed to
+     * {@code ::} per RFC 5952, no brackets and no zone identifier.
+     */
+    public static String ipToString(InetAddress address) {
+        return InetAddresses.toAddrString(address);
+    }
+
+    /**
+     * The 32-bit big-endian form of an IPv4 address, or the last 32 bits of an IPv6 one
+     * (so IPv4-mapped addresses still yield their embedded IPv4).
+     */
+    public static int ipToInt(InetAddress address) {
+        return InetAddresses.coerceToInteger(address);
+    }
+
+    /** the inverse of {@link #ipToInt(InetAddress)}: the int is read as an unsigned IPv4 */
+    public static Inet4Address intToIp(int ipv4) {
+        return InetAddresses.fromInteger(ipv4);
+    }
+
+    /** the 128-bit unsigned value; IPv4 addresses are widened with 96 leading zero bits */
+    public static BigInteger ipToBigInteger(InetAddress address) {
+        return InetAddresses.toBigInteger(address);
+    }
+
+    // ---------- guava thin wrappers: HostAndPort ----------
+
+    /**
+     * Parses a {@code host:port} string: bracketed IPv6, bare IPv6 without a port, and plain
+     * {@code host:port} all decode. Prefer this over {@link #getHostAndPort(String)} when the
+     * input can be IPv6, because the hand-rolled split does not treat a bare IPv6 as a host.
+     */
+    public static HostAndPort parseHostAndPort(String address) {
+        return HostAndPort.fromString(address);
+    }
+
+    /** formats host and port; an IPv6 host is bracketed, a plain host is passed through */
+    public static String formatHostAndPort(String host, int port) {
+        return HostAndPort.fromParts(host, port).toString();
+    }
+
     /** Opens a selector, preferring the epoll provider on Linux. */
     public static Selector openSelector() throws IOException {
         if (SystemUtil.isLinux()) {
@@ -428,6 +490,96 @@ public class NetworkUtil {
     /** a port that is free right now */
     public static int getUsableLocalPort() {
         return NetUtil.getUsableLocalPort();
+    }
+
+    /** a port number in the range 0-65535, the same bounds {@link #bytes2SocketAddress(byte[])} enforces */
+    public static boolean isValidPort(int port) {
+        return NetUtil.isValidPort(port);
+    }
+
+    /** the host name the local address reverse-maps to, {@code localhost} when it does not */
+    public static String getLocalHostName() {
+        return NetUtil.getLocalHostName();
+    }
+
+    /**
+     * every IPv4 of this machine, loopback included, in interface-enumeration order;
+     * hutool wraps a {@code SocketException} in its own {@code UtilException}.
+     */
+    public static Set<String> getLocalIpv4s() {
+        return NetUtil.localIpv4s();
+    }
+
+    /** every IPv6 of this machine, loopback included, in interface-enumeration order */
+    public static Set<String> getLocalIpv6s() {
+        return NetUtil.localIpv6s();
+    }
+
+    /**
+     * Resolves a host name to one IP, or the input when resolution fails. The silent fallback
+     * is hutool's behavior, not a wolf convention: use {@link #getAllByName(String)} when an
+     * unresolvable host must not look like a successful resolution.
+     */
+    public static String getIpByHost(String hostName) {
+        return NetUtil.getIpByHost(hostName);
+    }
+
+    /** the unsigned 32-bit value of a dotted IPv4; the same number in an int goes negative above 127.x */
+    public static long ipv4ToLong(String ipv4) {
+        return NetUtil.ipv4ToLong(ipv4);
+    }
+
+    /** the inverse of {@link #ipv4ToLong(String)}; the low 32 bits of the argument are used */
+    public static String longToIpv4(long ipv4) {
+        return NetUtil.longToIpv4(ipv4);
+    }
+
+    /** the MAC of the interface holding the local address, {@code xx-xx-xx-xx-xx-xx}, or null when unavailable */
+    public static String getLocalMacAddress() {
+        return NetUtil.getLocalMacAddress();
+    }
+
+    /** the MAC of the interface holding the given address, {@code xx-xx-xx-xx-xx-xx}; null when unknown */
+    public static String getMacAddress(InetAddress address) {
+        return NetUtil.getMacAddress(address);
+    }
+
+    /**
+     * whether a TCP connect to the endpoint succeeds within {@code timeoutMs}, the remote-side
+     * counterpart of {@link #isUsableLocalPort(int)}. Any connect failure reports {@code false}.
+     */
+    public static boolean isOpen(InetSocketAddress address, int timeoutMs) {
+        return NetUtil.isOpen(address, timeoutMs);
+    }
+
+    // ---------- JDK ----------
+
+    /**
+     * Every address a name resolves to, A and AAAA records in DNS order.
+     *
+     * @throws UnknownHostException when the host has no records
+     */
+    public static List<InetAddress> getAllByName(String host) throws UnknownHostException {
+        return List.of(InetAddress.getAllByName(host));
+    }
+
+    /** @return the interface owning the address, or {@code null} when no interface reports it */
+    public static NetworkInterface getInterfaceOf(InetAddress address) throws SocketException {
+        return NetworkInterface.getByInetAddress(address);
+    }
+
+    /**
+     * whether the host answered within {@code timeoutMs}: ICMP when the JVM has the privilege,
+     * otherwise a TCP connect to port 7 (echo). A {@code false} result does not mean the host
+     * is down, only that this specific probe did not answer.
+     */
+    public static boolean isReachable(String host, int timeoutMs) throws IOException {
+        return InetAddress.getByName(host).isReachable(timeoutMs);
+    }
+
+    /** the FQDN the address reverse-maps to, falling back to the numeric literal when reverse DNS fails */
+    public static String canonicalHostName(String host) throws UnknownHostException {
+        return InetAddress.getByName(host).getCanonicalHostName();
     }
 
     // ---------- exclusive port probing ----------

@@ -5,6 +5,7 @@ import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.common.util.collection.MapUtil;
 import cn.coderule.common.util.lang.text.StringUtil;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -69,19 +70,27 @@ public class ApplicationContext implements Context {
     }
 
     public <T> T getBean(Class<T> clazz, String namespace) {
-        ConcurrentMap<String, Set<Object>> namespaceMap = contextMap.get(normalize(namespace));
-        Set<Object> set = null == namespaceMap ? null : namespaceMap.get(clazz.getName());
+        Optional<T> bean = lookup(clazz, namespace);
+        return bean.orElseGet(() -> notFound(clazz));
+    }
 
-        if (CollectionUtil.isEmpty(set)) {
-            return notFound(clazz);
-        }
+    /**
+     * Finds a bean without throwing, whatever {@code throwOnNotFound} is set to: an absent
+     * bean or a type mismatch both come back as an empty {@code Optional}. A blank namespace
+     * still throws — that is a caller bug, not a missing bean.
+     */
+    public <T> Optional<T> findBean(Class<T> clazz) {
+        return findBean(clazz, defaultNamespace);
+    }
 
-        Object bean = set.iterator().next();
-        if (clazz.isInstance(bean)) {
-            return clazz.cast(bean);
-        }
-
-        return notFound(clazz);
+    /**
+     * Finds a bean inside one namespace without throwing, whatever {@code throwOnNotFound}
+     * is set to: an absent bean or a type mismatch both come back as an empty
+     * {@code Optional}. A blank namespace still throws — that is a caller bug, not a
+     * missing bean.
+     */
+    public <T> Optional<T> findBean(Class<T> clazz, String namespace) {
+        return lookup(clazz, namespace);
     }
 
     public ConcurrentMap<String, Set<Object>> getBeanMap() {
@@ -112,6 +121,23 @@ public class ApplicationContext implements Context {
         ).addAll(beans));
     }
 
+
+    /**
+     * The one lookup both {@link #getBean} and {@link #findBean} share: the first bean of
+     * the key's set when the set is non-empty and the bean is an instance of {@code clazz},
+     * empty otherwise.
+     */
+    private <T> Optional<T> lookup(Class<T> clazz, String namespace) {
+        ConcurrentMap<String, Set<Object>> namespaceMap = contextMap.get(normalize(namespace));
+        Set<Object> set = null == namespaceMap ? null : namespaceMap.get(clazz.getName());
+
+        if (CollectionUtil.isEmpty(set)) {
+            return Optional.empty();
+        }
+
+        Object bean = set.iterator().next();
+        return clazz.isInstance(bean) ? Optional.of(clazz.cast(bean)) : Optional.empty();
+    }
 
     private <T> T notFound(Class<T> clazz) {
         if (!throwOnNotFound) {

@@ -83,6 +83,51 @@ public class ApplicationContextTest {
     }
 
     @Test
+    public void findBeanReturnsTheRegisteredBean() {
+        ApplicationContext context = new ApplicationContext();
+        Foo inDefault = new Foo();
+        Foo inTenant = new Foo();
+
+        context.register(inDefault);
+        context.register(inTenant, "tenant");
+
+        assertSame(inDefault, context.findBean(Foo.class).orElseThrow());
+        assertSame(inTenant, context.findBean(Foo.class, "tenant").orElseThrow());
+    }
+
+    @Test
+    public void findBeanIsEmptyForMissingBeanEvenWhenThrowOnNotFound() {
+        ApplicationContext context = new ApplicationContext();
+        assertTrue(context.isThrowOnNotFound());
+
+        assertTrue(context.findBean(Foo.class).isEmpty());
+        assertTrue(context.findBean(Foo.class, "tenant").isEmpty());
+    }
+
+    @Test
+    public void findBeanIsUnaffectedByTheThrowOnNotFoundFlag() {
+        ApplicationContext context = new ApplicationContext().throwOnNotFound(false);
+
+        assertTrue(context.findBean(Foo.class).isEmpty());
+    }
+
+    @Test
+    public void findBeanIsEmptyForWrongTypeBean() {
+        ApplicationContext context = new ApplicationContext();
+        context.register("not a foo", Foo.class);
+
+        assertTrue(context.findBean(Foo.class).isEmpty());
+    }
+
+    @Test
+    public void findBeanRefusesBlankNamespace() {
+        ApplicationContext context = new ApplicationContext();
+
+        assertThrows(IllegalArgumentException.class, () -> context.findBean(Foo.class, (String) null));
+        assertThrows(IllegalArgumentException.class, () -> context.findBean(Foo.class, "   "));
+    }
+
+    @Test
     public void mergeMergesWithoutOverwrite() {
         ApplicationContext parent = new ApplicationContext();
         Foo parentFoo = new Foo();

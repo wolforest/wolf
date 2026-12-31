@@ -7,6 +7,7 @@ import com.google.common.net.InetAddresses;
 import io.netty.channel.Channel;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Method;
 import java.math.BigInteger;
 import java.net.BindException;
@@ -16,6 +17,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
+import java.net.ServerSocket;
 import java.net.SocketAddress;
 import java.net.SocketException;
 import java.net.UnknownHostException;
@@ -506,9 +508,18 @@ public class NetworkUtil {
         return NetUtil.isUsableLocalPort(port);
     }
 
-    /** a port that is free right now */
+    /**
+     * a free port assigned by the kernel from the ephemeral range: the port is bound and
+     * released atomically inside this call, no guessing and no probing. The kernel knows
+     * every bind, including listeners bound to a single address that a wildcard probe
+     * cannot see. The caller's next bind is what actually owns the port.
+     */
     public static int getUsableLocalPort() {
-        return NetUtil.getUsableLocalPort();
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** a port number in the range 0-65535, the same bounds {@link #bytes2SocketAddress(byte[])} enforces */

@@ -4,6 +4,8 @@ import cn.coderule.common.lang.exception.lang.ClassNotFoundException;
 import cn.coderule.common.util.collection.CollectionUtil;
 import cn.coderule.common.util.collection.MapUtil;
 import cn.coderule.common.util.lang.text.StringUtil;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -91,6 +93,40 @@ public class ApplicationContext implements Context {
      */
     public <T> Optional<T> findBean(Class<T> clazz, String namespace) {
         return lookup(clazz, namespace);
+    }
+
+    /**
+     * Lists every bean registered for the type in the default namespace: an unmodifiable
+     * snapshot, in no particular order (the backing set is concurrent), of the key's beans
+     * that are instances of {@code clazz}. A plural lookup has no "not found" state: an
+     * absent key or namespace comes back as an empty list, and {@code throwOnNotFound}
+     * does not apply. A blank namespace still throws — that is a caller bug, not an empty
+     * result.
+     */
+    public <T> List<T> getBeanList(Class<T> clazz) {
+        return getBeanList(clazz, defaultNamespace);
+    }
+
+    /**
+     * Lists every bean registered for the type inside one namespace, with the same
+     * semantics as {@link #getBeanList(Class)}: unmodifiable snapshot, unordered, empty
+     * list when nothing is registered, {@code throwOnNotFound} not applied.
+     */
+    public <T> List<T> getBeanList(Class<T> clazz, String namespace) {
+        ConcurrentMap<String, Set<Object>> namespaceMap = contextMap.get(normalize(namespace));
+        Set<Object> set = null == namespaceMap ? null : namespaceMap.get(clazz.getName());
+
+        if (CollectionUtil.isEmpty(set)) {
+            return List.of();
+        }
+
+        List<T> beans = new ArrayList<>(set.size());
+        for (Object bean : set) {
+            if (clazz.isInstance(bean)) {
+                beans.add(clazz.cast(bean));
+            }
+        }
+        return List.copyOf(beans);
     }
 
     public ConcurrentMap<String, Set<Object>> getBeanMap() {

@@ -4,6 +4,7 @@ import cn.coderule.common.lang.exception.lang.ClassNotFoundException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -125,6 +126,69 @@ public class ApplicationContextTest {
 
         assertThrows(IllegalArgumentException.class, () -> context.findBean(Foo.class, (String) null));
         assertThrows(IllegalArgumentException.class, () -> context.findBean(Foo.class, "   "));
+    }
+
+    @Test
+    public void getBeanListReturnsAllBeansOfTheType() {
+        ApplicationContext context = new ApplicationContext();
+        Foo first = new Foo();
+        Foo second = new Foo();
+
+        context.registerAll(beanMap(Foo.class, first, second));
+
+        List<Foo> beans = context.getBeanList(Foo.class);
+        assertEquals(2, beans.size());
+        assertTrue(beans.contains(first));
+        assertTrue(beans.contains(second));
+    }
+
+    @Test
+    public void getBeanListInNamespace() {
+        ApplicationContext context = new ApplicationContext();
+        Foo inTenant = new Foo();
+        context.register(inTenant, "tenant");
+
+        assertEquals(List.of(inTenant), context.getBeanList(Foo.class, "tenant"));
+        assertTrue(context.getBeanList(Foo.class).isEmpty(), "the default namespace stays isolated");
+    }
+
+    @Test
+    public void getBeanListIsEmptyForMissingTypeEvenWhenThrowOnNotFound() {
+        ApplicationContext context = new ApplicationContext();
+        assertTrue(context.isThrowOnNotFound());
+
+        assertTrue(context.getBeanList(Foo.class).isEmpty());
+        assertTrue(context.getBeanList(Foo.class, "tenant").isEmpty());
+    }
+
+    @Test
+    public void getBeanListSkipsWrongTypeBeans() {
+        ApplicationContext context = new ApplicationContext();
+        Foo foo = new Foo();
+
+        context.registerAll(beanMap(Foo.class, foo, "not a foo"));
+
+        assertEquals(List.of(foo), context.getBeanList(Foo.class));
+    }
+
+    @Test
+    public void getBeanListIsUnmodifiable() {
+        ApplicationContext context = new ApplicationContext();
+        context.register(new Foo());
+
+        List<Foo> beans = context.getBeanList(Foo.class);
+        assertThrows(UnsupportedOperationException.class, () -> beans.add(new Foo()));
+
+        context.register(new Bar());
+        assertEquals(1, context.getBeanList(Bar.class).size());
+    }
+
+    @Test
+    public void getBeanListRefusesBlankNamespace() {
+        ApplicationContext context = new ApplicationContext();
+
+        assertThrows(IllegalArgumentException.class, () -> context.getBeanList(Foo.class, (String) null));
+        assertThrows(IllegalArgumentException.class, () -> context.getBeanList(Foo.class, "   "));
     }
 
     @Test
